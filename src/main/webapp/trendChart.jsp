@@ -19,33 +19,40 @@
     int yMax = 40;
     int yMin = 0;
 
-    class TrendUtils {
-        public double getX(int index, int totalCheckpoints, int w, int pl, int pr) {
-            double chartWidth = w - pl - pr;
-            return pl + ((double) index / (totalCheckpoints - 1)) * chartWidth;
-        }
+    double chartWidth = width - padLeft - padRight;
+    double chartHeight = height - padTop - padBottom;
 
-        public double getY(int val, int h, int pt, int pb, int yMax, int yMin) {
-            double chartHeight = h - pt - pb;
-            double clamped = Math.max(yMin, Math.min(yMax, val));
-            return h - pb - (clamped / (yMax - yMin)) * chartHeight;
-        }
-
-        public String buildPath(int[] values, int w, int h, int pl, int pr, int pt, int pb, int yM, int ym) {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < values.length; i++) {
-                double x = getX(i, values.length, w, pl, pr);
-                double y = getY(values[i], h, pt, pb, yM, ym);
-                sb.append(i == 0 ? "M " : "L ").append(x).append(" ").append(y).append(" ");
-            }
-            return sb.toString();
-        }
+    double[] xCoords = new double[checkpoints.length];
+    for (int i = 0; i < checkpoints.length; i++) {
+        xCoords[i] = padLeft + ((double) i / (checkpoints.length - 1)) * chartWidth;
     }
 
-    TrendUtils tu = new TrendUtils();
-    String readingPath = tu.buildPath(readingData, width, height, padLeft, padRight, padTop, padBottom, yMax, yMin);
-    String writingPath = tu.buildPath(writingData, width, height, padLeft, padRight, padTop, padBottom, yMax, yMin);
-    String countingPath = tu.buildPath(countingData, width, height, padLeft, padRight, padTop, padBottom, yMax, yMin);
+    StringBuilder sbReading = new StringBuilder();
+    StringBuilder sbWriting = new StringBuilder();
+    StringBuilder sbCounting = new StringBuilder();
+
+    double[] yReading = new double[checkpoints.length];
+    double[] yWriting = new double[checkpoints.length];
+    double[] yCounting = new double[checkpoints.length];
+
+    for (int i = 0; i < checkpoints.length; i++) {
+        int rClamped = Math.max(yMin, Math.min(yMax, readingData[i]));
+        int wClamped = Math.max(yMin, Math.min(yMax, writingData[i]));
+        int cClamped = Math.max(yMin, Math.min(yMax, countingData[i]));
+
+        yReading[i] = height - padBottom - ((double) (rClamped - yMin) / (yMax - yMin)) * chartHeight;
+        yWriting[i] = height - padBottom - ((double) (wClamped - yMin) / (yMax - yMin)) * chartHeight;
+        yCounting[i] = height - padBottom - ((double) (cClamped - yMin) / (yMax - yMin)) * chartHeight;
+
+        String prefix = (i == 0) ? "M " : "L ";
+        sbReading.append(prefix).append(xCoords[i]).append(" ").append(yReading[i]).append(" ");
+        sbWriting.append(prefix).append(xCoords[i]).append(" ").append(yWriting[i]).append(" ");
+        sbCounting.append(prefix).append(xCoords[i]).append(" ").append(yCounting[i]).append(" ");
+    }
+
+    String readingPath = sbReading.toString();
+    String writingPath = sbWriting.toString();
+    String countingPath = sbCounting.toString();
 %>
 
 <!DOCTYPE html>
@@ -54,13 +61,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trend Chart</title>
-
-	<link rel="stylesheet" href="${pageContext.request.contextPath}/css/trendChart.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/trendChart.css">
 </head>
 <body>
 
     <div class="trend-card">
-        
+
         <div class="trend-header">
             <div class="trend-title-group">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5">
@@ -88,30 +94,30 @@
 
         <div class="canvas-container">
             <svg width="100%" height="100%" viewBox="0 0 <%= width %> <%= height %>" preserveAspectRatio="xMidYMid meet" style="overflow: visible;">
-                
+
                 <!-- Y-Axis Grid & Labels (0, 10, 20, 30, 40) -->
-                <% 
+                <%
                    int[] yLabels = {0, 10, 20, 30, 40};
                    for (int val : yLabels) {
-                       double y = tu.getY(val, height, padTop, padBottom, yMax, yMin);
+                       double y = height - padBottom - ((double) (val - yMin) / (yMax - yMin)) * chartHeight;
                 %>
                     <g>
-                        <line x1="<%= padLeft %>" y1="<%= y %>" x2="<%= width - padRight %>" y2="<%= y %>" 
+                        <line x1="<%= padLeft %>" y1="<%= y %>" x2="<%= width - padRight %>" y2="<%= y %>"
                               stroke="#E2E8F0" stroke-width="1.2" stroke-dasharray="4 4" />
-                        <text x="<%= padLeft - 10 %>" y="<%= y + 3.5 %>" font-size="10" font-weight="700" 
+                        <text x="<%= padLeft - 10 %>" y="<%= y + 3.5 %>" font-size="10" font-weight="700"
                               fill="#64748B" text-anchor="end"><%= val %></text>
                     </g>
                 <% } %>
 
                 <!-- X-Axis Checkpoints (01 - 07) -->
-                <% 
+                <%
                    for (int i = 0; i < checkpoints.length; i++) {
-                       double x = tu.getX(i, checkpoints.length, width, padLeft, padRight);
+                       double x = xCoords[i];
                 %>
                     <g>
-                        <rect x="<%= x - 12 %>" y="<%= height - padBottom + 8 %>" width="24" height="18" rx="4" 
+                        <rect x="<%= x - 12 %>" y="<%= height - padBottom + 8 %>" width="24" height="18" rx="4"
                               fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
-                        <text x="<%= x %>" y="<%= height - padBottom + 21 %>" font-size="10" font-weight="800" 
+                        <text x="<%= x %>" y="<%= height - padBottom + 21 %>" font-size="10" font-weight="800"
                               fill="#2D3436" text-anchor="middle"><%= checkpoints[i] %></text>
                     </g>
                 <% } %>
@@ -122,22 +128,22 @@
                 <path d="<%= countingPath %>" fill="none" stroke="#FF9F43" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
 
                 <!-- Interactive Dots -->
-                <% for (int i = 0; i < checkpoints.length; i++) { 
-                       double xr = tu.getX(i, checkpoints.length, width, padLeft, padRight);
-                       double yrReading = tu.getY(readingData[i], height, padTop, padBottom, yMax, yMin);
-                       double yrWriting = tu.getY(writingData[i], height, padTop, padBottom, yMax, yMin);
-                       double yrCounting = tu.getY(countingData[i], height, padTop, padBottom, yMax, yMin);
+                <% for (int i = 0; i < checkpoints.length; i++) {
+                       double xr = xCoords[i];
+                       double yrReading = yReading[i];
+                       double yrWriting = yWriting[i];
+                       double yrCounting = yCounting[i];
                 %>
                     <circle cx="<%= xr %>" cy="<%= yrReading %>" r="3.5" fill="#6C5CE7" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Reading & Phonics', '<%= checkpoints[i] %>', <%= readingData[i] %>)" 
+                            onmousemove="showTooltip(event, 'Reading & Phonics', '<%= checkpoints[i] %>', <%= readingData[i] %>)"
                             onmouseout="hideTooltip()" />
-                            
+
                     <circle cx="<%= xr %>" cy="<%= yrWriting %>" r="3.5" fill="#FF6B6B" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Writing & Penmanship', '<%= checkpoints[i] %>', <%= writingData[i] %>)" 
+                            onmousemove="showTooltip(event, 'Writing & Penmanship', '<%= checkpoints[i] %>', <%= writingData[i] %>)"
                             onmouseout="hideTooltip()" />
-                            
+
                     <circle cx="<%= xr %>" cy="<%= yrCounting %>" r="3.5" fill="#FF9F43" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Counting & Numbers', '<%= checkpoints[i] %>', <%= countingData[i] %>)" 
+                            onmousemove="showTooltip(event, 'Counting & Numbers', '<%= checkpoints[i] %>', <%= countingData[i] %>)"
                             onmouseout="hideTooltip()" />
                 <% } %>
 
@@ -157,16 +163,14 @@
     <script>
         function showTooltip(event, seriesName, checkpoint, value) {
             const tooltip = document.getElementById('trend-tooltip');
-            
+
             document.getElementById('tt-cp').innerText = 'Checkpoint ' + checkpoint;
             document.getElementById('tt-series').innerText = '(' + seriesName + ')';
             document.getElementById('tt-value').innerText = value;
 
             const container = document.querySelector('.canvas-container');
             const containerRect = container.getBoundingClientRect();
-            
-            // Adjust for viewBox scaling if necessary, though basic clientX often works 
-            // for simple embedded SVGs if pointer-events are correct.
+
             const relativeX = event.clientX - containerRect.left;
             const relativeY = event.clientY - containerRect.top;
 

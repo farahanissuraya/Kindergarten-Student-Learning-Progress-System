@@ -13,11 +13,28 @@ import java.util.List;
 
 public class StudentDAO {
 
+    private Student mapRowToStudent(ResultSet rs) throws SQLException {
+        Student student = new Student();
+        student.setStudentID(rs.getInt("studentID"));
+        student.setStudentName(rs.getString("studentName"));
+
+        int age = rs.getInt("studentAge");
+        student.setStudentAge(rs.wasNull() ? null : age);
+
+        int classIdVal = rs.getInt("classID");
+        student.setClassID(rs.wasNull() ? 0 : classIdVal);
+
+        student.setParentID(rs.getInt("parentID"));
+        student.setStudentIC(rs.getString("studentIC"));
+        student.setStudentGender(rs.getString("studentGender"));
+        return student;
+    }
+
     public boolean addStudent(Student student) throws Exception {
-        String sql = "INSERT INTO Student (studentID, studentName, studentAge, studentClass, parentID, studentIC, studentGender) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO STUDENT (studentID, studentName, studentAge, classID, parentID, studentIC, studentGender) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, student.getStudentID());
             pstmt.setString(2, student.getStudentName());
             if (student.getStudentAge() != null) {
@@ -25,11 +42,15 @@ public class StudentDAO {
             } else {
                 pstmt.setNull(3, Types.INTEGER);
             }
-            pstmt.setString(4, student.getStudentClass());
+            if (student.getClassID() > 0) {
+                pstmt.setInt(4, student.getClassID());
+            } else {
+                pstmt.setNull(4, Types.INTEGER);
+            }
             pstmt.setInt(5, student.getParentID());
             pstmt.setString(6, student.getStudentIC());
             pstmt.setString(7, student.getStudentGender());
-            
+
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -38,27 +59,17 @@ public class StudentDAO {
     }
 
     public Student getStudentById(int studentID) throws Exception {
-        String sql = "SELECT * FROM Student WHERE studentID = ?";
+        String sql = "SELECT s.*, c.className " +
+                     "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                     "WHERE s.studentID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, studentID);
-            ResultSet rs = pstmt.executeQuery();
-            
-            if (rs.next()) {
-                Student student = new Student();
-                student.setStudentID(rs.getInt("studentID"));
-                student.setStudentName(rs.getString("studentName"));
-                int age = rs.getInt("studentAge");
-                student.setStudentAge(rs.wasNull() ? null : age);
-                student.setStudentClass(rs.getString("studentClass"));
-                student.setParentID(rs.getInt("parentID"));
-                
-                // DATA BAHARU
-                student.setStudentIC(rs.getString("studentIC"));
-                student.setStudentGender(rs.getString("studentGender"));
-                
-                return student;
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapRowToStudent(rs);
+                }
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -68,25 +79,15 @@ public class StudentDAO {
 
     public List<Student> getAllStudents() throws Exception {
         List<Student> list = new ArrayList<>();
-        String sql = "SELECT * FROM Student";
+        String sql = "SELECT s.*, c.className " +
+                     "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                     "ORDER BY s.studentID ASC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
-            
+
             while (rs.next()) {
-                Student student = new Student();
-                student.setStudentID(rs.getInt("studentID"));
-                student.setStudentName(rs.getString("studentName"));
-                int age = rs.getInt("studentAge");
-                student.setStudentAge(rs.wasNull() ? null : age);
-                student.setStudentClass(rs.getString("studentClass"));
-                student.setParentID(rs.getInt("parentID"));
-                
-                // DATA BAHARU
-                student.setStudentIC(rs.getString("studentIC"));
-                student.setStudentGender(rs.getString("studentGender"));
-                
-                list.add(student);
+                list.add(mapRowToStudent(rs));
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -95,25 +96,26 @@ public class StudentDAO {
     }
 
     public boolean updateStudent(Student student) throws Exception {
-        String sql = "UPDATE Student SET studentName = ?, studentAge = ?, studentClass = ?, parentID = ?, studentIC = ?, studentGender = ? WHERE studentID = ?";
+        String sql = "UPDATE STUDENT SET studentName = ?, studentAge = ?, classID = ?, parentID = ?, studentIC = ?, studentGender = ? WHERE studentID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, student.getStudentName());
             if (student.getStudentAge() != null) {
                 pstmt.setInt(2, student.getStudentAge());
             } else {
                 pstmt.setNull(2, Types.INTEGER);
             }
-            pstmt.setString(3, student.getStudentClass());
+            if (student.getClassID() > 0) {
+                pstmt.setInt(3, student.getClassID());
+            } else {
+                pstmt.setNull(3, Types.INTEGER);
+            }
             pstmt.setInt(4, student.getParentID());
-            
-            // DATA BAHARU
             pstmt.setString(5, student.getStudentIC());
             pstmt.setString(6, student.getStudentGender());
-            
-            pstmt.setInt(7, student.getStudentID()); // Kunci Utama sentiasa di hujung
-            
+            pstmt.setInt(7, student.getStudentID());
+
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -122,10 +124,10 @@ public class StudentDAO {
     }
 
     public boolean deleteStudent(int studentID) throws Exception {
-        String sql = "DELETE FROM Student WHERE studentID = ?";
+        String sql = "DELETE FROM STUDENT WHERE studentID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, studentID);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -135,7 +137,7 @@ public class StudentDAO {
     }
 
     public int getStudentCount() {
-        String sql = "SELECT COUNT(*) FROM Student";
+        String sql = "SELECT COUNT(*) FROM STUDENT";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
@@ -147,32 +149,24 @@ public class StudentDAO {
         }
         return 0;
     }
-    
+
     public List<Student> getStudentsByParentID(int parentID) throws Exception {
         List<Student> list = new ArrayList<>();
-        String sql = "SELECT studentID, studentName, studentAge, studentClass FROM STUDENT WHERE parentID = ?";
-        
+        String sql = "SELECT s.*, c.className " +
+                     "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                     "WHERE s.parentID = ? ORDER BY s.studentID ASC";
+
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, parentID);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    Student student = new Student();
-                    student.setStudentID(rs.getInt("studentID"));
-                    student.setStudentName(rs.getString("studentName"));
-                    student.setStudentAge(rs.getInt("studentAge"));
-                    student.setStudentClass(rs.getString("studentClass"));
-                    list.add(student);
+                    list.add(mapRowToStudent(rs));
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
-        }
-        
-        // Fallback jika jadual STUDENT belum mempunyai lajur parentID (tarik semua murid)
-        if (list.isEmpty()) {
-            return getAllStudents(); 
         }
         return list;
     }

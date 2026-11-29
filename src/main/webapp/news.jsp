@@ -13,12 +13,15 @@
     
     // Semak peranan pengguna dari sesi ('Admin', 'Teacher', 'Parent')
     String userRole = (String) session.getAttribute("userRole");
-    if (userRole == null) userRole = "Teacher";
+    if (userRole == null || userRole.isBlank()) {
+        userRole = (String) session.getAttribute("role");
+    }
+    if (userRole == null || userRole.isBlank()) {
+        userRole = "Teacher";
+    }
 
-    // LOGIK PERANAN (ROLES):
-    // Teacher sahaja boleh cipta/kemaskini news. Admin sahaja boleh padam.
-    boolean canCreate = "Teacher".equalsIgnoreCase(userRole);
-    boolean canUpdate = "Teacher".equalsIgnoreCase(userRole);
+    boolean canCreate = "Teacher".equalsIgnoreCase(userRole) || "Admin".equalsIgnoreCase(userRole);
+    boolean canUpdate = "Teacher".equalsIgnoreCase(userRole) || "Admin".equalsIgnoreCase(userRole);
     boolean canDelete = "Admin".equalsIgnoreCase(userRole);
     
     String selectedCategory = request.getParameter("category");

@@ -49,8 +49,9 @@
 
     Student activeStudent = null;
     List<Student> dropdownStudents = new ArrayList<>();
+    Map<Integer, String> studentClassNames = new HashMap<>();
 
-    // 2. Tarik senarai murid terus dari Oracle DB
+    // 2. Tarik senarai murid terus dari Oracle DB (JOIN CLASS untuk className)
     try (Connection conn = DatabaseConnection.getConnection()) {
         if (conn != null) {
             if (isParent && loggedParentId == null && loggedUserName != null) {
@@ -66,32 +67,31 @@
             }
 
             String sql = (isParent && loggedParentId != null)
-                    ? "SELECT * FROM STUDENT WHERE parentID = ? ORDER BY studentID ASC"
-                    : "SELECT * FROM STUDENT ORDER BY studentID ASC";
+                    ? "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                      "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                      "WHERE s.parentID = ? ORDER BY s.studentID ASC"
+                    : "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                      "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                      "ORDER BY s.studentID ASC";
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 if (isParent && loggedParentId != null) {
                     ps.setInt(1, loggedParentId);
                 }
                 try (ResultSet rs = ps.executeQuery()) {
-                    ResultSetMetaData meta = rs.getMetaData();
-                    Set<String> cols = new HashSet<>();
-                    for (int i = 1; i <= meta.getColumnCount(); i++) {
-                        cols.add(meta.getColumnName(i).toUpperCase());
-                    }
-
                     while (rs.next()) {
                         Student st = new Student();
-                        st.setStudentID(rs.getInt("STUDENTID"));
-                        st.setStudentName(rs.getString("STUDENTNAME"));
-                        if (cols.contains("STUDENTAGE")) {
-                            st.setStudentAge(rs.getInt("STUDENTAGE"));
-                        }
-                        if (cols.contains("STUDENTCLASS") && rs.getString("STUDENTCLASS") != null) {
-                            st.setStudentClass(rs.getString("STUDENTCLASS"));
-                        } else {
-                            st.setStudentClass("Kindergarten 3B");
-                        }
+                        int sid = rs.getInt("studentID");
+                        st.setStudentID(sid);
+                        st.setStudentName(rs.getString("studentName"));
+                        st.setStudentAge(rs.getInt("studentAge"));
+                        st.setParentID(rs.getInt("parentID"));
+                        st.setClassID(rs.getInt("classID"));
+
+                        String clsName = rs.getString("className");
+                        String resolvedClass = (clsName != null && !clsName.trim().isEmpty())
+                                ? clsName.trim() : "Kindergarten 3B";
+                        studentClassNames.put(sid, resolvedClass);
                         dropdownStudents.add(st);
                     }
                 }
@@ -120,11 +120,14 @@
         activeStudent.setStudentID(301);
         activeStudent.setStudentName("Leo Vance");
         activeStudent.setStudentAge(5);
-        activeStudent.setStudentClass("Kindergarten 3B");
+        activeStudent.setClassID(1);
+        studentClassNames.put(activeStudent.getStudentID(), "Kindergarten 3B");
         dropdownStudents.add(activeStudent);
     }
 
-    // 3. Tarik rekod pentaksiran sebenar dari Oracle dan himpunkan mengikut tarikh
+    String activeClassName = studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 3B");
+
+    // 3. Tarik rekod pentaksiran sebenar dari Oracle dan himpunkan mengikut tarikh (1 baris = 3 domain)
     LearningProgressDAO lpDao = new LearningProgressDAO();
     List<LearningProgress> studentProgressList = new ArrayList<>();
     try {
@@ -234,7 +237,7 @@
                                     <span class="nb-badge-yellow">TEACHER ASSESSMENT CONSOLE</span>
                                 <% } %>
                                 <span style="font-size: 0.8rem; font-weight: 700; color: #64748B;">
-                                    Class: <%= activeStudent.getStudentClass() %> · Student ID: #<%= activeStudent.getStudentID() %>
+                                    Class: <%= activeClassName %> · Student ID: #<%= activeStudent.getStudentID() %>
                                 </span>
                             </div>
                             <h2 style="margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px;">
@@ -264,6 +267,7 @@
 
                         <% for (Student st : dropdownStudents) { 
                             boolean isSelected = (st.getStudentID() == activeStudent.getStudentID());
+                            String stClassName = studentClassNames.getOrDefault(st.getStudentID(), "Kindergarten 3B");
                         %>
                             <a href="?studentId=<%= st.getStudentID() %>" 
                                class="lp-child-option <%= isSelected ? "active" : "" %>">
@@ -276,7 +280,7 @@
                                             <%= st.getStudentName() %>
                                         </div>
                                         <div style="font-size: 12px; font-weight: 600; color: #64748B;">
-                                            <%= st.getStudentClass() %> · Umur: <%= st.getStudentAge() %> tahun · ID: #<%= st.getStudentID() %>
+                                            <%= stClassName %> · Umur: <%= st.getStudentAge() %> tahun · ID: #<%= st.getStudentID() %>
                                         </div>
                                     </div>
                                 </div>
@@ -307,7 +311,7 @@
                     <% } else {
                         // 1. PAPARAN REKOD TERKINI (CURRENT RECORD - INDEKS 0)
                         String curDateKey = allDates.get(0);
-                        List<LearningProgress> curRecords = groupedReports.get(curDateKey);
+                        LearningProgress curTargetRec = groupedReports.get(curDateKey).get(0);
 
                         String curDisplayDate = curDateKey;
                         String curMalayDate = curDateKey;
@@ -321,16 +325,12 @@
                         }
 
                         List<String> curTopics = new ArrayList<>();
-                        for (LearningProgress item : curRecords) {
-                            if (item.getProgressName() != null && !item.getProgressName().trim().isEmpty()) {
-                                curTopics.add(item.getProgressName().trim());
-                            }
-                        }
+                        if (curTargetRec.getReadingTopic() != null && !curTargetRec.getReadingTopic().trim().isEmpty()) curTopics.add(curTargetRec.getReadingTopic().trim());
+                        if (curTargetRec.getWritingTopic() != null && !curTargetRec.getWritingTopic().trim().isEmpty()) curTopics.add(curTargetRec.getWritingTopic().trim());
+                        if (curTargetRec.getCountingTopic() != null && !curTargetRec.getCountingTopic().trim().isEmpty()) curTopics.add(curTargetRec.getCountingTopic().trim());
 
-                        LearningProgress curTargetRec = curRecords.get(0);
                         int curTargetPct = (int) Math.round(curTargetRec.getProgressPercentage());
-                        String curSummaryText = (curTargetRec.getProgressName() != null ? curTargetRec.getProgressName() : "Pentaksiran")
-                                + " (" + (curTargetRec.getDomainName() != null ? curTargetRec.getDomainName() : "Reading") + ") • " + curTargetPct + "%";
+                        String curSummaryText = "Rekod " + curDisplayDate + " • Purata " + curTargetPct + "%";
                     %>
                         <!-- KAD 1: REKOD TERKINI -->
                         <div class="nb-table-card">
@@ -365,22 +365,18 @@
                                         </td>
                                         <td style="vertical-align: top; border-bottom: none;">
                                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                                                <% for (LearningProgress domRec : curRecords) {
-                                                    String dName = (domRec.getDomainName() != null) ? domRec.getDomainName() : "Reading";
-                                                    boolean isRead = "Reading".equalsIgnoreCase(dName);
-                                                    boolean isWrite = "Writing".equalsIgnoreCase(dName);
-
-                                                    String pillBg = isRead ? "#F3E8FF" : (isWrite ? "#FFE4E6" : "#FEF3C7");
-                                                    String pillText = isRead ? "#7E22CE" : (isWrite ? "#BE185D" : "#92400E");
-                                                    String pillBorder = isRead ? "#D8B4FE" : (isWrite ? "#FDA4AF" : "#FCD34D");
-                                                    String dIcon = isRead ? "BookOpen" : (isWrite ? "PenTool" : "BarChart3");
-                                                    int pctRound = (int) Math.round(domRec.getProgressPercentage());
-                                                %>
-                                                    <span class="domain-pill" style="background: <%= pillBg %>; color: <%= pillText %>; border: 1px solid <%= pillBorder %>;">
-                                                        <%= IconUtil.icon(dIcon, "icon-xs") %>
-                                                        <%= dName %> (Skala <%= domRec.getRatingScale() %>/5 · <%= pctRound %>%)
-                                                    </span>
-                                                <% } %>
+                                                <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
+                                                    <%= IconUtil.icon("BookOpen", "icon-xs") %>
+                                                    Reading (Skala <%= curTargetRec.getReadingRating() %>/5 · <%= curTargetRec.getReadingRating() * 20 %>%)
+                                                </span>
+                                                <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
+                                                    <%= IconUtil.icon("PenTool", "icon-xs") %>
+                                                    Writing (Skala <%= curTargetRec.getWritingRating() %>/5 · <%= curTargetRec.getWritingRating() * 20 %>%)
+                                                </span>
+                                                <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
+                                                    <%= IconUtil.icon("BarChart3", "icon-xs") %>
+                                                    Counting (Skala <%= curTargetRec.getCountingRating() %>/5 · <%= curTargetRec.getCountingRating() * 20 %>%)
+                                                </span>
                                             </div>
                                             <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
                                                 <strong>Fokus &amp; Topik:</strong> <%= String.join(" · ", curTopics) %>
@@ -404,14 +400,14 @@
 
                                                 <% if (isAdmin) { %>
                                                     <button type="button"
-													        class="nb-btn nb-btn-danger js-delete-btn"
-													        style="width: 100%; font-size: 0.78rem; padding: 6px 12px;"
-													        data-progress-id="<%= curTargetRec.getProgressID() %>"
-													        data-report-date="<%= curDateKey %>"
-													        data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
-													        data-summary="<%= curSummaryText.replace("\"", "&quot;") %>">
-													    <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
-													</button>
+                                                            class="nb-btn nb-btn-danger js-delete-btn"
+                                                            style="width: 100%; font-size: 0.78rem; padding: 6px 12px;"
+                                                            data-progress-id="<%= curTargetRec.getProgressID() %>"
+                                                            data-report-date="<%= curDateKey %>"
+                                                            data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
+                                                            data-summary="<%= curSummaryText.replace("\"", "&quot;") %>">
+                                                        <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
+                                                    </button>
                                                 <% } %>
                                             </div>
                                         </td>
@@ -444,7 +440,7 @@
                                     <tbody>
                                         <% for (int i = 1; i < allDates.size(); i++) {
                                             String dateKey = allDates.get(i);
-                                            List<LearningProgress> dayRecords = groupedReports.get(dateKey);
+                                            LearningProgress rowTargetRec = groupedReports.get(dateKey).get(0);
                                             boolean isLastRow = (i == allDates.size() - 1);
 
                                             String rowDisplayDate = dateKey;
@@ -459,17 +455,13 @@
                                             }
 
                                             List<String> topicTitles = new ArrayList<>();
-                                            for (LearningProgress item : dayRecords) {
-                                                if (item.getProgressName() != null && !item.getProgressName().trim().isEmpty()) {
-                                                    topicTitles.add(item.getProgressName().trim());
-                                                }
-                                            }
+                                            if (rowTargetRec.getReadingTopic() != null && !rowTargetRec.getReadingTopic().trim().isEmpty()) topicTitles.add(rowTargetRec.getReadingTopic().trim());
+                                            if (rowTargetRec.getWritingTopic() != null && !rowTargetRec.getWritingTopic().trim().isEmpty()) topicTitles.add(rowTargetRec.getWritingTopic().trim());
+                                            if (rowTargetRec.getCountingTopic() != null && !rowTargetRec.getCountingTopic().trim().isEmpty()) topicTitles.add(rowTargetRec.getCountingTopic().trim());
                                             String joinedTopics = String.join(" · ", topicTitles);
 
-                                            LearningProgress rowTargetRec = dayRecords.get(0);
                                             int rowTargetPct = (int) Math.round(rowTargetRec.getProgressPercentage());
-                                            String rowSummaryText = (rowTargetRec.getProgressName() != null ? rowTargetRec.getProgressName() : "Pentaksiran")
-                                                    + " (" + (rowTargetRec.getDomainName() != null ? rowTargetRec.getDomainName() : "Reading") + ") • " + rowTargetPct + "%";
+                                            String rowSummaryText = "Rekod " + rowDisplayDate + " • Purata " + rowTargetPct + "%";
                                         %>
                                             <tr>
                                                 <td style="vertical-align: top; text-align: center; <%= isLastRow ? "border-bottom: none;" : "" %>">
@@ -483,22 +475,18 @@
                                                 </td>
                                                 <td style="vertical-align: top; <%= isLastRow ? "border-bottom: none;" : "" %>">
                                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                                                        <% for (LearningProgress domRec : dayRecords) {
-                                                            String dName = (domRec.getDomainName() != null) ? domRec.getDomainName() : "Reading";
-                                                            boolean isRead = "Reading".equalsIgnoreCase(dName);
-                                                            boolean isWrite = "Writing".equalsIgnoreCase(dName);
-
-                                                            String pillBg = isRead ? "#F3E8FF" : (isWrite ? "#FFE4E6" : "#FEF3C7");
-                                                            String pillText = isRead ? "#7E22CE" : (isWrite ? "#BE185D" : "#92400E");
-                                                            String pillBorder = isRead ? "#D8B4FE" : (isWrite ? "#FDA4AF" : "#FCD34D");
-                                                            String dIcon = isRead ? "BookOpen" : (isWrite ? "PenTool" : "BarChart3");
-                                                            int pctRound = (int) Math.round(domRec.getProgressPercentage());
-                                                        %>
-                                                            <span class="domain-pill" style="background: <%= pillBg %>; color: <%= pillText %>; border: 1px solid <%= pillBorder %>;">
-                                                                <%= IconUtil.icon(dIcon, "icon-xs") %>
-                                                                <%= dName %> (Skala <%= domRec.getRatingScale() %>/5 · <%= pctRound %>%)
-                                                            </span>
-                                                        <% } %>
+                                                        <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
+                                                            <%= IconUtil.icon("BookOpen", "icon-xs") %>
+                                                            Reading (Skala <%= rowTargetRec.getReadingRating() %>/5 · <%= rowTargetRec.getReadingRating() * 20 %>%)
+                                                        </span>
+                                                        <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
+                                                            <%= IconUtil.icon("PenTool", "icon-xs") %>
+                                                            Writing (Skala <%= rowTargetRec.getWritingRating() %>/5 · <%= rowTargetRec.getWritingRating() * 20 %>%)
+                                                        </span>
+                                                        <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
+                                                            <%= IconUtil.icon("BarChart3", "icon-xs") %>
+                                                            Counting (Skala <%= rowTargetRec.getCountingRating() %>/5 · <%= rowTargetRec.getCountingRating() * 20 %>%)
+                                                        </span>
                                                     </div>
                                                     <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
                                                         <strong>Fokus &amp; Topik:</strong> <%= joinedTopics %>
@@ -522,14 +510,14 @@
 
                                                         <% if (isAdmin) { %>
                                                             <button type="button"
-															        class="nb-btn nb-btn-danger js-delete-btn"
-															        style="width: 100%; font-size: 0.78rem; padding: 6px 12px;"
-															        data-progress-id="<%= curTargetRec.getProgressID() %>"
-															        data-report-date="<%= curDateKey %>"
-															        data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
-															        data-summary="<%= curSummaryText.replace("\"", "&quot;") %>">
-															    <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
-															</button>
+                                                                    class="nb-btn nb-btn-danger js-delete-btn"
+                                                                    style="width: 100%; font-size: 0.78rem; padding: 6px 12px;"
+                                                                    data-progress-id="<%= rowTargetRec.getProgressID() %>"
+                                                                    data-report-date="<%= dateKey %>"
+                                                                    data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
+                                                                    data-summary="<%= rowSummaryText.replace("\"", "&quot;") %>">
+                                                                <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
+                                                            </button>
                                                         <% } %>
                                                     </div>
                                                 </td>
@@ -699,7 +687,6 @@
     }
 
     document.addEventListener('click', function(event) {
-        // 1. Kesan klik pada mana-mana butang Padam Admin (.js-delete-btn)
         const delBtn = event.target.closest('.js-delete-btn');
         if (delBtn) {
             event.preventDefault();
@@ -720,21 +707,18 @@
             return;
         }
 
-        // 2. Kesan klik di luar kotak modal amaran mingguan
         const wkModalOverlay = document.getElementById('weeklyLimitModal');
         if (event.target === wkModalOverlay) {
             closeWeeklyLimitModal();
             return;
         }
 
-        // 3. Kesan klik pada butang Cancel atau kawasan luar kotak modal delete
         const modalOverlay = document.getElementById('deleteConfirmModal');
         if (event.target.closest('#btnCancelDelete') || event.target === modalOverlay) {
             closeDeleteModal();
             return;
         }
 
-        // 4. Tutup dropdown murid jika klik di luar banner
         if (!event.target.closest('#lpBannerWrapper')) {
             const wrapper = document.getElementById('lpBannerWrapper');
             const menu = document.getElementById('lpDropdownMenu');

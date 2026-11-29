@@ -82,6 +82,13 @@
                             <span>Profile successfully updated!</span>
                         </div>
                     <% } %>
+                    
+                    <% String errorMsg = request.getParameter("error"); %>
+					<% if (errorMsg != null && !errorMsg.isBlank()) { %>
+					    <div class="alert-error-banner" style="background: #FFE4E6; border: 2px solid #BE123C; color: #9F1239; padding: 12px 16px; border-radius: 12px; font-weight: 700; margin-bottom: 16px;">
+					        <span><%= errorMsg %></span>
+					    </div>
+					<% } %>
 
                     <!-- Form Wrapper -->
                     <form action="ProfileServlet" method="POST" id="profile-form">

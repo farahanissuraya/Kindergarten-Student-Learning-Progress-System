@@ -1,332 +1,626 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.DatabaseConnection"%>
 <%@ page import="util.IconUtil"%>
+<%@ page import="java.sql.*"%>
+<%@ page import="java.util.*"%>
+<%@ page import="java.time.*"%>
+<%@ page import="java.time.format.DateTimeFormatter"%>
 
-<%
-    String mrRole = (session.getAttribute("role") != null)
-            ? session.getAttribute("role").toString()
-            : (session.getAttribute("userRole") != null)
-            ? session.getAttribute("userRole").toString()
-            : "Teacher";
-    boolean mrIsAdmin = "Admin".equalsIgnoreCase(mrRole.trim());
+<%!
+    public static class StudentInfo {
+        public int id;
+        public String name, age, cls, ic, parentName, parentPhone, parentEmail;
+    }
+
+    public static class ProgressEntry {
+        public int week, readPct, readScale, writePct, writeScale, countPct, countScale;
+        public String readTopic, readStatus, readNotes;
+        public String writeTopic, writeStatus, writeNotes;
+        public String countTopic, countStatus, countNotes;
+        public String homeRec, assessor, evalDate;
+    }
+
+    private String escJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "")
+                .replace("\n", "\\n");
+    }
+
+    private int clampScale(int val) {
+        if (val < 1) return 1;
+        if (val > 5) return 5;
+        return val;
+    }
 %>
 
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/monthlyReport.css">
+<%
+    String[] mrEnglishMonths = {"January", "February", "March", "April", "May", "June",
+                                "July", "August", "September", "October", "November", "December"};
+    String[] mrMalayMonths   = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
+                                "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
 
-<!-- MONTHLY PROGRESS REPORT MODAL POPUP -->
-<div id="monthlyReportModal" class="mr-backdrop" onclick="if(event.target === this) closeMonthlyReportModal()">
-    <div class="mr-modal-box">
+    DateTimeFormatter[] mrParsers = new DateTimeFormatter[] {
+        DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+        DateTimeFormatter.ofPattern("yyyy-MM-dd"),
+        DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+        DateTimeFormatter.ofPattern("yyyy/MM/dd")
+    };
 
-        <!-- 1. Modal Yellow Header -->
-        <div class="mr-modal-header mr-no-print">
-            <div class="mr-header-brand">
-                <div class="mr-header-icon">
-                    <%= IconUtil.icon("Award", "icon-sm") %>
+    List<StudentInfo> mrStudents = new ArrayList<>();
+    Map<Integer, Map<String, List<ProgressEntry>>> mrStudentMonthRecords = new LinkedHashMap<>();
+    Map<String, String> mrAllMonthsLabel = new LinkedHashMap<>();
+
+    try (Connection conn = DatabaseConnection.getConnection()) {
+        if (conn != null) {
+            // 1. Tarik maklumat murid, kelas & penjaga dari Oracle
+            String sqlStu = "SELECT s.*, c.className, p.* " +
+                            "FROM STUDENT s " +
+                            "LEFT JOIN CLASS c ON s.classID = c.classID " +
+                            "LEFT JOIN PARENT p ON s.parentID = p.parentID " +
+                            "ORDER BY s.studentID ASC";
+            try (PreparedStatement ps = conn.prepareStatement(sqlStu);
+                 ResultSet rs = ps.executeQuery()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                Set<String> cols = new HashSet<>();
+                for (int i = 1; i <= meta.getColumnCount(); i++) {
+                    cols.add(meta.getColumnName(i).toUpperCase());
+                }
+
+                while (rs.next()) {
+                    int sid = rs.getInt("STUDENTID");
+                    int stuAge = (cols.contains("STUDENTAGE") && rs.getInt("STUDENTAGE") > 0)
+                                 ? rs.getInt("STUDENTAGE") : 5;
+
+                    StudentInfo st = new StudentInfo();
+                    st.id = sid;
+                    st.name = rs.getString("STUDENTNAME") != null ? rs.getString("STUDENTNAME") : "Student #" + sid;
+                    st.age = String.valueOf(stuAge);
+                    st.cls = (cols.contains("CLASSNAME") && rs.getString("CLASSNAME") != null)
+                             ? rs.getString("CLASSNAME") : "Kindergarten 3B";
+
+                    String icVal = "210412-10-0" + sid;
+                    if (cols.contains("STUDENTIC") && rs.getString("STUDENTIC") != null) icVal = rs.getString("STUDENTIC");
+                    else if (cols.contains("ICNUMBER") && rs.getString("ICNUMBER") != null) icVal = rs.getString("ICNUMBER");
+                    st.ic = icVal;
+
+                    st.parentName = (cols.contains("PARENTNAME") && rs.getString("PARENTNAME") != null)
+                                    ? rs.getString("PARENTNAME") : "Penjaga Berdaftar";
+
+                    String phoneVal = "+6012-345 6789";
+                    if (cols.contains("PARENTPHONENUMBER") && rs.getString("PARENTPHONENUMBER") != null) {
+                        phoneVal = rs.getString("PARENTPHONENUMBER");
+                    } else if (cols.contains("PARENTPHONE") && rs.getString("PARENTPHONE") != null) {
+                        phoneVal = rs.getString("PARENTPHONE");
+                    }
+                    st.parentPhone = phoneVal;
+
+                    st.parentEmail = (cols.contains("PARENTEMAIL") && rs.getString("PARENTEMAIL") != null)
+                                     ? rs.getString("PARENTEMAIL") : "parent@keedsflix.edu.my";
+
+                    mrStudents.add(st);
+                    mrStudentMonthRecords.put(sid, new LinkedHashMap<>());
+                }
+            }
+
+            // 2. Tarik semua rekod pentaksiran dari LEARNINGPROGRESS (3 domain sebaris)
+            String sqlLp = "SELECT lp.*, t.teacherName " +
+                           "FROM LEARNINGPROGRESS lp " +
+                           "LEFT JOIN TEACHER t ON lp.teacherID = t.teacherID " +
+                           "ORDER BY lp.progressDate ASC, lp.progressID ASC";
+            try (PreparedStatement ps = conn.prepareStatement(sqlLp);
+                 ResultSet rs = ps.executeQuery()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                Set<String> cols = new HashSet<>();
+                for (int i = 1; i <= meta.getColumnCount(); i++) {
+                    cols.add(meta.getColumnName(i).toUpperCase());
+                }
+
+                while (rs.next()) {
+                    int sid = rs.getInt("STUDENTID");
+                    if (!mrStudentMonthRecords.containsKey(sid)) continue;
+
+                    String rawDate = "";
+                    if (cols.contains("PROGRESSDATE") && rs.getString("PROGRESSDATE") != null) {
+                        rawDate = rs.getString("PROGRESSDATE").trim();
+                        if (rawDate.length() > 10 && (rawDate.charAt(10) == ' ' || rawDate.charAt(10) == 'T')) {
+                            rawDate = rawDate.substring(0, 10);
+                        }
+                    }
+
+                    LocalDate parsedDate = LocalDate.now();
+                    for (DateTimeFormatter fmt : mrParsers) {
+                        try {
+                            parsedDate = LocalDate.parse(rawDate, fmt);
+                            break;
+                        } catch (Exception ignored) {}
+                    }
+
+                    int dom = parsedDate.getDayOfMonth();
+                    int weekNum = (dom <= 7) ? 1 : (dom <= 14) ? 2 : (dom <= 21) ? 3 : 4;
+
+                    String monthKey = String.format("%04d-%02d", parsedDate.getYear(), parsedDate.getMonthValue());
+                    String monthEngLabel = mrEnglishMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear();
+                    String malayFullDate = parsedDate.getDayOfMonth() + " " + mrMalayMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear()
+                                         + " (" + String.format("%02d-%02d-%04d", parsedDate.getDayOfMonth(), parsedDate.getMonthValue(), parsedDate.getYear()) + ")";
+
+                    mrAllMonthsLabel.put(monthKey, monthEngLabel);
+
+                    int rScale = clampScale(cols.contains("READINGRATING") ? rs.getInt("READINGRATING") : 4);
+                    int wScale = clampScale(cols.contains("WRITINGRATING") ? rs.getInt("WRITINGRATING") : 4);
+                    int cScale = clampScale(cols.contains("COUNTINGRATING") ? rs.getInt("COUNTINGRATING") : 4);
+
+                    ProgressEntry rec = new ProgressEntry();
+                    rec.week = weekNum;
+
+                    rec.readTopic = (cols.contains("READINGTOPIC") && rs.getString("READINGTOPIC") != null) ? rs.getString("READINGTOPIC") : "Reading";
+                    rec.readScale = rScale;
+                    rec.readPct = rScale * 20;
+                    rec.readStatus = (cols.contains("READINGSTATUS") && rs.getString("READINGSTATUS") != null) ? rs.getString("READINGSTATUS") : "Proficient";
+                    rec.readNotes = (cols.contains("READINGCOMMENT") && rs.getString("READINGCOMMENT") != null) ? rs.getString("READINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+
+                    rec.writeTopic = (cols.contains("WRITINGTOPIC") && rs.getString("WRITINGTOPIC") != null) ? rs.getString("WRITINGTOPIC") : "Writing";
+                    rec.writeScale = wScale;
+                    rec.writePct = wScale * 20;
+                    rec.writeStatus = (cols.contains("WRITINGSTATUS") && rs.getString("WRITINGSTATUS") != null) ? rs.getString("WRITINGSTATUS") : "Proficient";
+                    rec.writeNotes = (cols.contains("WRITINGCOMMENT") && rs.getString("WRITINGCOMMENT") != null) ? rs.getString("WRITINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+
+                    rec.countTopic = (cols.contains("COUNTINGTOPIC") && rs.getString("COUNTINGTOPIC") != null) ? rs.getString("COUNTINGTOPIC") : "Counting";
+                    rec.countScale = cScale;
+                    rec.countPct = cScale * 20;
+                    rec.countStatus = (cols.contains("COUNTINGSTATUS") && rs.getString("COUNTINGSTATUS") != null) ? rs.getString("COUNTINGSTATUS") : "Proficient";
+                    rec.countNotes = (cols.contains("COUNTINGCOMMENT") && rs.getString("COUNTINGCOMMENT") != null) ? rs.getString("COUNTINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+
+                    rec.homeRec = (cols.contains("HOMERECOMMENDATION") && rs.getString("HOMERECOMMENDATION") != null) ? rs.getString("HOMERECOMMENDATION") : "";
+                    rec.assessor = (cols.contains("TEACHERNAME") && rs.getString("TEACHERNAME") != null) ? rs.getString("TEACHERNAME") : "Eleanor Ward";
+                    rec.evalDate = malayFullDate;
+
+                    mrStudentMonthRecords.get(sid)
+                        .computeIfAbsent(monthKey, k -> new ArrayList<>())
+                        .add(rec);
+                }
+            }
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+
+    LocalDate nowMr = LocalDate.now();
+    String currentMonthKey = String.format("%04d-%02d", nowMr.getYear(), nowMr.getMonthValue());
+    String currentMonthLabel = mrEnglishMonths[nowMr.getMonthValue() - 1] + " " + nowMr.getYear();
+    mrAllMonthsLabel.putIfAbsent(currentMonthKey, currentMonthLabel);
+
+    String defaultStuId = !mrStudents.isEmpty() ? String.valueOf(mrStudents.get(0).id) : "";
+    String defaultStuDisplay = !mrStudents.isEmpty() ? (mrStudents.get(0).name + " (" + mrStudents.get(0).cls + ")") : "Selected Student";
+%>
+
+<!-- MODAL GENERATE MONTHLY PROGRESS REPORT -->
+<div class="mr-modal-overlay" id="monthlyReportModal">
+    <div class="mr-modal-shell">
+        <div class="mr-modal-header">
+            <div class="mr-header-left">
+                <div class="mr-doc-badge">
+                    <%= IconUtil.icon("FileText", "icon-md") %>
                 </div>
                 <div>
                     <h3 class="mr-header-title">Generate Monthly Progress Report</h3>
-                    <p class="mr-header-sub">Official Learning Progress Certificate &bull; <span id="mrHeaderMonth">Loading...</span></p>
+                    <p class="mr-header-sub" id="mrHeaderSubText">
+                        Laporan Maklumat Perkembangan Murid · <%= currentMonthLabel %>
+                    </p>
                 </div>
             </div>
 
-            <div class="mr-header-btns">
-                <button type="button" onclick="closeMonthlyReportModal()" class="mr-btn mr-btn-close" title="Close">
+            <div class="mr-header-actions">
+                <button type="button" class="mr-btn-pill" onclick="window.print()">
+                    <%= IconUtil.icon("Printer", "icon-xs") %>
+                    <span>Print (PDF)</span>
+                </button>
+                <button type="button" class="mr-close-x" onclick="closeMonthlyReportModal()" title="Tutup">
                     <%= IconUtil.icon("X", "icon-xs") %>
                 </button>
             </div>
         </div>
 
-        <!-- 2. Controls Bar (Locked Student + Month Dropdown) -->
-        <div class="mr-controls mr-no-print">
-            <div class="mr-controls-group">
-                <div class="mr-field">
-                    <span class="mr-field-lbl">Student:</span>
-                    <div class="mr-locked-pill" title="Murid dikunci mengikut pilihan yang dibuka">
-                        <%= IconUtil.icon("Lock", "icon-xs") %>
-                        <span id="mrLockedStudentText">Loading...</span>
-                    </div>
-                </div>
-
-                <div class="mr-field">
-                    <label for="mrMonthDropdown" class="mr-field-lbl">Month:</label>
-                    <select id="mrMonthDropdown" class="mr-month-select" onchange="changeReportMonth(this.value)">
-                        <option value="">Loading...</option>
-                    </select>
+        <!-- BAR PENAPIS: STUDENT TERKUNCI + MONTH DROPDOWN -->
+        <div class="mr-filter-bar">
+            <div class="mr-filter-group">
+                <span class="mr-filter-label">Student:</span>
+                <input type="hidden" id="mrSelectedStudentId" value="<%= defaultStuId %>" />
+                <div class="mr-locked-pill" title="Dikunci kepada murid yang dipilih">
+                    <%= IconUtil.icon("Lock", "icon-xs") %>
+                    <span id="mrLockedStudentText"><%= defaultStuDisplay %></span>
                 </div>
             </div>
 
-            <span id="mrWeeksBadge" style="font-size: 0.72rem; font-weight: 900; color: #4338CA; background: #EEF2FF; border: 1.5px solid #C7D2FE; padding: 4px 12px; border-radius: 999px;">
-                Purata Bulanan: 0 Minggu Rekod
-            </span>
-        </div>
-
-        <!-- 3. Certificate Content Body -->
-        <div class="mr-scroll-body">
-            <div class="mr-cert-frame">
-
-                <!-- Top School Branding -->
-                <div class="mr-cert-top">
-                    <div class="mr-cert-brand">
-                        <div class="mr-cert-emblem">
-                            <%= IconUtil.icon("GraduationCap", "icon-md") %>
-                        </div>
-                        <div>
-                            <h2 class="mr-cert-title">Keedflix Kindergarten Centre</h2>
-                            <p class="mr-cert-subtitle">Monthly Learning Progress Assessment Report</p>
-                            <p class="mr-cert-desc">Licensed Early Childhood Literacy &amp; Numeracy Academy</p>
-                        </div>
-                    </div>
-
-                    <div class="mr-cert-status">
-                        <span class="mr-badge-certified">STATUS: CERTIFIED</span>
-                        <p class="mr-period">Period: <span id="mrCertPeriod">-</span></p>
-                    </div>
-                </div>
-
-                <!-- Student Metadata -->
-                <div class="mr-meta-grid">
-                    <div>
-                        <span class="mr-meta-lbl">Student Name</span>
-                        <p class="mr-meta-val" id="mrMetaName">-</p>
-                    </div>
-                    <div>
-                        <span class="mr-meta-lbl">Class Cohort</span>
-                        <p class="mr-meta-val" id="mrMetaClass">-</p>
-                    </div>
-                    <div>
-                        <span class="mr-meta-lbl">Age</span>
-                        <p class="mr-meta-val" id="mrMetaAge">-</p>
-                    </div>
-                </div>
-
-                <!-- Core Domain Progress Evaluation -->
-                <div>
-                    <h4 class="mr-sec-heading">
-                        <%= IconUtil.icon("Award", "icon-xs") %>
-                        <span>Core Domain Progress Evaluation</span>
-                    </h4>
-
-                    <div class="mr-domains-grid">
-                        <!-- Reading -->
-                        <div class="mr-dom-card reading">
-                            <div class="mr-dom-top">
-                                <div class="mr-dom-name">
-                                    <%= IconUtil.icon("BookOpen", "icon-xs") %>
-                                    <span>Reading &amp; Phonics</span>
-                                </div>
-                                <span class="mr-dom-pct" id="mrReadPct">0%</span>
-                            </div>
-                            <div class="mr-bar-track">
-                                <div class="mr-bar-fill fill-read" id="mrReadBar" style="width: 0%;"></div>
-                            </div>
-                            <ul class="mr-skills-ul" id="mrReadTopics"></ul>
-                        </div>
-
-                        <!-- Writing -->
-                        <div class="mr-dom-card writing">
-                            <div class="mr-dom-top">
-                                <div class="mr-dom-name">
-                                    <%= IconUtil.icon("PenTool", "icon-xs") %>
-                                    <span>Writing &amp; Penmanship</span>
-                                </div>
-                                <span class="mr-dom-pct" id="mrWritePct">0%</span>
-                            </div>
-                            <div class="mr-bar-track">
-                                <div class="mr-bar-fill fill-write" id="mrWriteBar" style="width: 0%;"></div>
-                            </div>
-                            <ul class="mr-skills-ul" id="mrWriteTopics"></ul>
-                        </div>
-
-                        <!-- Counting -->
-                        <div class="mr-dom-card counting">
-                            <div class="mr-dom-top">
-                                <div class="mr-dom-name">
-                                    <%= IconUtil.icon("Hash", "icon-xs") %>
-                                    <span>Counting &amp; Numbers</span>
-                                </div>
-                                <span class="mr-dom-pct" id="mrCountPct">0%</span>
-                            </div>
-                            <div class="mr-bar-track">
-                                <div class="mr-bar-fill fill-count" id="mrCountBar" style="width: 0%;"></div>
-                            </div>
-                            <ul class="mr-skills-ul" id="mrCountTopics"></ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Overall Developmental Mastery Index -->
-                <div class="mr-mastery-box">
-                    <div class="mr-mastery-left">
-                        <div class="mr-star-icon">
-                            <%= IconUtil.icon("Star", "icon-sm") %>
-                        </div>
-                        <div>
-                            <p style="font-size: 0.9rem; font-weight: 900; color: #2D3436;">
-                                Overall Developmental Mastery Index
-                            </p>
-                            <p style="font-size: 0.72rem; color: #475569; font-weight: 600;">
-                                Cumulative composite across foundational literacy, penmanship, and numeracy
-                            </p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <span class="mr-overall-num" id="mrOverallScore">0%</span>
-                        <span class="mr-overall-lvl" id="mrMasteryLevel">-</span>
-                    </div>
-                </div>
-
-                <!-- Lead Educator Observational Notes -->
-                <div class="mr-remarks">
-                    <span class="mr-meta-lbl" style="margin-bottom: 4px;">Lead Educator Observational Notes</span>
-                    <p style="font-size: 0.8rem; font-style: italic; font-weight: 600; color: #2D3436; line-height: 1.5;" id="mrReportNote">
-                        "-"
-                    </p>
-                </div>
-
-                <!-- Administrative Endorsement & Signature -->
-                <div class="mr-endorsement">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 900; margin-bottom: 4px;">
-                            <%= IconUtil.icon("ShieldCheck", "icon-xs") %>
-                            <span>Administrative Endorsement</span>
-                        </div>
-                        <p style="font-size: 0.72rem; color: #64748B; font-weight: 600; line-height: 1.45;">
-                            This document verifies that <strong id="mrEndorseName">-</strong> has completed the
-                            <strong id="mrEndorseMonth">-</strong> developmental assessment cycle at Keedflix Centre.
-                        </p>
-                        <p style="font-family: monospace; font-size: 0.68rem; color: #94A3B8; margin-top: 6px;">
-                            Verification ID: <span id="mrVerifyId">-</span>
-                        </p>
-                    </div>
-
-                    <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
-                        <div style="border-bottom: 2px solid #2D3436; padding-bottom: 4px; min-width: 210px; margin-bottom: 4px; font-size: 0.88rem; font-weight: 900;" id="mrAdminSig">
-                            -
-                        </div>
-                        <p style="font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: #64748B;">
-                            Keedflix Centre Administration Seal &amp; Signature
-                        </p>
-                    </div>
-                </div>
-
+            <div class="mr-filter-group">
+                <label class="mr-filter-label" for="mrMonthSelect">Month:</label>
+                <select id="mrMonthSelect" class="mr-select" onchange="renderMonthlyReport()">
+                    <% for (Map.Entry<String, String> mEntry : mrAllMonthsLabel.entrySet()) { %>
+                        <option value="<%= mEntry.getKey() %>" <%= mEntry.getKey().equals(currentMonthKey) ? "selected" : "" %>>
+                            <%= mEntry.getValue() %>
+                        </option>
+                    <% } %>
+                </select>
             </div>
         </div>
 
-        <!-- 4. Modal Bottom Bar -->
-        <div class="mr-modal-footer mr-no-print">
-            <span style="color: #64748B; font-weight: 700;">Report ready for export or classroom filing.</span>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" onclick="closeMonthlyReportModal()" class="mr-btn">Done</button>
-                <% if (mrIsAdmin) { %>
-                    <button type="button" onclick="window.print()" class="mr-btn mr-btn-yellow">
-                        <%= IconUtil.icon("Download", "icon-xs") %>
-                        <span>Download Report</span>
-                    </button>
-                <% } %>
-            </div>
+        <div class="mr-scroll-area">
+            <div class="mr-paper-sheet" id="mrPaperContent"></div>
         </div>
 
+        <div class="mr-modal-footer">
+            <span class="mr-footer-note">Report ready for export or classroom filing.</span>
+            <div class="mr-footer-btns">
+                <button type="button" class="mr-btn-pill" onclick="closeMonthlyReportModal()">
+                    Close
+                </button>
+                <button type="button" class="mr-btn-pill mr-btn-yellow" onclick="window.print()">
+                    <%= IconUtil.icon("Download", "icon-xs") %>
+                    <span>Download Report</span>
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-    let activeReportStudentId = null;
+    const MR_CTX = "<%= request.getContextPath() %>";
 
-    function openMonthlyReportModal(studentId, monthVal) {
-        activeReportStudentId = studentId;
-        const modal = document.getElementById("monthlyReportModal");
-        modal.classList.add("open");
-        document.body.style.overflow = "hidden";
+    const MR_MONTH_LABELS = {
+        <% boolean firstM = true;
+           for (Map.Entry<String, String> e : mrAllMonthsLabel.entrySet()) {
+               if (!firstM) out.print(",");
+               firstM = false; %>
+               "<%= escJson(e.getKey()) %>": "<%= escJson(e.getValue()) %>"
+        <% } %>
+    };
 
-        let url = "${pageContext.request.contextPath}/MonthlyReportServlet?studentId=" + encodeURIComponent(studentId);
-        if (monthVal) {
-            url += "&month=" + encodeURIComponent(monthVal);
+    const MR_DATA = {
+        <% boolean firstS = true;
+           for (StudentInfo st : mrStudents) {
+               if (!firstS) out.print(",");
+               firstS = false;
+               Map<String, List<ProgressEntry>> mMap = mrStudentMonthRecords.get(st.id);
+        %>
+        "<%= st.id %>": {
+            name: "<%= escJson(st.name) %>",
+            age: "<%= escJson(st.age) %>",
+            cls: "<%= escJson(st.cls) %>",
+            ic: "<%= escJson(st.ic) %>",
+            parentName: "<%= escJson(st.parentName) %>",
+            parentPhone: "<%= escJson(st.parentPhone) %>",
+            parentEmail: "<%= escJson(st.parentEmail) %>",
+            months: {
+                <% if (mMap != null) {
+                       boolean firstMk = true;
+                       for (Map.Entry<String, List<ProgressEntry>> mk : mMap.entrySet()) {
+                           if (!firstMk) out.print(",");
+                           firstMk = false; %>
+                           "<%= escJson(mk.getKey()) %>": [
+                               <% boolean firstR = true;
+                                  for (ProgressEntry r : mk.getValue()) {
+                                      if (!firstR) out.print(",");
+                                      firstR = false; %>
+                                      {
+                                          week: <%= r.week %>,
+                                          readTopic: "<%= escJson(r.readTopic) %>",
+                                          readScale: <%= r.readScale %>,
+                                          readPct: <%= r.readPct %>,
+                                          readStatus: "<%= escJson(r.readStatus) %>",
+                                          readNotes: "<%= escJson(r.readNotes) %>",
+                                          writeTopic: "<%= escJson(r.writeTopic) %>",
+                                          writeScale: <%= r.writeScale %>,
+                                          writePct: <%= r.writePct %>,
+                                          writeStatus: "<%= escJson(r.writeStatus) %>",
+                                          writeNotes: "<%= escJson(r.writeNotes) %>",
+                                          countTopic: "<%= escJson(r.countTopic) %>",
+                                          countScale: <%= r.countScale %>,
+                                          countPct: <%= r.countPct %>,
+                                          countStatus: "<%= escJson(r.countStatus) %>",
+                                          countNotes: "<%= escJson(r.countNotes) %>",
+                                          homeRec: "<%= escJson(r.homeRec) %>",
+                                          assessor: "<%= escJson(r.assessor) %>",
+                                          evalDate: "<%= escJson(r.evalDate) %>"
+                                      }
+                               <% } %>
+                           ]
+                <%     }
+                   } %>
+            }
+        }
+        <% } %>
+    };
+
+    function openMonthlyReportModal(studentId) {
+        const modal = document.getElementById('monthlyReportModal');
+        const stuInput = document.getElementById('mrSelectedStudentId');
+        const lockedText = document.getElementById('mrLockedStudentText');
+        const monthSelect = document.getElementById('mrMonthSelect');
+
+        if (studentId && stuInput) {
+            stuInput.value = String(studentId);
         }
 
-        fetch(url)
-            .then(res => res.json())
-            .then(data => {
-                if (data.error) {
-                    alert(data.error);
-                    closeMonthlyReportModal();
-                    return;
+        const sObj = MR_DATA[stuInput.value];
+        if (sObj) {
+            if (lockedText) {
+                lockedText.innerText = sObj.name + " (" + sObj.cls + ")";
+            }
+            if (sObj.months) {
+                const availableMonths = Object.keys(sObj.months);
+                if (availableMonths.length > 0 && !sObj.months[monthSelect.value]) {
+                    monthSelect.value = availableMonths[availableMonths.length - 1];
                 }
-                renderMonthlyReportData(data);
-            })
-            .catch(err => console.error("Gagal memuatkan laporan bulanan:", err));
-    }
+            }
+        }
 
-    function changeReportMonth(monthVal) {
-        if (activeReportStudentId) {
-            openMonthlyReportModal(activeReportStudentId, monthVal);
+        renderMonthlyReport();
+        if (modal) {
+            modal.classList.add('show');
         }
     }
 
     function closeMonthlyReportModal() {
-        const modal = document.getElementById("monthlyReportModal");
-        modal.classList.remove("open");
-        document.body.style.overflow = "";
-    }
-
-    function renderMonthlyReportData(d) {
-        document.getElementById("mrHeaderMonth").innerText = d.selectedMonthLabel;
-        document.getElementById("mrLockedStudentText").innerText = d.studentName + " (" + d.studentClass + ")";
-        document.getElementById("mrWeeksBadge").innerText = "Purata Bulanan: " + d.weeksCount + " Minggu Rekod";
-
-        const sel = document.getElementById("mrMonthDropdown");
-        sel.innerHTML = "";
-        (d.months || []).forEach(m => {
-            const opt = document.createElement("option");
-            opt.value = m.value;
-            opt.text = m.label;
-            if (m.value === d.selectedMonth) opt.selected = true;
-            sel.appendChild(opt);
-        });
-
-        document.getElementById("mrCertPeriod").innerText = d.selectedMonthLabel;
-        document.getElementById("mrMetaName").innerText = d.studentName;
-        document.getElementById("mrMetaClass").innerText = d.studentClass;
-        document.getElementById("mrMetaAge").innerText = d.studentAge + " Years";
-
-        document.getElementById("mrReadPct").innerText = d.readingScore + "%";
-        document.getElementById("mrReadBar").style.width = d.readingScore + "%";
-        renderTopicList("mrReadTopics", d.readingTopics);
-
-        document.getElementById("mrWritePct").innerText = d.writingScore + "%";
-        document.getElementById("mrWriteBar").style.width = d.writingScore + "%";
-        renderTopicList("mrWriteTopics", d.writingTopics);
-
-        document.getElementById("mrCountPct").innerText = d.countingScore + "%";
-        document.getElementById("mrCountBar").style.width = d.countingScore + "%";
-        renderTopicList("mrCountTopics", d.countingTopics);
-
-        document.getElementById("mrOverallScore").innerText = d.overallScore + "%";
-        document.getElementById("mrMasteryLevel").innerText = d.masteryLevel;
-        document.getElementById("mrReportNote").innerText = '"' + d.reportNote + '"';
-
-        document.getElementById("mrEndorseName").innerText = d.studentName;
-        document.getElementById("mrEndorseMonth").innerText = d.selectedMonthLabel;
-        document.getElementById("mrVerifyId").innerText = d.verificationId;
-        document.getElementById("mrAdminSig").innerText = d.adminSignature;
-    }
-
-    function renderTopicList(ulId, topics) {
-        const ul = document.getElementById(ulId);
-        ul.innerHTML = "";
-        if (!topics || topics.length === 0) {
-            ul.innerHTML = "<li><span>&#10003;</span><span>Tiada rekod minggu pada bulan ini</span></li>";
-            return;
+        const modal = document.getElementById('monthlyReportModal');
+        if (modal) {
+            modal.classList.remove('show');
         }
-        topics.forEach(t => {
-            const li = document.createElement("li");
-            li.innerHTML = "<span>&#10003;</span><span>" + escapeHtml(t) + "</span>";
-            ul.appendChild(li);
-        });
     }
 
-    function escapeHtml(str) {
-        const div = document.createElement("div");
-        div.innerText = str;
-        return div.innerHTML;
+    function renderMonthlyReport() {
+        const stuId = document.getElementById('mrSelectedStudentId').value;
+        const monthKey = document.getElementById('mrMonthSelect').value;
+        const monthText = MR_MONTH_LABELS[monthKey] || monthKey;
+
+        const student = MR_DATA[stuId];
+        if (!student) return;
+
+        document.getElementById('mrHeaderSubText').innerText =
+            "Laporan Maklumat Perkembangan Murid · " + monthText + " · Kanak-Kanak " + student.age + " Tahun";
+
+        const rawRecords = (student.months && student.months[monthKey]) ? student.months[monthKey] : [];
+
+        const weeksMap = {
+            1: { hasData: false, readScale: 0, readPct: 0, readNotes: "", writeScale: 0, writePct: 0, writeNotes: "", countScale: 0, countPct: 0, countNotes: "", cadangan: [] },
+            2: { hasData: false, readScale: 0, readPct: 0, readNotes: "", writeScale: 0, writePct: 0, writeNotes: "", countScale: 0, countPct: 0, countNotes: "", cadangan: [] },
+            3: { hasData: false, readScale: 0, readPct: 0, readNotes: "", writeScale: 0, writePct: 0, writeNotes: "", countScale: 0, countPct: 0, countNotes: "", cadangan: [] },
+            4: { hasData: false, readScale: 0, readPct: 0, readNotes: "", writeScale: 0, writePct: 0, writeNotes: "", countScale: 0, countPct: 0, countNotes: "", cadangan: [] }
+        };
+
+        let assessorName = "Eleanor Ward";
+        let evalDate = "15 " + monthText;
+
+        rawRecords.forEach(function(r) {
+            const wk = (r.week >= 1 && r.week <= 4) ? r.week : 1;
+            const target = weeksMap[wk];
+            target.hasData = true;
+            target.readScale = Number(r.readScale);
+            target.readPct = Number(r.readPct);
+            target.readNotes = r.readNotes || "-";
+
+            target.writeScale = Number(r.writeScale);
+            target.writePct = Number(r.writePct);
+            target.writeNotes = r.writeNotes || "-";
+
+            target.countScale = Number(r.countScale);
+            target.countPct = Number(r.countPct);
+            target.countNotes = r.countNotes || "-";
+
+            if (r.homeRec && r.homeRec.trim() !== "" && target.cadangan.indexOf(r.homeRec.trim()) === -1) {
+                target.cadangan.push(r.homeRec.trim());
+            }
+            if (r.assessor) assessorName = r.assessor;
+            if (r.evalDate) evalDate = r.evalDate;
+        });
+
+        let rowsHtml = "";
+        let sumReadScale = 0, sumReadPct = 0, cntRead = 0;
+        let sumWriteScale = 0, sumWritePct = 0, cntWrite = 0;
+        let sumCountScale = 0, sumCountPct = 0, cntCount = 0;
+
+        for (let w = 1; w <= 4; w++) {
+            const wkObj = weeksMap[w];
+
+            if (wkObj.hasData) {
+                sumReadScale += wkObj.readScale; sumReadPct += wkObj.readPct; cntRead++;
+                sumWriteScale += wkObj.writeScale; sumWritePct += wkObj.writePct; cntWrite++;
+                sumCountScale += wkObj.countScale; sumCountPct += wkObj.countPct; cntCount++;
+            }
+
+            const rScoreCell = wkObj.hasData
+                ? '<td class="mr-td-score"><div class="mr-score-read">' + wkObj.readScale + '/5</div><div class="mr-score-pct">(' + wkObj.readPct + '%)</div></td>'
+                : '<td class="mr-td-dash">-</td>';
+
+            const wScoreCell = wkObj.hasData
+                ? '<td class="mr-td-score"><div class="mr-score-write">' + wkObj.writeScale + '/5</div><div class="mr-score-pct">(' + wkObj.writePct + '%)</div></td>'
+                : '<td class="mr-td-dash">-</td>';
+
+            const cScoreCell = wkObj.hasData
+                ? '<td class="mr-td-score"><div class="mr-score-count">' + wkObj.countScale + '/5</div><div class="mr-score-pct">(' + wkObj.countPct + '%)</div></td>'
+                : '<td class="mr-td-dash">-</td>';
+
+            const rNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.readNotes + '</td>' : '<td class="mr-td-dash">-</td>';
+            const wNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.writeNotes + '</td>' : '<td class="mr-td-dash">-</td>';
+            const cNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.countNotes + '</td>' : '<td class="mr-td-dash">-</td>';
+
+            const cadanganText = wkObj.cadangan.length > 0 ? wkObj.cadangan.join(" ") : "-";
+            const cadanganCell = (cadanganText !== "-")
+                ? '<td class="mr-td-text">' + cadanganText + '</td>'
+                : '<td class="mr-td-dash">-</td>';
+
+            rowsHtml += '<tr>' +
+                '<td class="mr-td-week">Minggu ' + w + '</td>' +
+                rScoreCell + wScoreCell + cScoreCell +
+                rNoteCell + wNoteCell + cNoteCell +
+                cadanganCell +
+            '</tr>';
+        }
+
+        const totalEvaluations = cntRead + cntWrite + cntCount;
+
+        const avgReadCell = cntRead > 0
+            ? '<td class="mr-td-score"><div class="mr-score-read">' + (sumReadScale / cntRead).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumReadPct / cntRead) + '%)</div></td>'
+            : '<td class="mr-td-dash">-</td>';
+
+        const avgWriteCell = cntWrite > 0
+            ? '<td class="mr-td-score"><div class="mr-score-write">' + (sumWriteScale / cntWrite).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumWritePct / cntWrite) + '%)</div></td>'
+            : '<td class="mr-td-dash">-</td>';
+
+        const avgCountCell = cntCount > 0
+            ? '<td class="mr-td-score"><div class="mr-score-count">' + (sumCountScale / cntCount).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumCountPct / cntCount) + '%)</div></td>'
+            : '<td class="mr-td-dash">-</td>';
+
+        let overallSummaryCell = "";
+        if (totalEvaluations > 0) {
+            const overallScale = ((sumReadScale + sumWriteScale + sumCountScale) / totalEvaluations).toFixed(1);
+            const overallPct = Math.round((sumReadPct + sumWritePct + sumCountPct) / totalEvaluations);
+            overallSummaryCell =
+                '<td colspan="4" class="mr-summary-overall">' +
+                    'Purata Keseluruhan: ' + overallScale + ' / 5 &nbsp;|&nbsp; Peratus Keseluruhan: ' + overallPct + '%' +
+                '</td>';
+        } else {
+            overallSummaryCell =
+                '<td colspan="4" class="mr-summary-empty">' +
+                    'Tiada rekod pentaksiran direkodkan bagi bulan ' + monthText + '.' +
+                '</td>';
+        }
+
+        document.getElementById('mrPaperContent').innerHTML =
+            '<div class="mr-letterhead">' +
+                '<div class="mr-brand-left">' +
+                    '<img src="' + MR_CTX + '/images/logo-keedsflix.png" alt="Keedsflix Logo" class="mr-report-logo" />' +
+                '</div>' +
+
+                '<div class="mr-address-right">' +
+                    '<strong>KEEDSFLIX KINDERGARTEN CENTRE</strong>' +
+                    'UNIT PENDIDIKAN AWAL KANAK-KANAK (KSPK)<br>' +
+                    'NO. 18, JALAN PENDIDIKAN 3, TAMAN ILMU,<br>' +
+                    '43000 KAJANG, SELANGOR DARUL EHSAN,<br>' +
+                    'MALAYSIA<br>' +
+                    'TEL : 03-8925 4100<br>' +
+                    'E-MEL : admin@keedflixcentre.edu.my' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="mr-title-box">' +
+                '<h2>LAPORAN MAKLUMAT PERKEMBANGAN MURID</h2>' +
+                '<p>(Tempoh Penilaian: ' + monthText + ' &middot; Kanak-Kanak ' + student.age + ' Tahun)</p>' +
+            '</div>' +
+
+            '<div class="mr-meta-grid">' +
+                '<div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Nama</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.name + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Umur / Kelas</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.age + ' Tahun &middot; ' + student.cls + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">No. K/P / Sijil</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.ic + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Tempat penilaian</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">Keedsflix Kindergarten Centre</span>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Nama ibu bapa/penjaga</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.parentName + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Nombor telefon</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.parentPhone + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">E-mel penjaga</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + student.parentEmail + '</span>' +
+                    '</div>' +
+                    '<div class="mr-meta-row">' +
+                        '<span class="mr-meta-lbl">Bulan penilaian</span>' +
+                        '<span class="mr-meta-colon">:</span>' +
+                        '<span class="mr-meta-val">' + monthText + '</span>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="mr-instruction-bar">' +
+                '<div><strong>Arahan:</strong> Penilaian menggunakan <strong>Skala Rating 1 hingga 5</strong> bagi 3 domain teras pembelajaran.</div>' +
+                '<div class="mr-scale-hint">Skala: 1 = Belum Menguasai &middot; 5 = Sangat Baik</div>' +
+            '</div>' +
+
+            '<div class="mr-table-wrap">' +
+                '<table class="mr-matrix-table">' +
+                    '<thead>' +
+                        '<tr>' +
+                            '<th rowspan="2" class="mr-th-minggu">MINGGU</th>' +
+                            '<th colspan="3" class="mr-th-group-rating">DOMAIN / RATING (1-5)</th>' +
+                            '<th colspan="3" class="mr-th-group-komen">KOMEN GURU (3 DOMAIN)</th>' +
+                            '<th rowspan="2" class="mr-th-cadangan">CADANGAN</th>' +
+                        '</tr>' +
+                        '<tr>' +
+                            '<th class="mr-th-read">Reading</th>' +
+                            '<th class="mr-th-write">Writing</th>' +
+                            '<th class="mr-th-count">Counting</th>' +
+                            '<th class="mr-th-read">Komen Reading</th>' +
+                            '<th class="mr-th-write">Komen Writing</th>' +
+                            '<th class="mr-th-count">Komen Counting</th>' +
+                        '</tr>' +
+                    '</thead>' +
+                    '<tbody>' +
+                        rowsHtml +
+                        '<tr class="mr-summary-row">' +
+                            '<td class="mr-summary-lbl">Total Average &amp;<br>Percentage</td>' +
+                            avgReadCell +
+                            avgWriteCell +
+                            avgCountCell +
+                            overallSummaryCell +
+                        '</tr>' +
+                    '</tbody>' +
+                '</table>' +
+            '</div>' +
+
+            '<p class="mr-footnote">' +
+                '* Rekod berdasarkan pemerhatian dan pentaksiran berterusan merentasi domain Reading, Writing dan Counting bagi bulan ' + monthText + '.' +
+            '</p>' +
+
+            '<div class="mr-sign-grid">' +
+                '<span class="mr-sign-lbl">Tandatangan penilai</span>' +
+                '<span class="mr-meta-colon">:</span>' +
+                '<span class="mr-sign-cursive">' + assessorName + '</span>' +
+
+                '<span class="mr-sign-lbl">Nama</span>' +
+                '<span class="mr-meta-colon">:</span>' +
+                '<span class="mr-meta-val">' + assessorName + '</span>' +
+
+                '<span class="mr-sign-lbl">Tarikh penilaian</span>' +
+                '<span class="mr-meta-colon">:</span>' +
+                '<span class="mr-meta-val">' + evalDate + '</span>' +
+            '</div>';
     }
+
+    document.addEventListener('click', function(e) {
+        const modal = document.getElementById('monthlyReportModal');
+        if (e.target === modal) {
+            closeMonthlyReportModal();
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeMonthlyReportModal();
+        }
+    });
 </script>

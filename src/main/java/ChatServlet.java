@@ -167,16 +167,19 @@ public class ChatServlet extends HttpServlet {
                     }
                 }
 
-                String sqlStudent = "SELECT studentName, studentClass FROM Student WHERE parentID = ? ORDER BY studentID ASC";
-                try (PreparedStatement ps = conn.prepareStatement(sqlStudent)) {
-                    ps.setInt(1, parentID);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            studentName = rs.getString("studentName");
-                            studentClass = rs.getString("studentClass");
-                        }
-                    }
-                }
+                String sqlStudent = "SELECT s.studentName, c.className " +
+                        "FROM Student s " +
+                        "LEFT JOIN Class c ON s.classID = c.classID " +
+                        "WHERE s.parentID = ? ORDER BY s.studentID ASC";
+			    try (PreparedStatement ps = conn.prepareStatement(sqlStudent)) {
+			        ps.setInt(1, parentID);
+			        try (ResultSet rs = ps.executeQuery()) {
+			            if (rs.next()) {
+			                studentName = rs.getString("studentName");
+			                studentClass = rs.getString("className");
+			            }
+			        }
+			    }
             }
 
             // 4. Tarik sejarah perbualan & tandakan mesej pihak lawan sebagai telah dibaca guna markAsRead(chatID)

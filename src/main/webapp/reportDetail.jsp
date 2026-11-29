@@ -4,9 +4,38 @@
 <%@ page import="bean.LearningProgress"%>
 <%@ page import="util.IconUtil"%>
 <%@ page import="java.util.List"%>
+<%@ page import="java.util.ArrayList"%>
+
+<%!
+    public static class DomainCardView {
+        public int progressId;
+        public String domain, hdrClass, barClass, iconName;
+        public String topic, status, notes;
+        public int scaleVal, pctDisplay;
+
+        DomainCardView(int progressId, String domain, String hdrClass, String barClass, String iconName,
+                       String topic, int scaleVal, String status, String notes) {
+            this.progressId = progressId;
+            this.domain = domain;
+            this.hdrClass = hdrClass;
+            this.barClass = barClass;
+            this.iconName = iconName;
+            this.topic = (topic != null && !topic.trim().isEmpty()) ? topic.trim() : ("Pentaksiran " + domain);
+            this.scaleVal = Math.max(1, Math.min(5, scaleVal));
+            this.pctDisplay = this.scaleVal * 20;
+            this.status = (status != null && !status.trim().isEmpty()) ? status.trim() : "Proficient";
+            this.notes = (notes != null && !notes.trim().isEmpty()) ? notes.trim() : "";
+        }
+    }
+%>
 
 <%
     Student student = (Student) request.getAttribute("student");
+    String studentClassName = (String) request.getAttribute("studentClassName");
+    if (studentClassName == null || studentClassName.trim().isEmpty()) {
+        studentClassName = "Kindergarten 3B";
+    }
+
     String reportDate = (String) request.getAttribute("reportDate");
     List<LearningProgress> records = (List<LearningProgress>) request.getAttribute("records");
     Integer avgObj = (Integer) request.getAttribute("avgPercentage");
@@ -20,19 +49,39 @@
         return;
     }
 
-    int studentAge = student.getStudentAge();
+    int studentAge = (student.getStudentAge() != null && student.getStudentAge() > 0) ? student.getStudentAge() : 5;
     int targetScale = (studentAge >= 6) ? 5 : (studentAge == 5 ? 4 : 3);
 
+    List<DomainCardView> domainCards = new ArrayList<>();
     boolean hasAlert = false;
     String sharedHomeRec = "";
-    if (records != null) {
-        for (LearningProgress r : records) {
-            if (r.getRatingScale() < targetScale) {
-                hasAlert = true;
-            }
-            if (sharedHomeRec.isEmpty() && r.getHomeRecommendation() != null && !r.getHomeRecommendation().trim().isEmpty()) {
-                sharedHomeRec = r.getHomeRecommendation().trim();
-            }
+
+    if (records != null && !records.isEmpty()) {
+        LearningProgress primary = records.get(0);
+
+        DomainCardView countingCard = new DomainCardView(
+            primary.getProgressID(), "Counting", "hdr-counting", "bar-counting", "Hash",
+            primary.getCountingTopic(), primary.getCountingRating(), primary.getCountingStatus(), primary.getCountingComment()
+        );
+        DomainCardView writingCard = new DomainCardView(
+            primary.getProgressID(), "Writing", "hdr-writing", "bar-writing", "PenTool",
+            primary.getWritingTopic(), primary.getWritingRating(), primary.getWritingStatus(), primary.getWritingComment()
+        );
+        DomainCardView readingCard = new DomainCardView(
+            primary.getProgressID(), "Reading", "hdr-reading", "bar-reading", "BookOpen",
+            primary.getReadingTopic(), primary.getReadingRating(), primary.getReadingStatus(), primary.getReadingComment()
+        );
+
+        domainCards.add(countingCard);
+        domainCards.add(writingCard);
+        domainCards.add(readingCard);
+
+        if (countingCard.scaleVal < targetScale || writingCard.scaleVal < targetScale || readingCard.scaleVal < targetScale) {
+            hasAlert = true;
+        }
+
+        if (primary.getHomeRecommendation() != null && !primary.getHomeRecommendation().trim().isEmpty()) {
+            sharedHomeRec = primary.getHomeRecommendation().trim();
         }
     }
 
@@ -40,7 +89,7 @@
         sharedHomeRec = "Ibu bapa digalakkan meluangkan masa 10–15 minit setiap hari untuk membaca buku cerita bergambar bersama anak, melatih genggaman pensel melalui aktiviti melukis bebas, dan mengira objek harian di rumah secara santai.";
     }
 
-    // Format tarikh ke Bahasa Melayu (contoh: 23 November 2026)
+    // Format tarikh ke Bahasa Melayu (menyokong yyyy-MM-dd dan dd-MM-yyyy)
     String formattedDateMalay = (reportDate != null) ? reportDate : "Tanpa Tarikh";
     if (reportDate != null && reportDate.contains("-")) {
         String[] parts = reportDate.split("-");
@@ -48,20 +97,28 @@
             String[] months = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
                                "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
             try {
-                int m = Integer.parseInt(parts[1]);
-                int d = Integer.parseInt(parts[2]);
+                int y, m, d;
+                if (parts[0].length() == 4) {
+                    y = Integer.parseInt(parts[0]);
+                    m = Integer.parseInt(parts[1]);
+                    d = Integer.parseInt(parts[2]);
+                } else {
+                    d = Integer.parseInt(parts[0]);
+                    m = Integer.parseInt(parts[1]);
+                    y = Integer.parseInt(parts[2]);
+                }
                 if (m >= 1 && m <= 12) {
-                    formattedDateMalay = d + " " + months[m - 1] + " " + parts[0];
+                    formattedDateMalay = d + " " + months[m - 1] + " " + y;
                 }
             } catch (Exception ignored) {}
         }
     }
 
-    String assessorDisplay = "Ms. Clara Davis";
-    if (records != null && !records.isEmpty() && records.get(0).getAssessorName() != null && !records.get(0).getAssessorName().trim().isEmpty()) {
-        assessorDisplay = records.get(0).getAssessorName();
-    } else if (session.getAttribute("userName") != null && !isParent) {
-        assessorDisplay = session.getAttribute("userName").toString();
+    String assessorDisplay = (String) request.getAttribute("assessorName");
+    if (assessorDisplay == null || assessorDisplay.trim().isEmpty()) {
+        assessorDisplay = (session.getAttribute("userName") != null && !isParent)
+                ? session.getAttribute("userName").toString()
+                : "Ms. Clara Davis";
     }
 %>
 
@@ -73,13 +130,12 @@
     <title>Laporan Penuh Pentaksiran - <%= student.getStudentName() %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/reportDetail.css">
-
 </head>
 <body>
 
 <div class="app-layout">
     <aside class="app-sidebar-wrapper">
-    <% request.setAttribute("activeTab", "progress"); %>
+        <% request.setAttribute("activeTab", "progress"); %>
         <jsp:include page="sidebar.jsp" />
     </aside>
 
@@ -100,7 +156,7 @@
                         </a>
                     </div>
 
-					<div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
                         <% if (isAdmin) { %>
                             <button type="button" onclick="window.print()" class="nb-btn">
                                 <%= IconUtil.icon("Printer", "icon-xs") %>
@@ -139,7 +195,7 @@
                                 <span>·</span>
                                 <span><strong>Umur:</strong> <%= studentAge %> Tahun</span>
                                 <span>·</span>
-                                <span><strong>Kelas:</strong> <%= student.getStudentClass() %></span>
+                                <span><strong>Kelas:</strong> <%= studentClassName %></span>
                                 <span>·</span>
                                 <span><strong>Penilai:</strong> <%= assessorDisplay %></span>
                             </div>
@@ -183,54 +239,42 @@
                             <span>Perincian 3 Domain Teras Pembelajaran (KSPK)</span>
                         </h3>
                         <span style="font-size: 12px; font-weight: 800; color: #475569; background: #FFFFFF; border: 2px solid #2D3436; padding: 4px 14px; border-radius: 999px;">
-                            <%= (records != null) ? records.size() : 0 %> Teras Dinilai
+                            <%= domainCards.size() %> Teras Dinilai
                         </span>
                     </div>
 
-                    <% if (records == null || records.isEmpty()) { %>
+                    <% if (domainCards.isEmpty()) { %>
                         <div class="nb-card" style="text-align: center; color: #64748B; font-weight: 700;">
                             Tiada rekod pentaksiran ditemui bagi tarikh ini.
                         </div>
                     <% } else { %>
                         <div class="rd-domain-grid">
-                            <% for (LearningProgress rec : records) {
-                                String dom = (rec.getDomainName() != null && !rec.getDomainName().trim().isEmpty())
-                                        ? rec.getDomainName().trim() : "Reading";
-                                boolean isReading = "Reading".equalsIgnoreCase(dom);
-                                boolean isWriting = "Writing".equalsIgnoreCase(dom);
-
-                                String hdrClass = isReading ? "hdr-reading" : (isWriting ? "hdr-writing" : "hdr-counting");
-                                String barClass = isReading ? "bar-reading" : (isWriting ? "bar-writing" : "bar-counting");
-                                String iconName = isReading ? "BookOpen" : (isWriting ? "PenTool" : "Hash");
-
-                                int pctDisplay = (int) Math.round(rec.getProgressPercentage());
-                                int scaleVal = rec.getRatingScale();
-                                boolean isBelowTarget = (scaleVal < targetScale);
-
+                            <% for (DomainCardView card : domainCards) {
+                                boolean isBelowTarget = (card.scaleVal < targetScale);
                                 String scaleLabel =
-                                    (scaleVal == 5) ? "Tahap 5 - Mahir Sepenuhnya (Mastered)" :
-                                    (scaleVal == 4) ? "Tahap 4 - Cekap & Konsisten (Proficient)" :
-                                    (scaleVal == 3) ? "Tahap 3 - Sedang Berkembang (Developing)" :
-                                    (scaleVal == 2) ? "Tahap 2 - Pengenalan Asas (Emerging)" :
-                                                      "Tahap 1 - Memerlukan Bimbingan";
+                                    (card.scaleVal == 5) ? "Tahap 5 - Mahir Sepenuhnya (Mastered)" :
+                                    (card.scaleVal == 4) ? "Tahap 4 - Cekap & Konsisten (Proficient)" :
+                                    (card.scaleVal == 3) ? "Tahap 3 - Sedang Berkembang (Developing)" :
+                                    (card.scaleVal == 2) ? "Tahap 2 - Pengenalan Asas (Emerging)" :
+                                                           "Tahap 1 - Memerlukan Bimbingan";
                             %>
                                 <div class="rd-domain-card">
                                     <!-- Card Header -->
-                                    <div class="rd-domain-header <%= hdrClass %>">
+                                    <div class="rd-domain-header <%= card.hdrClass %>">
                                         <div style="display: flex; align-items: center; gap: 10px;">
                                             <div class="rd-icon-box">
-                                                <%= IconUtil.icon(iconName, "icon-sm") %>
+                                                <%= IconUtil.icon(card.iconName, "icon-sm") %>
                                             </div>
                                             <div>
-                                                <h4 style="font-size: 1.05rem; font-weight: 900;"><%= dom %></h4>
+                                                <h4 style="font-size: 1.05rem; font-weight: 900;"><%= card.domain %></h4>
                                                 <span style="font-size: 11px; font-weight: 700; opacity: 0.92;">
-                                                    Teras KSPK · ID: <%= rec.getProgressID() %>
+                                                    Teras KSPK · ID: <%= card.progressId %>
                                                 </span>
                                             </div>
                                         </div>
                                         <div style="text-align: right;">
-                                            <span style="font-size: 1.2rem; font-weight: 900; display: block;"><%= pctDisplay %>%</span>
-                                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase;"><%= rec.getProgressStatus() %></span>
+                                            <span style="font-size: 1.2rem; font-weight: 900; display: block;"><%= card.pctDisplay %>%</span>
+                                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase;"><%= card.status %></span>
                                         </div>
                                     </div>
 
@@ -241,7 +285,7 @@
                                                 Topik &amp; Standard Pembelajaran:
                                             </span>
                                             <h5 style="font-size: 0.96rem; font-weight: 900; line-height: 1.4;">
-                                                <%= rec.getProgressName() %>
+                                                <%= card.topic %>
                                             </h5>
                                         </div>
 
@@ -250,13 +294,13 @@
                                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800;">
                                                 <span>Penarafan Skala Kemahiran:</span>
                                                 <span style="background: #FFFFFF; border: 1.5px solid #2D3436; padding: 2px 10px; border-radius: 8px; font-weight: 900;">
-                                                    Skala <%= scaleVal %> / 5
+                                                    Skala <%= card.scaleVal %> / 5
                                                 </span>
                                             </div>
 
                                             <div class="rd-scale-bars">
                                                 <% for (int lvl = 1; lvl <= 5; lvl++) { %>
-                                                    <div class="rd-bar <%= (lvl <= scaleVal) ? barClass : "" %>"></div>
+                                                    <div class="rd-bar <%= (lvl <= card.scaleVal) ? card.barClass : "" %>"></div>
                                                 <% } %>
                                             </div>
 
@@ -291,9 +335,9 @@
                                                 <span>Catatan Guru Penilai:</span>
                                             </span>
                                             <div class="rd-notes-box">
-                                                "<%= (rec.getNotes() != null && !rec.getNotes().trim().isEmpty())
-                                                        ? rec.getNotes()
-                                                        : "Skala Penilaian: " + scaleVal + "/5 (" + rec.getProgressStatus() + "). Sasaran umur tercapai." %>"
+                                                "<%= !card.notes.isEmpty()
+                                                        ? card.notes
+                                                        : "Skala Penilaian: " + card.scaleVal + "/5 (" + card.status + "). Sasaran umur tercapai." %>"
                                             </div>
                                         </div>
                                     </div>
@@ -301,9 +345,7 @@
                             <% } %>
                         </div>
 
-                        <!-- ==========================================================================
-                             KAD BERASINGAN: CADANGAN PENGUKUHAN DI RUMAH (MEWAKILI SEMUA TERAS)
-                             ========================================================================== -->
+                        <!-- KAD BERASINGAN: CADANGAN PENGUKUHAN DI RUMAH -->
                         <div class="rd-recommendation-card" style="margin-top: 22px;">
                             <div class="rd-rec-icon">
                                 <%= IconUtil.icon("Lightbulb", "icon-sm") %>

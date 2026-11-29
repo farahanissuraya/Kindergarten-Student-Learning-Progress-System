@@ -36,54 +36,64 @@ public class NewsServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        HttpSession session = request.getSession();
-        
-        // Ambil peranan pengguna daripada session
-        String userRole = (String) session.getAttribute("userRole");
-        if (userRole == null) userRole = "Teacher"; 
+        request.setCharacterEncoding("UTF-8");
+        HttpSession session = request.getSession(false);
 
-        // Ambil teacherID dinamik daripada session
-        Integer loggedInTeacherID = (Integer) session.getAttribute("teacherID");
-        
-        // Sekiranya tiada ID dalam session, dapatkan ID guru pertama dari Oracle secara dinamik
+        String userRole = "Teacher";
+        Integer loggedInTeacherID = null;
+
+        if (session != null) {
+            Object roleObj = session.getAttribute("userRole") != null
+                    ? session.getAttribute("userRole")
+                    : session.getAttribute("role");
+            if (roleObj != null && !roleObj.toString().isBlank()) {
+                userRole = roleObj.toString().trim();
+            }
+
+            Object tidObj = session.getAttribute("teacherID") != null
+                    ? session.getAttribute("teacherID")
+                    : session.getAttribute("teacherId");
+            if (tidObj != null) {
+                try {
+                    loggedInTeacherID = Integer.parseInt(tidObj.toString().trim());
+                } catch (Exception ignored) {}
+            }
+        }
+
         if (loggedInTeacherID == null || loggedInTeacherID == 0) {
             loggedInTeacherID = newsDAO.getValidTeacherID();
         }
 
         String action = request.getParameter("action");
+        boolean isStaff = "Teacher".equalsIgnoreCase(userRole) || "Admin".equalsIgnoreCase(userRole);
 
         try {
-            // Mana-mana pengguna bernama 'Teacher' atau 'Admin' berhak publish/update
-            if ("add".equals(action) && ("Teacher".equals(userRole) || "Admin".equals(userRole))) {
+            if ("add".equals(action) && isStaff) {
                 News news = new News();
                 news.setNewsID(getNextNewsId());
                 news.setNewsTitle(request.getParameter("title"));
                 news.setNewsCategory(request.getParameter("category"));
                 news.setTargetAudience(request.getParameter("targetAudience"));
                 news.setNewsContent(request.getParameter("content"));
-                
-                // Gunakan ID Guru yang dinamik dari Oracle
                 news.setTeacherID(loggedInTeacherID);
-                
                 news.setNewsDate(new Timestamp(System.currentTimeMillis()));
                 news.setPinned(request.getParameter("pinned") != null);
 
                 newsDAO.addNews(news);
 
-            } else if ("update".equals(action) && ("Teacher".equals(userRole) || "Admin".equals(userRole))) {
+            } else if ("update".equals(action) && isStaff) {
                 News news = new News();
                 news.setNewsID(Integer.parseInt(request.getParameter("newsID")));
                 news.setNewsTitle(request.getParameter("title"));
                 news.setNewsCategory(request.getParameter("category"));
                 news.setTargetAudience(request.getParameter("targetAudience"));
                 news.setNewsContent(request.getParameter("content"));
-                
                 news.setTeacherID(loggedInTeacherID);
                 news.setPinned(request.getParameter("pinned") != null);
 
                 newsDAO.updateNews(news);
 
-            } else if ("delete".equals(action) && "Admin".equals(userRole)) {
+            } else if ("delete".equals(action) && "Admin".equalsIgnoreCase(userRole)) {
                 int newsID = Integer.parseInt(request.getParameter("newsID"));
                 newsDAO.deleteNews(newsID);
             }

@@ -15,8 +15,36 @@ import java.util.Map;
 
 public class LearningProgressDAO {
 
+    // Kaedah bantuan untuk memetakan ResultSet ke objek LearningProgress
+    private LearningProgress mapRowToProgress(ResultSet rs, String dateColName) throws SQLException {
+        LearningProgress progress = new LearningProgress();
+        progress.setProgressID(rs.getInt("progressID"));
+        progress.setStudentID(rs.getInt("studentID"));
+        progress.setTeacherID(rs.getInt("teacherID"));
+        progress.setProgressDate(rs.getString(dateColName));
+
+        progress.setReadingTopic(rs.getString("readingTopic"));
+        progress.setReadingRating(rs.getInt("readingRating"));
+        progress.setReadingStatus(rs.getString("readingStatus"));
+        progress.setReadingComment(rs.getString("readingComment"));
+
+        progress.setWritingTopic(rs.getString("writingTopic"));
+        progress.setWritingRating(rs.getInt("writingRating"));
+        progress.setWritingStatus(rs.getString("writingStatus"));
+        progress.setWritingComment(rs.getString("writingComment"));
+
+        progress.setCountingTopic(rs.getString("countingTopic"));
+        progress.setCountingRating(rs.getInt("countingRating"));
+        progress.setCountingStatus(rs.getString("countingStatus"));
+        progress.setCountingComment(rs.getString("countingComment"));
+
+        progress.setProgressPercentage(rs.getDouble("progressPercentage"));
+        progress.setHomeRecommendation(rs.getString("homeRecommendation"));
+        return progress;
+    }
+
     // ==========================================
-    // 1. TAMBAH REKOD KEMAJUAN (CREATE)
+    // 1. TAMBAH REKOD KEMAJUAN (CREATE - 3 DOMAIN SERENTAK)
     // ==========================================
     public boolean addLearningProgress(LearningProgress progress) throws Exception {
         return addProgress(progress);
@@ -25,37 +53,56 @@ public class LearningProgressDAO {
     public boolean addProgress(LearningProgress progress) throws Exception {
         String sql;
         if (progress.getProgressID() > 0) {
-            sql = "INSERT INTO LEARNINGPROGRESS (progressID, studentID, progressName, progressDate, progressPercentage, progressStatus, teacherID, domainName, notes, ratingScale, assessorName, homeRecommendation) " +
-                  "VALUES (?, ?, ?, TO_DATE(?, 'dd-MM-yyyy'), ?, ?, ?, ?, ?, ?, ?, ?)";
+            sql = "INSERT INTO LEARNINGPROGRESS (" +
+                  "progressID, studentID, teacherID, progressDate, " +
+                  "readingTopic, readingRating, readingStatus, readingComment, " +
+                  "writingTopic, writingRating, writingStatus, writingComment, " +
+                  "countingTopic, countingRating, countingStatus, countingComment, " +
+                  "progressPercentage, homeRecommendation) " +
+                  "VALUES (?, ?, ?, TO_DATE(?, 'dd-MM-yyyy'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         } else {
-            sql = "INSERT INTO LEARNINGPROGRESS (progressID, studentID, progressName, progressDate, progressPercentage, progressStatus, teacherID, domainName, notes, ratingScale, assessorName, homeRecommendation) " +
-                  "VALUES ((SELECT NVL(MAX(progressID), 100) + 1 FROM LEARNINGPROGRESS), ?, ?, TO_DATE(?, 'dd-MM-yyyy'), ?, ?, ?, ?, ?, ?, ?, ?)";
+            sql = "INSERT INTO LEARNINGPROGRESS (" +
+                  "progressID, studentID, teacherID, progressDate, " +
+                  "readingTopic, readingRating, readingStatus, readingComment, " +
+                  "writingTopic, writingRating, writingStatus, writingComment, " +
+                  "countingTopic, countingRating, countingStatus, countingComment, " +
+                  "progressPercentage, homeRecommendation) " +
+                  "VALUES ((SELECT NVL(MAX(progressID), 100) + 1 FROM LEARNINGPROGRESS), ?, ?, TO_DATE(?, 'dd-MM-yyyy'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         }
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             int idx = 1;
             if (progress.getProgressID() > 0) {
                 pstmt.setInt(idx++, progress.getProgressID());
             }
             pstmt.setInt(idx++, progress.getStudentID());
-            pstmt.setString(idx++, progress.getProgressName());
+            pstmt.setInt(idx++, progress.getTeacherID() > 0 ? progress.getTeacherID() : 102);
 
             String dateStr = (progress.getProgressDate() != null && !progress.getProgressDate().trim().isEmpty())
                              ? progress.getProgressDate()
                              : new java.text.SimpleDateFormat("dd-MM-yyyy").format(new java.util.Date());
             pstmt.setString(idx++, dateStr);
 
+            pstmt.setString(idx++, progress.getReadingTopic());
+            pstmt.setInt(idx++, progress.getReadingRating() > 0 ? progress.getReadingRating() : 1);
+            pstmt.setString(idx++, progress.getReadingStatus());
+            pstmt.setString(idx++, progress.getReadingComment());
+
+            pstmt.setString(idx++, progress.getWritingTopic());
+            pstmt.setInt(idx++, progress.getWritingRating() > 0 ? progress.getWritingRating() : 1);
+            pstmt.setString(idx++, progress.getWritingStatus());
+            pstmt.setString(idx++, progress.getWritingComment());
+
+            pstmt.setString(idx++, progress.getCountingTopic());
+            pstmt.setInt(idx++, progress.getCountingRating() > 0 ? progress.getCountingRating() : 1);
+            pstmt.setString(idx++, progress.getCountingStatus());
+            pstmt.setString(idx++, progress.getCountingComment());
+
             pstmt.setDouble(idx++, progress.getProgressPercentage());
-            pstmt.setString(idx++, progress.getProgressStatus());
-            pstmt.setInt(idx++, progress.getTeacherID() > 0 ? progress.getTeacherID() : 102);
-            pstmt.setString(idx++, progress.getDomainName() != null ? progress.getDomainName() : "Reading");
-            pstmt.setString(idx++, progress.getNotes());
-            pstmt.setInt(idx++, progress.getRatingScale() > 0 ? progress.getRatingScale() : 5);
-            pstmt.setString(idx++, progress.getAssessorName() != null ? progress.getAssessorName() : "Teacher");
             pstmt.setString(idx++, progress.getHomeRecommendation());
-            
+
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Ralat addLearningProgress: " + e.getMessage());
@@ -69,36 +116,23 @@ public class LearningProgressDAO {
     // ==========================================
     public List<LearningProgress> getProgressByStudentId(int studentID) throws Exception {
         List<LearningProgress> list = new ArrayList<>();
-        String sql = "SELECT progressID, studentID, progressName, " +
+        String sql = "SELECT progressID, studentID, teacherID, " +
                      "TO_CHAR(progressDate, 'dd-MM-yyyy') AS formattedDate, " +
-                     "progressPercentage, progressStatus, teacherID, " +
-                     "NVL(domainName, 'General') AS domainName, notes, " +
-                     "NVL(ratingScale, 5) AS ratingScale, assessorName, homeRecommendation " +
+                     "readingTopic, NVL(readingRating, 0) AS readingRating, readingStatus, readingComment, " +
+                     "writingTopic, NVL(writingRating, 0) AS writingRating, writingStatus, writingComment, " +
+                     "countingTopic, NVL(countingRating, 0) AS countingRating, countingStatus, countingComment, " +
+                     "progressPercentage, homeRecommendation " +
                      "FROM LEARNINGPROGRESS " +
                      "WHERE studentID = ? " +
                      "ORDER BY progressDate DESC, progressID DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, studentID);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    LearningProgress progress = new LearningProgress();
-                    progress.setProgressID(rs.getInt("progressID"));
-                    progress.setStudentID(rs.getInt("studentID"));
-                    progress.setProgressName(rs.getString("progressName"));
-                    progress.setProgressDate(rs.getString("formattedDate"));
-                    progress.setProgressPercentage(rs.getDouble("progressPercentage"));
-                    progress.setProgressStatus(rs.getString("progressStatus"));
-                    progress.setTeacherID(rs.getInt("teacherID"));
-                    progress.setDomainName(rs.getString("domainName"));
-                    progress.setNotes(rs.getString("notes"));
-                    progress.setRatingScale(rs.getInt("ratingScale"));
-                    progress.setAssessorName(rs.getString("assessorName"));
-                    progress.setHomeRecommendation(rs.getString("homeRecommendation"));
-                    
-                    list.add(progress);
+                    list.add(mapRowToProgress(rs, "formattedDate"));
                 }
             }
         } catch (SQLException e) {
@@ -116,23 +150,38 @@ public class LearningProgressDAO {
     }
 
     public boolean updateProgress(LearningProgress progress) throws Exception {
-        String sql = "UPDATE LEARNINGPROGRESS SET domainName = ?, progressName = ?, progressDate = TO_DATE(?, 'dd-MM-yyyy'), " +
-                     "progressPercentage = ?, progressStatus = ?, teacherID = ?, notes = ?, ratingScale = ?, homeRecommendation = ? " +
+        String sql = "UPDATE LEARNINGPROGRESS SET " +
+                     "progressDate = TO_DATE(?, 'dd-MM-yyyy'), teacherID = ?, " +
+                     "readingTopic = ?, readingRating = ?, readingStatus = ?, readingComment = ?, " +
+                     "writingTopic = ?, writingRating = ?, writingStatus = ?, writingComment = ?, " +
+                     "countingTopic = ?, countingRating = ?, countingStatus = ?, countingComment = ?, " +
+                     "progressPercentage = ?, homeRecommendation = ? " +
                      "WHERE progressID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, progress.getDomainName() != null ? progress.getDomainName() : "Reading");
-            pstmt.setString(2, progress.getProgressName());
-            pstmt.setString(3, progress.getProgressDate());
-            pstmt.setDouble(4, progress.getProgressPercentage());
-            pstmt.setString(5, progress.getProgressStatus());
-            pstmt.setInt(6, progress.getTeacherID() > 0 ? progress.getTeacherID() : 102);
-            pstmt.setString(7, progress.getNotes());
-            pstmt.setInt(8, progress.getRatingScale());
-            pstmt.setString(9, progress.getHomeRecommendation());
-            pstmt.setInt(10, progress.getProgressID());
-            
+
+            pstmt.setString(1, progress.getProgressDate());
+            pstmt.setInt(2, progress.getTeacherID() > 0 ? progress.getTeacherID() : 102);
+
+            pstmt.setString(3, progress.getReadingTopic());
+            pstmt.setInt(4, progress.getReadingRating());
+            pstmt.setString(5, progress.getReadingStatus());
+            pstmt.setString(6, progress.getReadingComment());
+
+            pstmt.setString(7, progress.getWritingTopic());
+            pstmt.setInt(8, progress.getWritingRating());
+            pstmt.setString(9, progress.getWritingStatus());
+            pstmt.setString(10, progress.getWritingComment());
+
+            pstmt.setString(11, progress.getCountingTopic());
+            pstmt.setInt(12, progress.getCountingRating());
+            pstmt.setString(13, progress.getCountingStatus());
+            pstmt.setString(14, progress.getCountingComment());
+
+            pstmt.setDouble(15, progress.getProgressPercentage());
+            pstmt.setString(16, progress.getHomeRecommendation());
+            pstmt.setInt(17, progress.getProgressID());
+
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Ralat updateLearningProgress: " + e.getMessage());
@@ -152,7 +201,7 @@ public class LearningProgressDAO {
         String sql = "DELETE FROM LEARNINGPROGRESS WHERE progressID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, progressID);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -171,7 +220,7 @@ public class LearningProgressDAO {
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
-            
+
             while (rs.next()) {
                 progressMap.put(rs.getInt("studentID"), Math.round(rs.getDouble("avgProgress") * 10.0) / 10.0);
             }
@@ -202,21 +251,25 @@ public class LearningProgressDAO {
     // ==========================================
     public int getDomainScale(int studentID, String domainName) {
         int scale = 1;
-        String sql = "SELECT NVL(ratingScale, 1) AS ratingScale " +
+        String colName = "readingRating";
+        if (domainName != null) {
+            String d = domainName.trim().toLowerCase();
+            if (d.contains("writ")) colName = "writingRating";
+            else if (d.contains("count")) colName = "countingRating";
+        }
+
+        String sql = "SELECT NVL(" + colName + ", 1) AS domainRating " +
                      "FROM LEARNINGPROGRESS " +
-                     "WHERE studentID = ? AND (LOWER(domainName) LIKE ? OR LOWER(progressName) LIKE ?) " +
+                     "WHERE studentID = ? AND " + colName + " IS NOT NULL " +
                      "ORDER BY progressDate DESC, progressID DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, studentID);
-            pstmt.setString(2, "%" + domainName.toLowerCase() + "%");
-            pstmt.setString(3, "%" + domainName.toLowerCase() + "%");
-
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
-                    scale = rs.getInt("ratingScale");
+                    scale = rs.getInt("domainRating");
                 }
             }
         } catch (Exception e) {
@@ -224,26 +277,29 @@ public class LearningProgressDAO {
         }
         return scale;
     }
-    
+
     // ==========================================
     // 7. DAPATKAN PURATA KELAS DARI DATABASE (DYNAMIC)
     // ==========================================
     public double getClassAverageScale(String domainName) {
         double avgRadarValue = 0.0;
-        String sql = "SELECT NVL(AVG(ratingScale) * 2.0, 0.0) AS classAvgRadar " +
+        String colName = "readingRating";
+        if (domainName != null) {
+            String d = domainName.trim().toLowerCase();
+            if (d.contains("writ")) colName = "writingRating";
+            else if (d.contains("count")) colName = "countingRating";
+        }
+
+        String sql = "SELECT NVL(AVG(" + colName + ") * 2.0, 0.0) AS classAvgRadar " +
                      "FROM LEARNINGPROGRESS " +
-                     "WHERE LOWER(domainName) LIKE ? OR LOWER(progressName) LIKE ?";
-    
+                     "WHERE " + colName + " IS NOT NULL";
+
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-    
-            pstmt.setString(1, "%" + domainName.toLowerCase() + "%");
-            pstmt.setString(2, "%" + domainName.toLowerCase() + "%");
-    
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    avgRadarValue = Math.round(rs.getDouble("classAvgRadar") * 10.0) / 10.0;
-                }
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+
+            if (rs.next()) {
+                avgRadarValue = Math.round(rs.getDouble("classAvgRadar") * 10.0) / 10.0;
             }
         } catch (Exception e) {
             System.err.println("Ralat getClassAverageScale: " + e.getMessage());
@@ -257,7 +313,10 @@ public class LearningProgressDAO {
     // ==========================================
     public Student getStudentById(int studentID) {
         Student st = null;
-        String sql = "SELECT studentID, studentName, studentAge, studentClass FROM STUDENT WHERE studentID = ?";
+        String sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                     "FROM STUDENT s " +
+                     "LEFT JOIN CLASS c ON s.classID = c.classID " +
+                     "WHERE s.studentID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, studentID);
@@ -267,8 +326,8 @@ public class LearningProgressDAO {
                     st.setStudentID(rs.getInt("studentID"));
                     st.setStudentName(rs.getString("studentName"));
                     st.setStudentAge(rs.getInt("studentAge"));
-                    String sClass = rs.getString("studentClass");
-                    st.setStudentClass((sClass != null && !sClass.trim().isEmpty()) ? sClass : "Kindergarten 3B");
+                    st.setParentID(rs.getInt("parentID"));
+                    st.setClassID(rs.getInt("classID"));
                 }
             }
         } catch (Exception e) {
@@ -298,15 +357,15 @@ public class LearningProgressDAO {
 
     public List<LearningProgress> getRecordsByStudentAndDate(int studentID, String reportDate) {
         List<LearningProgress> list = new ArrayList<>();
-        String sql = "SELECT progressID, studentID, progressName, " +
+        String sql = "SELECT progressID, studentID, teacherID, " +
                      "TO_CHAR(progressDate, 'dd-MM-yyyy') AS formattedDate, " +
-                     "progressPercentage, progressStatus, teacherID, " +
-                     "NVL(domainName, 'Reading') AS domainName, notes, " +
-                     "NVL(ratingScale, 4) AS ratingScale, assessorName, homeRecommendation " +
+                     "readingTopic, NVL(readingRating, 0) AS readingRating, readingStatus, readingComment, " +
+                     "writingTopic, NVL(writingRating, 0) AS writingRating, writingStatus, writingComment, " +
+                     "countingTopic, NVL(countingRating, 0) AS countingRating, countingStatus, countingComment, " +
+                     "progressPercentage, homeRecommendation " +
                      "FROM LEARNINGPROGRESS " +
                      "WHERE studentID = ? AND TO_CHAR(progressDate, 'dd-MM-yyyy') = ? " +
-                     "ORDER BY CASE UPPER(domainName) " +
-                     "WHEN 'READING' THEN 1 WHEN 'WRITING' THEN 2 WHEN 'COUNTING' THEN 3 ELSE 4 END, progressID ASC";
+                     "ORDER BY progressID ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -315,21 +374,7 @@ public class LearningProgressDAO {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    LearningProgress progress = new LearningProgress();
-                    progress.setProgressID(rs.getInt("progressID"));
-                    progress.setStudentID(rs.getInt("studentID"));
-                    progress.setProgressName(rs.getString("progressName"));
-                    progress.setProgressDate(rs.getString("formattedDate"));
-                    progress.setProgressPercentage(rs.getDouble("progressPercentage"));
-                    progress.setProgressStatus(rs.getString("progressStatus"));
-                    progress.setTeacherID(rs.getInt("teacherID"));
-                    progress.setDomainName(rs.getString("domainName"));
-                    progress.setNotes(rs.getString("notes"));
-                    progress.setRatingScale(rs.getInt("ratingScale"));
-                    progress.setAssessorName(rs.getString("assessorName"));
-                    progress.setHomeRecommendation(rs.getString("homeRecommendation"));
-
-                    list.add(progress);
+                    list.add(mapRowToProgress(rs, "formattedDate"));
                 }
             }
         } catch (Exception e) {
@@ -338,41 +383,25 @@ public class LearningProgressDAO {
         }
         return list;
     }
-    
+
     public List<LearningProgress> getRecordsByStudentId(int studentID) {
         List<LearningProgress> list = new ArrayList<>();
-        String sql = "SELECT progressID, studentID, domainName, progressName, progressPercentage, " +
-                     "ratingScale, progressStatus, progressDate, notes, assessorName " +
-                     "FROM learningprogress WHERE studentID = ? ORDER BY progressDate DESC, progressID DESC";
+        String sql = "SELECT progressID, studentID, teacherID, " +
+                     "TO_CHAR(progressDate, 'yyyy-MM-dd') AS isoDate, " +
+                     "readingTopic, NVL(readingRating, 0) AS readingRating, readingStatus, readingComment, " +
+                     "writingTopic, NVL(writingRating, 0) AS writingRating, writingStatus, writingComment, " +
+                     "countingTopic, NVL(countingRating, 0) AS countingRating, countingStatus, countingComment, " +
+                     "progressPercentage, homeRecommendation " +
+                     "FROM LEARNINGPROGRESS " +
+                     "WHERE studentID = ? " +
+                     "ORDER BY progressDate DESC, progressID DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, studentID);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    LearningProgress lp = new LearningProgress();
-                    lp.setProgressID(rs.getInt("progressID"));
-                    lp.setStudentID(rs.getInt("studentID"));
-                    lp.setDomainName(rs.getString("domainName"));
-                    lp.setProgressName(rs.getString("progressName"));
-                    lp.setProgressPercentage(rs.getDouble("progressPercentage"));
-                    lp.setRatingScale(rs.getInt("ratingScale"));
-                    lp.setProgressStatus(rs.getString("progressStatus"));
-                    lp.setNotes(rs.getString("notes"));
-                    lp.setAssessorName(rs.getString("assessorName"));
-
-                    String rawDate = "";
-                    try {
-                        java.sql.Date d = rs.getDate("progressDate");
-                        if (d != null) rawDate = d.toString();
-                    } catch (Exception ex) {
-                        rawDate = rs.getString("progressDate");
-                    }
-                    if (rawDate != null && rawDate.length() >= 10) {
-                        rawDate = rawDate.substring(0, 10);
-                    }
-                    lp.setProgressDate(rawDate);
-                    list.add(lp);
+                    list.add(mapRowToProgress(rs, "isoDate"));
                 }
             }
         } catch (Exception e) {
@@ -380,5 +409,4 @@ public class LearningProgressDAO {
         }
         return list;
     }
-    
 }

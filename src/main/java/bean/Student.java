@@ -8,7 +8,7 @@ public class Student implements Serializable {
     private int studentID;
     private String studentName;
     private Integer studentAge;
-    private String studentClass;
+    private int classID;
     private String studentIC;
     private String studentGender;
     private int parentID;
@@ -39,14 +39,6 @@ public class Student implements Serializable {
     public void setStudentAge(Integer studentAge) {
         this.studentAge = studentAge;
     }
-
-    public String getStudentClass() {
-        return studentClass;
-    }
-
-    public void setStudentClass(String studentClass) {
-        this.studentClass = studentClass;
-    }
     
     public String getStudentIC() { 
     	return studentIC; 
@@ -71,4 +63,13 @@ public class Student implements Serializable {
     public void setParentID(int parentID) {
         this.parentID = parentID;
     }
+
+    public int getClassID() {
+        return classID;
+    }
+
+    public void setClassID(int classID) {
+        this.classID = classID;
+    }
+
 }

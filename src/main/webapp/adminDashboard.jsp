@@ -6,9 +6,12 @@
     // Retrieve logged in user from session using existing Teacher bean or Session Attributes
     Teacher loggedInTeacher = (Teacher) session.getAttribute("user");
     
-    // Retrieve display name and title safely from session or database bean
-    String adminName = (String) session.getAttribute("userName");
-    if (adminName == null && loggedInTeacher != null) {
+    // Retrieve display name safely from session (teacherName / userName) or bean
+    String adminName = (String) session.getAttribute("teacherName");
+    if (adminName == null || adminName.isBlank()) {
+        adminName = (String) session.getAttribute("userName");
+    }
+    if ((adminName == null || adminName.isBlank()) && loggedInTeacher != null) {
         adminName = loggedInTeacher.getTeacherName();
     }
     if (adminName == null || adminName.isBlank()) {
@@ -19,7 +22,7 @@
     if (adminRole == null || adminRole.isBlank()) {
         adminRole = "System Admin";
     }
-    
+
     // Fetch live data retrieved from Oracle DB via Servlet & DAO
     Integer totalAccounts = (Integer) request.getAttribute("totalAccounts");
     Integer totalTeachers = (Integer) request.getAttribute("totalTeachers");

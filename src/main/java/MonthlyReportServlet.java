@@ -1,19 +1,33 @@
 import bean.LearningProgress;
 import bean.Student;
 import dao.LearningProgressDAO;
+import util.DatabaseConnection;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @WebServlet("/MonthlyReportServlet")
 public class MonthlyReportServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
 
     private final LearningProgressDAO dao = new LearningProgressDAO();
+
+    private static final DateTimeFormatter[] DATE_PARSERS = new DateTimeFormatter[] {
+        DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+        DateTimeFormatter.ofPattern("yyyy-MM-dd"),
+        DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+        DateTimeFormatter.ofPattern("yyyy/MM/dd")
+    };
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -29,21 +43,35 @@ public class MonthlyReportServlet extends HttpServlet {
             try { studentID = Integer.parseInt(sidParam.trim()); } catch (Exception ignored) {}
         }
 
-        Student student = dao.getStudentById(studentID);
+        Student student = fetchStudentById(studentID);
         if (student == null) {
             out.print("{\"error\":\"Murid tidak ditemui\"}");
             return;
         }
 
-        // Ambil semua rekod pentaksiran murid dari Oracle KINDERGARTEN
-        List<LearningProgress> allRecords = dao.getRecordsByStudentId(studentID);
+        String studentClassName = fetchClassNameById(student.getClassID());
+        if (studentClassName == null || studentClassName.trim().isEmpty()) {
+            studentClassName = "Kindergarten 3B";
+        }
 
-        // Kumpul senarai bulan unik (YYYY-MM)
+        // Ambil semua rekod pentaksiran murid dari LEARNINGPROGRESS
+        List<LearningProgress> allRecords = new ArrayList<>();
+        try {
+            allRecords = dao.getProgressByStudentId(studentID);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // Kumpul senarai bulan unik (YYYY-MM) mengikut urutan tarikh terbaharu
         Set<String> availableMonths = new LinkedHashSet<>();
+        Map<LocalDate, LearningProgress> datedRecords = new TreeMap<>(Comparator.reverseOrder());
+
         for (LearningProgress lp : allRecords) {
-            String dt = lp.getProgressDate();
-            if (dt != null && dt.trim().length() >= 7) {
-                availableMonths.add(dt.trim().substring(0, 7));
+            LocalDate parsed = parseDateSafe(lp.getProgressDate());
+            if (parsed != null) {
+                String ym = String.format("%04d-%02d", parsed.getYear(), parsed.getMonthValue());
+                availableMonths.add(ym);
+                datedRecords.put(parsed, lp);
             }
         }
 
@@ -59,15 +87,16 @@ public class MonthlyReportServlet extends HttpServlet {
             selectedMonth = selectedMonth.trim();
         }
 
-        // Kira purata mingguan -> bulanan bagi Reading, Writing & Counting
+        // Kira purata bulanan bagi Reading, Writing & Counting (3 domain sebaris)
         double readSum = 0; int readCount = 0;
         double writeSum = 0; int writeCount = 0;
         double countSum = 0; int countCount = 0;
 
-        Set<String> distinctWeeks = new LinkedHashSet<>();
+        Set<String> distinctDates = new LinkedHashSet<>();
         Set<String> readingTopics = new LinkedHashSet<>();
         Set<String> writingTopics = new LinkedHashSet<>();
         Set<String> countingTopics = new LinkedHashSet<>();
+        List<String> commentsList = new ArrayList<>();
 
         String reportNote = "";
         HttpSession session = request.getSession(false);
@@ -75,34 +104,57 @@ public class MonthlyReportServlet extends HttpServlet {
                 ? session.getAttribute("userName").toString()
                 : "Eleanor Ward, Centre Principal";
 
-        for (LearningProgress lp : allRecords) {
-            String dt = (lp.getProgressDate() != null) ? lp.getProgressDate().trim() : "";
-            if (!dt.startsWith(selectedMonth)) continue;
+        Integer lastTeacherId = null;
 
-            if (dt.length() >= 10) distinctWeeks.add(dt.substring(0, 10));
+        for (Map.Entry<LocalDate, LearningProgress> entry : datedRecords.entrySet()) {
+            LocalDate d = entry.getKey();
+            String ym = String.format("%04d-%02d", d.getYear(), d.getMonthValue());
+            if (!ym.equals(selectedMonth)) continue;
 
-            String domain = (lp.getDomainName() != null) ? lp.getDomainName().trim() : "";
-            String topic  = (lp.getProgressName() != null) ? lp.getProgressName().trim() : "";
+            LearningProgress lp = entry.getValue();
+            distinctDates.add(d.toString());
 
-            if ("Reading".equalsIgnoreCase(domain)) {
-                readSum += lp.getProgressPercentage();
-                readCount++;
-                if (!topic.isEmpty()) readingTopics.add(topic);
-            } else if ("Writing".equalsIgnoreCase(domain)) {
-                writeSum += lp.getProgressPercentage();
-                writeCount++;
-                if (!topic.isEmpty()) writingTopics.add(topic);
-            } else if ("Counting".equalsIgnoreCase(domain)) {
-                countSum += lp.getProgressPercentage();
-                countCount++;
-                if (!topic.isEmpty()) countingTopics.add(topic);
+            int rPct = (lp.getReadingRating() > 0) ? lp.getReadingRating() * 20 : 0;
+            int wPct = (lp.getWritingRating() > 0) ? lp.getWritingRating() * 20 : 0;
+            int cPct = (lp.getCountingRating() > 0) ? lp.getCountingRating() * 20 : 0;
+
+            readSum += rPct; readCount++;
+            writeSum += wPct; writeCount++;
+            countSum += cPct; countCount++;
+
+            if (lp.getReadingTopic() != null && !lp.getReadingTopic().trim().isEmpty()) {
+                readingTopics.add(lp.getReadingTopic().trim());
+            }
+            if (lp.getWritingTopic() != null && !lp.getWritingTopic().trim().isEmpty()) {
+                writingTopics.add(lp.getWritingTopic().trim());
+            }
+            if (lp.getCountingTopic() != null && !lp.getCountingTopic().trim().isEmpty()) {
+                countingTopics.add(lp.getCountingTopic().trim());
             }
 
-            if (reportNote.isEmpty() && lp.getNotes() != null && !lp.getNotes().trim().isEmpty()) {
-                reportNote = lp.getNotes().trim();
+            if (reportNote.isEmpty() && lp.getHomeRecommendation() != null && !lp.getHomeRecommendation().trim().isEmpty()) {
+                reportNote = lp.getHomeRecommendation().trim();
             }
-            if (lp.getAssessorName() != null && !lp.getAssessorName().trim().isEmpty()) {
-                adminSignature = lp.getAssessorName().trim();
+
+            if (lp.getReadingComment() != null && !lp.getReadingComment().trim().isEmpty()) {
+                commentsList.add("Reading: " + lp.getReadingComment().trim());
+            }
+            if (lp.getWritingComment() != null && !lp.getWritingComment().trim().isEmpty()) {
+                commentsList.add("Writing: " + lp.getWritingComment().trim());
+            }
+            if (lp.getCountingComment() != null && !lp.getCountingComment().trim().isEmpty()) {
+                commentsList.add("Counting: " + lp.getCountingComment().trim());
+            }
+
+            if (lp.getTeacherID() > 0) {
+                lastTeacherId = lp.getTeacherID();
+            }
+        }
+
+        if (lastTeacherId != null) {
+            String tName = fetchTeacherNameById(lastTeacherId);
+            if (tName != null && !tName.isBlank()) {
+                adminSignature = tName;
             }
         }
 
@@ -126,8 +178,10 @@ public class MonthlyReportServlet extends HttpServlet {
         String selectedMonthLabel = formatMonthLabel(selectedMonth, monthsEn);
 
         if (reportNote.isEmpty()) {
-            reportNote = "Demonstrating consistent enthusiasm in daily literacy circle and counting challenges across " +
-                         Math.max(distinctWeeks.size(), 1) + "  evaluation(s).";
+            reportNote = !commentsList.isEmpty()
+                    ? String.join(" | ", commentsList)
+                    : "Demonstrating consistent enthusiasm in daily literacy circle and counting challenges across " +
+                      Math.max(distinctDates.size(), 1) + " evaluation(s).";
         }
 
         String verificationId = String.format("KED-%s-REP-%04d-%s",
@@ -138,11 +192,11 @@ public class MonthlyReportServlet extends HttpServlet {
         StringBuilder json = new StringBuilder("{");
         json.append("\"studentId\":").append(student.getStudentID()).append(",");
         json.append("\"studentName\":\"").append(esc(student.getStudentName())).append("\",");
-        json.append("\"studentClass\":\"").append(esc(student.getStudentClass() != null ? student.getStudentClass() : "Kindergarten 3B")).append("\",");
-        json.append("\"studentAge\":").append(student.getStudentAge()).append(",");
+        json.append("\"studentClass\":\"").append(esc(studentClassName)).append("\",");
+        json.append("\"studentAge\":").append(student.getStudentAge() != null ? student.getStudentAge() : 5).append(",");
         json.append("\"selectedMonth\":\"").append(esc(selectedMonth)).append("\",");
         json.append("\"selectedMonthLabel\":\"").append(esc(selectedMonthLabel)).append("\",");
-        json.append("\"weeksCount\":").append(distinctWeeks.size()).append(",");
+        json.append("\"weeksCount\":").append(distinctDates.size()).append(",");
         json.append("\"readingScore\":").append(readingScore).append(",");
         json.append("\"writingScore\":").append(writingScore).append(",");
         json.append("\"countingScore\":").append(countingScore).append(",");
@@ -167,6 +221,80 @@ public class MonthlyReportServlet extends HttpServlet {
         json.append("}");
 
         out.print(json.toString());
+    }
+
+    private Student fetchStudentById(int studentId) {
+        if (studentId <= 0) return null;
+        String sql = "SELECT studentID, studentName, studentAge, parentID, classID, studentIC, studentGender " +
+                     "FROM STUDENT WHERE studentID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Student st = new Student();
+                    st.setStudentID(rs.getInt("studentID"));
+                    st.setStudentName(rs.getString("studentName"));
+                    int age = rs.getInt("studentAge");
+                    st.setStudentAge(rs.wasNull() ? null : age);
+                    st.setParentID(rs.getInt("parentID"));
+                    st.setClassID(rs.getInt("classID"));
+                    st.setStudentIC(rs.getString("studentIC"));
+                    st.setStudentGender(rs.getString("studentGender"));
+                    return st;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private String fetchClassNameById(int classId) {
+        if (classId <= 0) return null;
+        String sql = "SELECT className FROM CLASS WHERE classID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, classId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("className");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private String fetchTeacherNameById(int teacherId) {
+        String sql = "SELECT teacherName FROM TEACHER WHERE teacherID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, teacherId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("teacherName");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private LocalDate parseDateSafe(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        String clean = raw.trim();
+        if (clean.length() > 10 && (clean.charAt(10) == ' ' || clean.charAt(10) == 'T')) {
+            clean = clean.substring(0, 10);
+        }
+        for (DateTimeFormatter fmt : DATE_PARSERS) {
+            try {
+                return LocalDate.parse(clean, fmt);
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     private String formatMonthLabel(String ym, String[] monthsEn) {

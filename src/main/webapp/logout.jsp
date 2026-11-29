@@ -5,6 +5,12 @@
     // Ambil data pengguna dari session (fallback jika tiada)
     String userName = (String) session.getAttribute("userName");
     if (userName == null || userName.isBlank()) {
+        userName = (String) session.getAttribute("teacherName");
+    }
+    if (userName == null || userName.isBlank()) {
+        userName = (String) session.getAttribute("parentName");
+    }
+    if (userName == null || userName.isBlank()) {
         Teacher teacher = (Teacher) session.getAttribute("user");
         userName = (teacher != null && teacher.getTeacherName() != null) ? teacher.getTeacherName() : "Current User";
     }

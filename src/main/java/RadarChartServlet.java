@@ -1,11 +1,17 @@
+import bean.LearningProgress;
 import bean.Student;
 import dao.StudentDAO;
 import dao.LearningProgressDAO;
+import util.DatabaseConnection;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.List;
 
 @WebServlet("/RadarChartServlet")
 public class RadarChartServlet extends HttpServlet {
@@ -19,7 +25,7 @@ public class RadarChartServlet extends HttpServlet {
             int studentID = 1;
             String studentIdParam = request.getParameter("studentId");
             if (studentIdParam != null && !studentIdParam.trim().isEmpty()) {
-                studentID = Integer.parseInt(studentIdParam);
+                studentID = Integer.parseInt(studentIdParam.trim());
             }
 
             // 1. Tarik Data Sebenar Murid dari Database
@@ -27,20 +33,48 @@ public class RadarChartServlet extends HttpServlet {
             Student student = studentDAO.getStudentById(studentID);
 
             if (student != null) {
-                // 2. Tarik Skala Sebenar Murid dari Database (Reading, Writing, Counting)
                 LearningProgressDAO progressDAO = new LearningProgressDAO();
-                
-                int readingScale = progressDAO.getDomainScale(studentID, "reading");
-                int writingScale = progressDAO.getDomainScale(studentID, "writing");
-                int countingScale = progressDAO.getDomainScale(studentID, "counting");
+                List<LearningProgress> progressList = progressDAO.getProgressByStudentId(studentID);
 
-                // 3. Tarik Purata Kelas Sebenar dari Database (SQL AVG)
-                double classReadingRadar = progressDAO.getClassAverageScale("reading");
-                double classWritingRadar = progressDAO.getClassAverageScale("writing");
-                double classCountingRadar = progressDAO.getClassAverageScale("counting");
+                int totalLogs = (progressList != null) ? progressList.size() : 0;
+                boolean isNewStudent = (totalLogs == 0);
+
+                // 2. Ambil skala terkini murid daripada rekod pertama (terbaharu)
+                int readingScale = 3;
+                int writingScale = 3;
+                int countingScale = 4;
+
+                if (!isNewStudent) {
+                    LearningProgress latest = progressList.get(0);
+                    readingScale = clampScale(latest.getReadingRating(), 3);
+                    writingScale = clampScale(latest.getWritingRating(), 3);
+                    countingScale = clampScale(latest.getCountingRating(), 4);
+                }
+
+                // 3. Tarik Purata Kelas Sebenar dari LEARNINGPROGRESS (diskalakan 0-10 untuk koordinat radar)
+                double classReadingRadar = 7.2;
+                double classWritingRadar = 6.4;
+                double classCountingRadar = 7.6;
+
+                String sqlClassAvg = "SELECT " +
+                        "NVL(AVG(readingRating), 3.6) * 2.0 AS avg_read_radar, " +
+                        "NVL(AVG(writingRating), 3.2) * 2.0 AS avg_write_radar, " +
+                        "NVL(AVG(countingRating), 3.8) * 2.0 AS avg_count_radar " +
+                        "FROM LEARNINGPROGRESS";
+
+                try (Connection conn = DatabaseConnection.getConnection();
+                     PreparedStatement ps = conn.prepareStatement(sqlClassAvg);
+                     ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        classReadingRadar = rs.getDouble("avg_read_radar");
+                        classWritingRadar = rs.getDouble("avg_write_radar");
+                        classCountingRadar = rs.getDouble("avg_count_radar");
+                    }
+                }
 
                 // 4. Kirakan Sasaran Umur mengikut umur murid dalam Database
-                int targetScale = student.getStudentAge() >= 6 ? 5 : (student.getStudentAge() == 5 ? 4 : 3);
+                int age = student.getStudentAge();
+                int targetScale = age >= 6 ? 5 : (age == 5 ? 4 : 3);
                 double targetRadarValue = targetScale * 2.0;
 
                 // Semak jurang perkembangan
@@ -48,19 +82,13 @@ public class RadarChartServlet extends HttpServlet {
                 if (readingScale < targetScale) gapCount++;
                 if (writingScale < targetScale) gapCount++;
                 if (countingScale < targetScale) gapCount++;
-                
-                // Semak sama ada murid mempunyai rekod pentaksiran
-                int totalLogs = progressDAO.getProgressByStudentId(studentID).size();
-                boolean isNewStudent = (totalLogs == 0);
 
                 request.setAttribute("isNewStudent", isNewStudent);
-
-                // Hantar data sebenar ke JSP
                 request.setAttribute("student", student);
                 request.setAttribute("readingScale", readingScale);
                 request.setAttribute("writingScale", writingScale);
                 request.setAttribute("countingScale", countingScale);
-                
+
                 request.setAttribute("classReadingRadar", classReadingRadar);
                 request.setAttribute("classWritingRadar", classWritingRadar);
                 request.setAttribute("classCountingRadar", classCountingRadar);
@@ -79,5 +107,10 @@ public class RadarChartServlet extends HttpServlet {
         }
 
         request.getRequestDispatcher("radarChart.jsp").forward(request, response);
+    }
+
+    private int clampScale(int val, int fallback) {
+        if (val < 1 || val > 5) return fallback;
+        return val;
     }
 }

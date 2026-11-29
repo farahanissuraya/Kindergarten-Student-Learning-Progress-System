@@ -6,18 +6,30 @@ public class LearningProgress implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private int progressID;
-    private int learningID;
     private int studentID;
-    private String progressName;
-    private String progressDate; // Boleh guna String atau java.util.Date / java.sql.Date
-    private double progressPercentage;
-    private String progressStatus;
     private int teacherID;
-    
-    private String domainName;
-    private String notes;
-    private int ratingScale;
-    private String assessorName;
+    private String progressDate;
+
+    // Domain 1: Reading
+    private String readingTopic;
+    private int readingRating;
+    private String readingStatus;
+    private String readingComment;
+
+    // Domain 2: Writing
+    private String writingTopic;
+    private int writingRating;
+    private String writingStatus;
+    private String writingComment;
+
+    // Domain 3: Counting
+    private String countingTopic;
+    private int countingRating;
+    private String countingStatus;
+    private String countingComment;
+
+    // Rumusan & Cadangan
+    private double progressPercentage;
     private String homeRecommendation;
 
     public LearningProgress() {
@@ -31,14 +43,6 @@ public class LearningProgress implements Serializable {
         this.progressID = progressID;
     }
 
-    public int getLearningID() {
-        return learningID;
-    }
-
-    public void setLearningID(int learningID) {
-        this.learningID = learningID;
-    }
-
     public int getStudentID() {
         return studentID;
     }
@@ -47,12 +51,12 @@ public class LearningProgress implements Serializable {
         this.studentID = studentID;
     }
 
-    public String getProgressName() {
-        return progressName;
+    public int getTeacherID() {
+        return teacherID;
     }
 
-    public void setProgressName(String progressName) {
-        this.progressName = progressName;
+    public void setTeacherID(int teacherID) {
+        this.teacherID = teacherID;
     }
 
     public String getProgressDate() {
@@ -63,6 +67,102 @@ public class LearningProgress implements Serializable {
         this.progressDate = progressDate;
     }
 
+    public String getReadingTopic() {
+        return readingTopic;
+    }
+
+    public void setReadingTopic(String readingTopic) {
+        this.readingTopic = readingTopic;
+    }
+
+    public int getReadingRating() {
+        return readingRating;
+    }
+
+    public void setReadingRating(int readingRating) {
+        this.readingRating = readingRating;
+    }
+
+    public String getReadingStatus() {
+        return readingStatus;
+    }
+
+    public void setReadingStatus(String readingStatus) {
+        this.readingStatus = readingStatus;
+    }
+
+    public String getReadingComment() {
+        return readingComment;
+    }
+
+    public void setReadingComment(String readingComment) {
+        this.readingComment = readingComment;
+    }
+
+    public String getWritingTopic() {
+        return writingTopic;
+    }
+
+    public void setWritingTopic(String writingTopic) {
+        this.writingTopic = writingTopic;
+    }
+
+    public int getWritingRating() {
+        return writingRating;
+    }
+
+    public void setWritingRating(int writingRating) {
+        this.writingRating = writingRating;
+    }
+
+    public String getWritingStatus() {
+        return writingStatus;
+    }
+
+    public void setWritingStatus(String writingStatus) {
+        this.writingStatus = writingStatus;
+    }
+
+    public String getWritingComment() {
+        return writingComment;
+    }
+
+    public void setWritingComment(String writingComment) {
+        this.writingComment = writingComment;
+    }
+
+    public String getCountingTopic() {
+        return countingTopic;
+    }
+
+    public void setCountingTopic(String countingTopic) {
+        this.countingTopic = countingTopic;
+    }
+
+    public int getCountingRating() {
+        return countingRating;
+    }
+
+    public void setCountingRating(int countingRating) {
+        this.countingRating = countingRating;
+    }
+
+    public String getCountingStatus() {
+        return countingStatus;
+    }
+
+    public void setCountingStatus(String countingStatus) {
+        this.countingStatus = countingStatus;
+    }
+
+    public String getCountingComment() {
+        return countingComment;
+    }
+
+    public void setCountingComment(String countingComment) {
+        this.countingComment = countingComment;
+    }
+
     public double getProgressPercentage() {
         return progressPercentage;
     }
@@ -71,34 +171,11 @@ public class LearningProgress implements Serializable {
         this.progressPercentage = progressPercentage;
     }
 
-    public String getProgressStatus() {
-        return progressStatus;
+    public String getHomeRecommendation() {
+        return homeRecommendation;
     }
 
-    public void setProgressStatus(String progressStatus) {
-        this.progressStatus = progressStatus;
+    public void setHomeRecommendation(String homeRecommendation) {
+        this.homeRecommendation = homeRecommendation;
     }
-
-    public int getTeacherID() {
-        return teacherID;
-    }
-
-    public void setTeacherID(int teacherID) {
-        this.teacherID = teacherID;
-    }
-    
-    public String getDomainName() { return domainName; }
-    public void setDomainName(String domainName) { this.domainName = domainName; }
-
-    public String getNotes() { return notes; }
-    public void setNotes(String notes) { this.notes = notes; }
-
-    public int getRatingScale() { return ratingScale; }
-    public void setRatingScale(int ratingScale) { this.ratingScale = ratingScale; }
-
-    public String getAssessorName() { return assessorName; }
-    public void setAssessorName(String assessorName) { this.assessorName = assessorName; }
-
-    public String getHomeRecommendation() { return homeRecommendation; }
-    public void setHomeRecommendation(String homeRecommendation) { this.homeRecommendation = homeRecommendation; }
 }

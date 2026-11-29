@@ -78,7 +78,10 @@ public class ProfileServlet extends HttpServlet {
                                 email = rs.getString("teacherEmail");
                                 password = rs.getString("teacherPassword");
                                 phone = rs.getString("teacherPhoneNumber");
-                                address = "15 Blossom Garden Avenue, Springfield";
+                                Object sessAddr = session.getAttribute("profileAddress");
+                                address = (sessAddr != null && !sessAddr.toString().isBlank())
+                                        ? sessAddr.toString()
+                                        : "742 Evergreen Terrace, Springfield"; // atau "15 Blossom Garden Avenue, Springfield" untuk Teacher/Admin
                                 personalId = "Admin".equalsIgnoreCase(role) ? "PID-ADM-" + String.format("%03d", teacherId) : "PID-TCH-" + String.format("%03d", teacherId);
                                 icNumber = "881120-14-" + String.format("%04d", teacherId);
                             }
@@ -107,6 +110,7 @@ public class ProfileServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
+        request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
         if (session == null || session.getAttribute("role") == null) {
             response.sendRedirect("login.jsp");
@@ -118,6 +122,7 @@ public class ProfileServlet extends HttpServlet {
         String email = request.getParameter("email");
         String password = request.getParameter("password");
         String phone = request.getParameter("phone");
+        String address = request.getParameter("address");
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             if ("Parent".equalsIgnoreCase(role)) {
@@ -162,6 +167,10 @@ public class ProfileServlet extends HttpServlet {
                     session.setAttribute("teacherEmail", email);
                     session.setAttribute("teacherPhoneNumber", phone);
                 }
+            }
+
+            if (address != null && !address.isBlank()) {
+                session.setAttribute("profileAddress", address.trim());
             }
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();

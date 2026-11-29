@@ -7,9 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @WebServlet("/createProgress")
 public class CreateProgressServlet extends HttpServlet {
@@ -41,8 +39,8 @@ public class CreateProgressServlet extends HttpServlet {
         try {
             LearningProgressDAO dao = new LearningProgressDAO();
             int studentID = Integer.parseInt(request.getParameter("studentID"));
-            String progressDate = request.getParameter("progressDate");
-            String assessorName = request.getParameter("assessorName");
+            String rawDate = request.getParameter("progressDate"); // Format HTML: yyyy-MM-dd
+            String progressDate = formatToOracleDate(rawDate);      // Ditukar kepada: dd-MM-yyyy
             String homeRecommendation = request.getParameter("homeRecommendation");
             String editProgressIDStr = request.getParameter("editProgressID");
             String editReportDate = request.getParameter("editReportDate");
@@ -55,100 +53,66 @@ public class CreateProgressServlet extends HttpServlet {
                 } catch (Exception ignored) {}
             }
 
-            boolean isSingleEdit = (editProgressIDStr != null && !editProgressIDStr.equals("0") && !editProgressIDStr.isEmpty());
-            boolean isDateGroupEdit = (editReportDate != null && !editReportDate.trim().isEmpty());
+            // Ambil input ketiga-tiga domain (1 rekod lengkap = Reading + Writing + Counting)
+            String readingTopic = request.getParameter("readingTopic");
+            int readingRating = parseScale(request.getParameter("readingRating"));
+            String readingComment = request.getParameter("readingComment");
 
-            if (isSingleEdit) {
-                int progressID = Integer.parseInt(editProgressIDStr);
-                String domain = request.getParameter("singleDomainName");
+            String writingTopic = request.getParameter("writingTopic");
+            int writingRating = parseScale(request.getParameter("writingRating"));
+            String writingComment = request.getParameter("writingComment");
 
-                LearningProgress lp = new LearningProgress();
-                lp.setProgressID(progressID);
-                lp.setDomainName(domain != null ? domain : "Reading");
-                lp.setStudentID(studentID);
-                lp.setProgressName(request.getParameter("singleProgressName"));
-                lp.setProgressDate(progressDate);
+            String countingTopic = request.getParameter("countingTopic");
+            int countingRating = parseScale(request.getParameter("countingRating"));
+            String countingComment = request.getParameter("countingComment");
 
-                int scale = Integer.parseInt(request.getParameter("singleRatingScale"));
-                lp.setRatingScale(scale);
-                lp.setProgressPercentage(scale * 20.0);
-                lp.setProgressStatus(getStatusFromScale(scale));
-                lp.setTeacherID(teacherID);
-                lp.setAssessorName(assessorName);
-                lp.setHomeRecommendation(homeRecommendation);
-                lp.setNotes(request.getParameter("singleNotes"));
+            // Kira purata peratus keseluruhan daripada ketiga-tiga domain (Skala 1-5 -> 20%-100%)
+            double avgScale = (readingRating + writingRating + countingRating) / 3.0;
+            double overallPercentage = Math.round((avgScale * 20.0) * 10.0) / 10.0;
 
+            LearningProgress lp = new LearningProgress();
+            lp.setStudentID(studentID);
+            lp.setTeacherID(teacherID);
+            lp.setProgressDate(progressDate);
+
+            lp.setReadingTopic((readingTopic != null && !readingTopic.trim().isEmpty()) ? readingTopic.trim() : "Pentaksiran Reading");
+            lp.setReadingRating(readingRating);
+            lp.setReadingStatus(getStatusFromScale(readingRating));
+            lp.setReadingComment(readingComment);
+
+            lp.setWritingTopic((writingTopic != null && !writingTopic.trim().isEmpty()) ? writingTopic.trim() : "Pentaksiran Writing");
+            lp.setWritingRating(writingRating);
+            lp.setWritingStatus(getStatusFromScale(writingRating));
+            lp.setWritingComment(writingComment);
+
+            lp.setCountingTopic((countingTopic != null && !countingTopic.trim().isEmpty()) ? countingTopic.trim() : "Pentaksiran Counting");
+            lp.setCountingRating(countingRating);
+            lp.setCountingStatus(getStatusFromScale(countingRating));
+            lp.setCountingComment(countingComment);
+
+            lp.setProgressPercentage(overallPercentage);
+            lp.setHomeRecommendation(homeRecommendation);
+
+            // Tentukan sama ada UPDATE atau INSERT
+            int targetProgressID = 0;
+            if (editProgressIDStr != null && !editProgressIDStr.isEmpty()) {
+                try {
+                    targetProgressID = Integer.parseInt(editProgressIDStr);
+                } catch (NumberFormatException ignored) {}
+            }
+
+            if (targetProgressID <= 0 && editReportDate != null && !editReportDate.trim().isEmpty()) {
+                List<LearningProgress> existingList = dao.getRecordsByStudentAndDate(studentID, formatToOracleDate(editReportDate.trim()));
+                if (!existingList.isEmpty()) {
+                    targetProgressID = existingList.get(0).getProgressID();
+                }
+            }
+
+            if (targetProgressID > 0) {
+                lp.setProgressID(targetProgressID);
                 dao.updateLearningProgress(lp);
-
-            } else if (isDateGroupEdit) {
-                // MOD EDIT LAPORAN BERDASARKAN TARIKH: Peta rekod asal ikut domain (READING / WRITING / COUNTING)
-                List<LearningProgress> existingList = dao.getRecordsByStudentAndDate(studentID, editReportDate.trim());
-                Map<String, LearningProgress> existingByDomain = new HashMap<>();
-                for (LearningProgress item : existingList) {
-                    if (item.getDomainName() != null) {
-                        existingByDomain.put(item.getDomainName().trim().toUpperCase(), item);
-                    }
-                }
-
-                String[] domains = {"Reading", "Writing", "Counting"};
-                for (String dom : domains) {
-                    String key = dom.toLowerCase();
-                    String topicName = request.getParameter(key + "_progressName");
-                    String scaleStr = request.getParameter(key + "_ratingScale");
-                    int scale = (scaleStr != null && !scaleStr.isEmpty()) ? Integer.parseInt(scaleStr) : 4;
-                    String notes = request.getParameter(key + "_notes");
-
-                    LearningProgress existingRec = existingByDomain.get(dom.toUpperCase());
-                    LearningProgress lp = (existingRec != null) ? existingRec : new LearningProgress();
-
-                    lp.setDomainName(dom);
-                    lp.setStudentID(studentID);
-                    lp.setProgressName(topicName != null && !topicName.trim().isEmpty() ? topicName : "Pentaksiran " + dom);
-                    lp.setProgressDate(progressDate);
-                    lp.setRatingScale(scale);
-                    lp.setProgressPercentage(scale * 20.0);
-                    lp.setProgressStatus(getStatusFromScale(scale));
-                    lp.setTeacherID(teacherID);
-                    lp.setAssessorName(assessorName);
-                    lp.setHomeRecommendation(homeRecommendation);
-                    lp.setNotes(notes);
-
-                    if (existingRec != null && existingRec.getProgressID() > 0) {
-                        dao.updateLearningProgress(lp);
-                    } else {
-                        dao.addLearningProgress(lp);
-                    }
-                }
-
             } else {
-                // MOD TAMBAH REKOD BAHARU (CREATE)
-                String activeDomainFilter = request.getParameter("activeDomainFilter");
-                String[] domains = (activeDomainFilter == null || "All".equalsIgnoreCase(activeDomainFilter))
-                        ? new String[]{"Reading", "Writing", "Counting"}
-                        : new String[]{activeDomainFilter};
-
-                for (String dom : domains) {
-                    String key = dom.toLowerCase();
-                    String topicName = request.getParameter(key + "_progressName");
-                    String scaleStr = request.getParameter(key + "_ratingScale");
-                    int scale = (scaleStr != null && !scaleStr.isEmpty()) ? Integer.parseInt(scaleStr) : 4;
-                    String notes = request.getParameter(key + "_notes");
-
-                    LearningProgress lp = new LearningProgress();
-                    lp.setDomainName(dom);
-                    lp.setStudentID(studentID);
-                    lp.setProgressName(topicName != null && !topicName.trim().isEmpty() ? topicName : "Pentaksiran " + dom);
-                    lp.setProgressDate(progressDate);
-                    lp.setRatingScale(scale);
-                    lp.setProgressPercentage(scale * 20.0);
-                    lp.setProgressStatus(getStatusFromScale(scale));
-                    lp.setTeacherID(teacherID);
-                    lp.setAssessorName(assessorName);
-                    lp.setHomeRecommendation(homeRecommendation);
-                    lp.setNotes(notes);
-
-                    dao.addLearningProgress(lp);
-                }
+                dao.addLearningProgress(lp);
             }
 
             response.sendRedirect(request.getContextPath() + "/ProgressServlet?studentId=" + studentID);
@@ -160,6 +124,28 @@ public class CreateProgressServlet extends HttpServlet {
         }
 
         doGet(request, response);
+    }
+
+    private int parseScale(String val) {
+        if (val == null || val.trim().isEmpty()) return 4;
+        try {
+            int s = Integer.parseInt(val.trim());
+            return (s >= 1 && s <= 5) ? s : 4;
+        } catch (NumberFormatException e) {
+            return 4;
+        }
+    }
+
+    private String formatToOracleDate(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) {
+            return new java.text.SimpleDateFormat("dd-MM-yyyy").format(new java.util.Date());
+        }
+        String d = dateStr.trim();
+        if (d.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            String[] parts = d.split("-");
+            return parts[2] + "-" + parts[1] + "-" + parts[0];
+        }
+        return d;
     }
 
     private String getStatusFromScale(int scale) {

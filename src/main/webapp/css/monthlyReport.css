@@ -1,385 +1,589 @@
-/* ==========================================================================
-   MODAL OVERLAY & NEOBRUTALISM MONTHLY REPORT CERTIFICATE
-   ========================================================================== */
-.mr-backdrop {
+/* --- MONTHLY PROGRESS REPORT MODAL --- */
+.mr-modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 9999;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 16px;
-    background-color: rgba(45, 52, 54, 0.62);
+    padding: 18px;
+    background-color: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(4px);
-    overflow-y: auto;
+    -webkit-backdrop-filter: blur(4px);
 }
-.mr-backdrop.open {
+
+.mr-modal-overlay.show {
     display: flex;
     animation: mrFadeIn 0.16s ease-out;
 }
+
 @keyframes mrFadeIn {
     from { opacity: 0; transform: scale(0.97); }
     to { opacity: 1; transform: scale(1); }
 }
 
-.mr-modal-box {
+.mr-modal-shell {
     background-color: #FFFFFF;
     border: 3px solid #2D3436;
-    border-radius: 28px;
+    border-radius: 26px;
     box-shadow: 8px 8px 0px 0px #2D3436;
     width: 100%;
-    max-width: 960px;
+    max-width: 1080px;
     max-height: 92vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    margin: auto;
 }
 
-/* TOP YELLOW HEADER */
+/* Header Modal */
 .mr-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     padding: 16px 24px;
-    background-color: #FFD166;
     border-bottom: 2.5px solid #2D3436;
-    flex-shrink: 0;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.mr-header-left {
+    display: flex;
+    align-items: center;
     gap: 12px;
 }
-.mr-header-brand { display: flex; align-items: center; gap: 12px; }
-.mr-header-icon {
-    width: 38px;
-    height: 38px;
+
+.mr-doc-badge {
+    width: 42px;
+    height: 42px;
     border-radius: 12px;
-    background-color: #FFFFFF;
-    border: 2px solid #2D3436;
+    background-color: #FFD02C;
+    border: 2.5px solid #2D3436;
+    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 2px 2px 0px 0px #2D3436;
-}
-.mr-header-title { font-size: 1.15rem; font-weight: 900; color: #2D3436; line-height: 1.2; }
-.mr-header-sub { font-size: 0.74rem; font-weight: 700; color: rgba(45, 52, 54, 0.78); }
-
-.mr-header-btns { display: flex; align-items: center; gap: 8px; }
-.mr-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    background-color: #FFFFFF;
     color: #2D3436;
-    border: 2px solid #2D3436;
-    border-radius: 12px;
-    font-size: 0.78rem;
-    font-weight: 900;
-    cursor: pointer;
-    box-shadow: 2px 2px 0px 0px #2D3436;
-    transition: all 0.1s ease;
-}
-.mr-btn:hover { background-color: #FFFDF7; transform: translate(-1px, -1px); box-shadow: 3px 3px 0px 0px #2D3436; }
-.mr-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px 0px #2D3436; }
-.mr-btn-yellow { background-color: #FFD166; }
-.mr-btn-close { padding: 7px 10px; }
-.mr-btn-close:hover { background-color: #FF6B6B; color: #FFFFFF; }
-
-/* CONTROLS BAR (LOCKED STUDENT + MONTH SELECTOR) */
-.mr-controls {
-    background-color: #FAF6EC;
-    padding: 12px 24px;
-    border-bottom: 2px solid rgba(45, 52, 54, 0.12);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
     flex-shrink: 0;
 }
-.mr-controls-group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.mr-field { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; }
-.mr-field-lbl { font-weight: 800; color: rgba(45, 52, 54, 0.75); }
 
-.mr-locked-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background-color: #F1F5F9;
-    border: 2px solid #94A3B8;
-    border-radius: 12px;
-    padding: 5px 14px;
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #334155;
-    box-shadow: 2px 2px 0px 0px #2D3436;
-    cursor: not-allowed;
-    user-select: none;
+.mr-header-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #2D3436;
 }
 
-.mr-month-select {
-    background-color: #FFFFFF;
+.mr-header-sub {
+    margin: 2px 0 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.mr-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mr-btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 999px;
     border: 2px solid #2D3436;
-    border-radius: 12px;
-    padding: 5px 14px;
+    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #2D3436;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+.mr-btn-pill:hover {
+    transform: translate(-1px, -1px);
+}
+
+.mr-btn-yellow {
+    background-color: #FFD02C;
+}
+
+.mr-close-x {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #2D3436;
+    background-color: #FAF5EF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #2D3436;
+}
+
+.mr-close-x:hover {
+    background-color: #FEE2E2;
+}
+
+/* Bar Penapis Student & Month */
+.mr-filter-bar {
+    padding: 12px 24px;
+    background-color: #FAF5EF;
+    border-bottom: 2px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.mr-filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mr-filter-label {
     font-size: 0.78rem;
     font-weight: 800;
+    color: #475569;
+}
+
+.mr-select {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    background-color: #FFFFFF;
+    font-size: 0.82rem;
+    font-weight: 800;
     color: #2D3436;
-    box-shadow: 2px 2px 0px 0px #2D3436;
     cursor: pointer;
     outline: none;
 }
 
-/* SCROLLABLE CERTIFICATE BODY */
-.mr-scroll-body {
-    flex: 1;
+/* Lencana Nama Murid Terkunci (Tanpa Dropdown) */
+.mr-locked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    background-color: #FEF08A;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #2D3436;
+    user-select: none;
+    cursor: default;
+}
+
+.mr-locked-pill svg {
+    color: #475569;
+    flex-shrink: 0;
+}
+
+/* Ruang Pratonton Kertas Laporan */
+.mr-scroll-area {
+    flex-grow: 1;
     overflow-y: auto;
-    padding: 24px 28px;
+    padding: 22px 26px;
+    background-color: #F1F5F9;
+}
+
+.mr-paper-sheet {
     background-color: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    padding: 30px 34px;
+    color: #1E293B;
 }
 
-.mr-cert-frame {
-    border: 3px solid #2D3436;
-    border-radius: 24px;
-    padding: 26px 30px;
-    background: linear-gradient(180deg, rgba(255, 251, 235, 0.5) 0%, #FFFFFF 45%, rgba(240, 249, 255, 0.4) 100%);
+/* Kepala Surat Rasmi Tadika (Rapat di Sebelah Logo) */
+.mr-letterhead {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #334155;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
 }
 
-.mr-cert-top {
+.mr-brand-left {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.mr-report-logo {
+    max-height: 82px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.mr-address-right {
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: #1E293B;
+    text-align: left;
+    max-width: 380px;
+}
+
+.mr-address-right strong {
+    display: block;
+    font-weight: 900;
+    font-size: 0.78rem;
+    color: #0F172A;
+}
+
+/* Kotak Tajuk Laporan Berbingkai Kuning Lembut */
+.mr-title-box {
+    border: 1.5px solid #334155;
+    padding: 12px 18px;
+    text-align: center;
+    margin-bottom: 18px;
+    background-color: #FEFCE8;
+}
+
+.mr-title-box h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: #0F172A;
+    text-transform: uppercase;
+}
+
+.mr-title-box p {
+    margin: 4px 0 0 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+/* Maklumat Murid & Penjaga 2 Lajur */
+.mr-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 28px;
+    padding-bottom: 14px;
+    border-bottom: 1.5px solid #E2E8F0;
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 720px) {
+    .mr-meta-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mr-meta-row {
+    display: grid;
+    grid-template-columns: 155px 12px 1fr;
+    gap: 4px;
+    padding: 4px 0;
+    align-items: baseline;
+}
+
+.mr-meta-lbl {
+    font-weight: 800;
+    color: #1E293B;
+}
+
+.mr-meta-colon {
+    font-weight: 800;
+    color: #1E293B;
+}
+
+.mr-meta-val {
+    font-weight: 700;
+    color: #0F172A;
+    border-bottom: 1.5px dotted #64748B;
+    padding-bottom: 2px;
+}
+
+/* Baris Arahan & Skala */
+.mr-instruction-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     flex-wrap: wrap;
-    gap: 14px;
-    padding-bottom: 18px;
-    border-bottom: 2px solid rgba(45, 52, 54, 0.16);
-}
-.mr-cert-brand { display: flex; align-items: center; gap: 14px; }
-.mr-cert-emblem {
-    width: 54px;
-    height: 54px;
-    border-radius: 16px;
-    background-color: #FFD166;
-    border: 2.5px solid #2D3436;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 3px 3px 0px 0px #2D3436;
-    flex-shrink: 0;
-}
-.mr-cert-title { font-size: 1.3rem; font-weight: 900; color: #2D3436; }
-.mr-cert-subtitle { font-size: 0.72rem; font-weight: 900; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.6px; }
-.mr-cert-desc { font-size: 0.72rem; color: #64748B; font-weight: 600; }
-
-.mr-cert-status {
-    text-align: right;
-    border-left: 2px solid rgba(45, 52, 54, 0.16);
-    padding-left: 16px;
-}
-.mr-badge-certified {
-    display: inline-block;
-    background-color: #2EC4B6;
-    color: #2D3436;
-    border: 2px solid #2D3436;
-    border-radius: 999px;
-    padding: 4px 14px;
-    font-size: 0.7rem;
-    font-weight: 900;
-    box-shadow: 2px 2px 0px 0px #2D3436;
-}
-.mr-period { font-family: monospace; font-size: 0.7rem; color: #64748B; margin-top: 5px; font-weight: 700; }
-
-/* STUDENT METADATA */
-.mr-meta-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    margin: 20px 0;
-    padding: 14px 18px;
-    border-radius: 18px;
-    background-color: #FFFDF7;
-    border: 2px solid rgba(45, 52, 54, 0.12);
-}
-@media (max-width: 720px) { .mr-meta-grid { grid-template-columns: 1fr; } }
-.mr-meta-lbl { font-size: 0.64rem; font-weight: 900; text-transform: uppercase; color: rgba(45, 52, 54, 0.52); display: block; margin-bottom: 2px; }
-.mr-meta-val { font-size: 0.92rem; font-weight: 900; color: #2D3436; }
-
-/* 3 DOMAIN PROGRESS CARDS */
-.mr-sec-heading {
-    font-size: 0.82rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #2D3436;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.mr-domains-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    margin-bottom: 20px;
-}
-@media (max-width: 820px) { .mr-domains-grid { grid-template-columns: 1fr; } }
-
-.mr-dom-card {
-    border: 2px solid #2D3436;
-    border-radius: 18px;
-    padding: 15px;
-    box-shadow: 2px 2px 0px 0px #2D3436;
-}
-.mr-dom-card.reading  { background-color: rgba(243, 232, 255, 0.55); }
-.mr-dom-card.writing  { background-color: rgba(255, 241, 242, 0.65); }
-.mr-dom-card.counting { background-color: rgba(255, 251, 235, 0.75); }
-
-.mr-dom-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.mr-dom-name { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 900; }
-.reading .mr-dom-name  { color: #7C3AED; }
-.writing .mr-dom-name  { color: #FF6B6B; }
-.counting .mr-dom-name { color: #D97706; }
-
-.mr-dom-pct {
-    font-family: monospace;
-    font-weight: 900;
-    font-size: 0.76rem;
-    background: #FFFFFF;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1.5px solid #2D3436;
-}
-
-.mr-bar-track {
-    width: 100%;
-    height: 11px;
-    background: #FFFFFF;
-    border: 1.5px solid #2D3436;
-    border-radius: 999px;
-    overflow: hidden;
+    font-size: 0.78rem;
     margin-bottom: 10px;
+    color: #334155;
 }
-.mr-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
-.fill-read  { background-color: #7C3AED; }
-.fill-write { background-color: #FF6B6B; }
-.fill-count { background-color: #F99B35; }
 
-.mr-skills-ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.73rem; font-weight: 700; color: rgba(45, 52, 54, 0.85); }
-.mr-skills-ul li { display: flex; align-items: flex-start; gap: 5px; line-height: 1.35; }
+.mr-scale-hint {
+    font-size: 0.72rem;
+    color: #64748B;
+    font-weight: 600;
+}
 
-/* OVERALL MASTERY BANNER */
-.mr-mastery-box {
-    padding: 15px 18px;
-    border-radius: 18px;
-    background-color: rgba(46, 196, 182, 0.2);
-    border: 2px solid #2D3436;
+/* Jadual Matriks Pentaksiran Mingguan (Minggu 1 - Minggu 4) */
+.mr-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.mr-matrix-table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    border: 1.5px solid #94A3B8;
+}
+
+.mr-matrix-table th,
+.mr-matrix-table td {
+    border: 1px solid #CBD5E1;
+    padding: 9px 10px;
+    vertical-align: middle;
+}
+
+.mr-th-minggu {
+    background-color: #F1F5F9;
+    color: #1E293B;
+    font-weight: 900;
+    text-align: center;
+    width: 11%;
+}
+
+.mr-th-group-rating {
+    background-color: #FEF08A;
+    color: #713F12;
+    font-weight: 900;
+    text-align: center;
+    letter-spacing: 0.02em;
+}
+
+.mr-th-group-komen {
+    background-color: #DBEAFE;
+    color: #1E3A8A;
+    font-weight: 900;
+    text-align: center;
+    letter-spacing: 0.02em;
+}
+
+.mr-th-cadangan {
+    background-color: #EDE9FE;
+    color: #5B21B6;
+    font-weight: 900;
+    text-align: center;
+    width: 17%;
+}
+
+.mr-th-read {
+    background-color: #F3E8FF;
+    color: #6B21A8;
+    font-weight: 900;
+    text-align: center;
+}
+
+.mr-th-write {
+    background-color: #FFE4E6;
+    color: #BE185D;
+    font-weight: 900;
+    text-align: center;
+}
+
+.mr-th-count {
+    background-color: #FEF3C7;
+    color: #B45309;
+    font-weight: 900;
+    text-align: center;
+}
+
+.mr-td-week {
+    font-weight: 800;
+    text-align: center;
+    color: #1E293B;
+    background-color: #FFFFFF;
+}
+
+.mr-td-score {
+    text-align: center;
+    width: 7.5%;
+}
+
+.mr-score-read {
+    font-weight: 900;
+    font-size: 0.85rem;
+    color: #7E22CE;
+}
+
+.mr-score-write {
+    font-weight: 900;
+    font-size: 0.85rem;
+    color: #BE185D;
+}
+
+.mr-score-count {
+    font-weight: 900;
+    font-size: 0.85rem;
+    color: #B45309;
+}
+
+.mr-score-pct {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #64748B;
+    margin-top: 1px;
+}
+
+.mr-td-dash {
+    text-align: center;
+    color: #94A3B8;
+    font-weight: 700;
+}
+
+.mr-td-text {
+    color: #334155;
+    line-height: 1.4;
+    font-size: 0.74rem;
+    width: 16.5%;
+}
+
+/* Baris Rumusan Bawah (Total Average & Percentage) */
+.mr-summary-row td {
+    background-color: #FEF9C3;
+    border-top: 1.5px solid #94A3B8;
+    padding: 10px;
+}
+
+.mr-summary-lbl {
+    font-weight: 900;
+    font-size: 0.75rem;
+    color: #1E293B;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.mr-summary-overall {
+    text-align: center;
+    font-weight: 900;
+    font-size: 0.82rem;
+    color: #1E293B;
+}
+
+.mr-summary-empty {
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: #92400E;
+}
+
+.mr-footnote {
+    font-size: 0.72rem;
+    font-style: italic;
+    color: #64748B;
+    margin: 10px 0 18px 0;
+}
+
+/* Bahagian Tandatangan Penilai */
+.mr-sign-grid {
+    display: grid;
+    grid-template-columns: 145px 12px 240px;
+    gap: 6px 4px;
+    font-size: 0.8rem;
+    align-items: baseline;
+}
+
+.mr-sign-lbl {
+    font-weight: 800;
+    color: #1E293B;
+}
+
+.mr-sign-cursive {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-style: italic;
+    font-size: 0.96rem;
+    color: #0F172A;
+    border-bottom: 1.5px dotted #64748B;
+    padding-bottom: 2px;
+}
+
+/* Footer Modal */
+.mr-modal-footer {
+    padding: 14px 24px;
+    border-top: 2px solid #E2E8F0;
+    background-color: #FFFFFF;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 18px;
-    box-shadow: 2px 2px 0px 0px #2D3436;
+    flex-wrap: wrap;
 }
-.mr-mastery-left { display: flex; align-items: center; gap: 12px; }
-.mr-star-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background-color: #2EC4B6;
-    border: 2px solid #2D3436;
+
+.mr-footer-note {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.mr-footer-btns {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.mr-overall-num { font-family: monospace; font-size: 1.55rem; font-weight: 900; color: #2D3436; display: block; text-align: right; }
-.mr-overall-lvl { font-size: 0.64rem; font-weight: 900; text-transform: uppercase; color: #0F766E; display: block; text-align: right; }
-
-/* REMARKS & SIGNATURE */
-.mr-remarks {
-    margin-bottom: 18px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background-color: #FFFFFF;
-    border: 2px solid rgba(45, 52, 54, 0.14);
-}
-.mr-endorsement {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 16px;
-    padding-top: 16px;
-    border-top: 2px dashed rgba(45, 52, 54, 0.2);
-    align-items: end;
-}
-@media (max-width: 720px) { .mr-endorsement { grid-template-columns: 1fr; } }
-
-/* MODAL FOOTER */
-.mr-modal-footer {
-    padding: 13px 24px;
-    background-color: #FFFDF7;
-    border-top: 2px solid #2D3436;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.76rem;
-    flex-shrink: 0;
+    gap: 10px;
 }
 
-/* ==========================================================================
-   PRINT / PDF STYLING (EXACT COLORS & NO SCROLLBAR)
-   ========================================================================== */
+/* --- ATURAN CETAKAN PDF / DOWNLOAD REPORT --- */
 @media print {
-    * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        color-adjust: exact !important;
+    @page {
+        size: A4 landscape;
+        margin: 12mm;
     }
-
-    html, body {
-        height: auto !important;
-        overflow: visible !important;
-        background: #FFFFFF !important;
-    }
-
     body * {
-        visibility: hidden;
+        visibility: hidden !important;
     }
-
     #monthlyReportModal,
-    #monthlyReportModal * {
-        visibility: visible;
+    #monthlyReportModal .mr-paper-sheet,
+    #monthlyReportModal .mr-paper-sheet * {
+        visibility: visible !important;
     }
-
     #monthlyReportModal {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
-        background: #FFFFFF !important;
+        position: static !important;
+        background: none !important;
         padding: 0 !important;
         display: block !important;
     }
-
-    .mr-modal-box {
-        width: 100% !important;
-        max-width: 100% !important;
-        max-height: none !important;
-        height: auto !important;
-        overflow: visible !important;
+    #monthlyReportModal .mr-modal-shell {
         box-shadow: none !important;
         border: none !important;
-        border-radius: 0 !important;
-    }
-
-    .mr-scroll-body {
-        overflow: visible !important;
-        height: auto !important;
         max-height: none !important;
-        padding: 10px !important;
+        max-width: 100% !important;
     }
-
-    .mr-no-print {
+    #monthlyReportModal .mr-modal-header,
+    #monthlyReportModal .mr-filter-bar,
+    #monthlyReportModal .mr-modal-footer {
         display: none !important;
+    }
+    #monthlyReportModal .mr-scroll-area {
+        overflow: visible !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+    }
+    #monthlyReportModal .mr-paper-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+    .mr-th-group-rating,
+    .mr-th-group-komen,
+    .mr-th-cadangan,
+    .mr-th-read,
+    .mr-th-write,
+    .mr-th-count,
+    .mr-summary-row td,
+    .mr-title-box {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 }

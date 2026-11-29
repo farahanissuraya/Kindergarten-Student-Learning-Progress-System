@@ -35,13 +35,13 @@ public class RegisterStudentServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setAttribute("activeTab", "directory");
 
-        // Tarik senarai penjaga sedia ada beserta nama anak-anak mereka untuk fungsi Pick & Auto-isi
         List<Parent> existingParents = new ArrayList<>();
         Map<Integer, String> parentChildrenMap = new HashMap<>();
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
-                String sqlParents = "SELECT * FROM PARENT ORDER BY parentName ASC";
+                String sqlParents = "SELECT parentID, parentName, parentEmail, parentPhoneNumber, parentIC, parentGender, parentAddress " +
+                                   "FROM PARENT ORDER BY parentName ASC";
                 try (PreparedStatement ps = conn.prepareStatement(sqlParents);
                      ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
@@ -81,8 +81,8 @@ public class RegisterStudentServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
         try {
-            // Semak sama ada penjaga sedia ada dipilih (existingParentId > 0)
             String existingParentIdStr = request.getParameter("existingParentId");
             int targetParentId = 0;
             boolean proceedToAddStudent = false;
@@ -94,12 +94,9 @@ public class RegisterStudentServlet extends HttpServlet {
             }
 
             if (targetParentId > 0) {
-                // Guna ID penjaga sedia ada tanpa mencipta rekod pendua dalam jadual PARENT
                 proceedToAddStudent = true;
             } else {
-                // ==========================================
-                // 1. CIPTA PENJAGA BAHARU JIKA TIADA DALAM REKOD
-                // ==========================================
+                // 1. Cipta penjaga baharu jika tiada dalam rekod
                 String parentName = request.getParameter("parentName");
                 String parentEmail = request.getParameter("parentEmail");
                 String parentPhone = request.getParameter("parentPhone");
@@ -108,7 +105,7 @@ public class RegisterStudentServlet extends HttpServlet {
                 String parentAddress = request.getParameter("parentAddress");
                 String parentPassword = "keedflix123";
 
-                targetParentId = getNextId("Parent", "parentID");
+                targetParentId = getNextId("PARENT", "parentID");
 
                 Parent parent = new Parent();
                 parent.setParentID(targetParentId);
@@ -124,23 +121,22 @@ public class RegisterStudentServlet extends HttpServlet {
             }
 
             if (proceedToAddStudent) {
-                // ==========================================
-                // 2. SIMPAN DATA MURID BAHARU DI BAWAH PARENTID TERSEBUT
-                // ==========================================
+                // 2. Simpan data murid baharu di bawah parentID & classID yang sepadan
                 String studentName = request.getParameter("studentName");
                 String studentAgeStr = request.getParameter("studentAge");
                 String studentClass = request.getParameter("studentClass");
                 String studentIC = request.getParameter("studentIc");
                 String studentGender = request.getParameter("studentGender");
-                
-                int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr) : 0;
-                int newStudentId = getNextId("Student", "studentID");
+
+                int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr.trim()) : 0;
+                int newStudentId = getNextId("STUDENT", "studentID");
+                int classId = resolveClassId(studentClass);
 
                 Student student = new Student();
                 student.setStudentID(newStudentId);
                 student.setStudentName(studentName);
                 student.setStudentAge(age);
-                student.setStudentClass(studentClass);
+                student.setClassID(classId);
                 student.setParentID(targetParentId);
                 student.setStudentIC(studentIC);
                 student.setStudentGender(studentGender);
@@ -156,14 +152,44 @@ public class RegisterStudentServlet extends HttpServlet {
         }
     }
 
+    private int resolveClassId(String className) {
+        if (className != null && !className.trim().isEmpty()) {
+            String sql = "SELECT classID FROM CLASS WHERE LOWER(className) = LOWER(?)";
+            try (Connection conn = DatabaseConnection.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, className.trim());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return rs.getInt("classID");
+                    }
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // Sandaran: ambil classID pertama dalam jadual CLASS jika nama kelas tidak sepadan
+        String fallbackSql = "SELECT classID FROM CLASS ORDER BY classID ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(fallbackSql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getInt("classID");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return 1;
+    }
+
     private int getNextId(String tableName, String columnName) {
         int nextId = 1;
-        String sql = "SELECT MAX(" + columnName + ") FROM " + tableName;
+        String sql = "SELECT NVL(MAX(" + columnName + "), 0) + 1 FROM " + tableName;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             if (rs.next()) {
-                nextId = rs.getInt(1) + 1;
+                nextId = rs.getInt(1);
             }
         } catch (Exception e) {
             e.printStackTrace();

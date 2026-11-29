@@ -24,6 +24,8 @@ public class LoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
+        request.setCharacterEncoding("UTF-8");
+
         String role = request.getParameter("role");
         String email = request.getParameter("email");
         String password = request.getParameter("password");
@@ -36,126 +38,133 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
-        if ("Parent".equalsIgnoreCase(role)) {
-            try {
-                authenticateParent(request, response, email, password);
-            } catch (ClassNotFoundException | IOException e) {
-                e.printStackTrace();
-            }
-        } else if ("Teacher".equalsIgnoreCase(role) || "Admin".equalsIgnoreCase(role)) {
-            try {
-                authenticateTeacher(request, response, email, password, role);
-            } catch (ClassNotFoundException | IOException e) {
-                e.printStackTrace();
-            }
+        if ("Parent".equalsIgnoreCase(role.trim())) {
+            authenticateParent(request, response, email, password);
+        } else if ("Teacher".equalsIgnoreCase(role.trim()) || "Admin".equalsIgnoreCase(role.trim())) {
+            authenticateTeacher(request, response, email, password, role.trim());
         } else {
             redirectWithError(response, "Peranan pengguna tidak sah.", role, email);
         }
     }
 
     private void authenticateParent(HttpServletRequest request, HttpServletResponse response, String email, String password)
-            throws IOException, ClassNotFoundException {
-        
-        String sql = "SELECT parentID, parentName, parentEmail, parentPhoneNumber FROM Parent WHERE parentEmail = ? AND parentPassword = ?";
+            throws IOException {
 
-        try (Connection con = DatabaseConnection.getConnection(); 
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        String sql = "SELECT parentID, parentName, parentEmail, parentPhoneNumber " +
+                     "FROM PARENT " +
+                     "WHERE LOWER(TRIM(parentEmail)) = LOWER(?) AND parentPassword = ?";
 
-            ps.setString(1, email.trim());
-            ps.setString(2, password);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    int parentID = rs.getInt("parentID");
-                    String parentName = rs.getString("parentName");
-                    String parentEmail = rs.getString("parentEmail");
-                    String parentPhoneNumber = rs.getString("parentPhoneNumber");
-
-                    HttpSession session = request.getSession(true);
-                    
-                    session.setAttribute("role", "Parent");
-                    session.setAttribute("userRole", "Parent");
-                    session.setAttribute("parentId", parentID);
-                    session.setAttribute("parentID", parentID);
-                    session.setAttribute("parentName", parentName);
-                    session.setAttribute("parentEmail", parentEmail);
-                    session.setAttribute("parentPhoneNumber", parentPhoneNumber);
-
-                    // ✅ Dilencongkan terus ke Servlet 'parentDashboard' (bukan .jsp)
-                    response.sendRedirect("parentDashboard");
-                    
-                } else {
-                    redirectWithError(response, "E-mel atau kata laluan tidak sah.", "Parent", email);
-                }
+        try (Connection con = DatabaseConnection.getConnection()) {
+            if (con == null) {
+                redirectWithError(response, "Gagal menyambung ke pangkalan data.", "Parent", email);
+                return;
             }
 
-        } catch (SQLException e) {
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, email.trim());
+                ps.setString(2, password);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        int parentID = rs.getInt("parentID");
+                        String parentName = rs.getString("parentName");
+                        String parentEmail = rs.getString("parentEmail");
+                        String parentPhoneNumber = rs.getString("parentPhoneNumber");
+
+                        HttpSession session = request.getSession(true);
+                        session.setAttribute("role", "Parent");
+                        session.setAttribute("userRole", "Parent");
+                        session.setAttribute("userId", parentID);
+                        session.setAttribute("userID", parentID);
+                        session.setAttribute("userName", parentName);
+                        session.setAttribute("userEmail", parentEmail);
+                        session.setAttribute("parentId", parentID);
+                        session.setAttribute("parentID", parentID);
+                        session.setAttribute("parentName", parentName);
+                        session.setAttribute("parentEmail", parentEmail);
+                        session.setAttribute("parentPhoneNumber", parentPhoneNumber);
+
+                        response.sendRedirect(request.getContextPath() + "/parentDashboard");
+                    } else {
+                        redirectWithError(response, "E-mel atau kata laluan tidak sah.", "Parent", email);
+                    }
+                }
+            }
+        } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
-            redirectWithError(response, "Ralat sistem. Sila cuba lagi.", "Parent", email);
+            redirectWithError(response, "Ralat sambungan pangkalan data: " + e.getMessage(), "Parent", email);
         }
     }
 
     private void authenticateTeacher(HttpServletRequest request, HttpServletResponse response, String email, String password, String requestedRole)
-            throws IOException, ClassNotFoundException {
+            throws IOException {
 
-        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPhoneNumber, adminID FROM Teacher WHERE teacherEmail = ? AND teacherPassword = ?";
+        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPhoneNumber " +
+                     "FROM TEACHER " +
+                     "WHERE LOWER(TRIM(teacherEmail)) = LOWER(?) AND teacherPassword = ?";
 
-        try (Connection con = DatabaseConnection.getConnection(); 
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, email.trim());
-            ps.setString(2, password);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    int teacherID = rs.getInt("teacherID");
-                    String teacherName = rs.getString("teacherName");
-                    String teacherEmail = rs.getString("teacherEmail");
-                    String teacherPhoneNumber = rs.getString("teacherPhoneNumber");
-                    int adminID = rs.getInt("adminID"); 
-                    boolean wasNull = rs.wasNull();
-
-                    boolean isAdmin = wasNull || adminID == 0;
-
-                    if ("Admin".equalsIgnoreCase(requestedRole) && !isAdmin) {
-                        redirectWithError(response, "Akaun anda tidak mempunyai akses sebagai Admin.", requestedRole, email);
-                        return;
-                    }
-
-                    HttpSession session = request.getSession(true);
-                    
-                    session.setAttribute("teacherId", teacherID);
-                    session.setAttribute("teacherID", teacherID);
-                    session.setAttribute("teacherName", teacherName);
-                    session.setAttribute("teacherEmail", teacherEmail);
-                    session.setAttribute("teacherPhoneNumber", teacherPhoneNumber);
-
-                    if ("Admin".equalsIgnoreCase(requestedRole) && isAdmin) {
-                        session.setAttribute("role", "Admin");
-                        session.setAttribute("userRole", "Admin");
-                        // ℹ️ Jika Admin juga ada Servlet dashboard (cth: @WebServlet("/adminDashboard")), tukar kepada "adminDashboard"
-                        response.sendRedirect("adminDashboard");
-                    } else {
-                        session.setAttribute("role", "Teacher");
-                        session.setAttribute("userRole", "Teacher");
-                        // ℹ️ Jika Teacher juga ada Servlet dashboard (cth: @WebServlet("/teacherDashboard")), tukar kepada "teacherDashboard"
-                        response.sendRedirect("teacherDashboard");
-                    }
-
-                } else {
-                    redirectWithError(response, "E-mel atau kata laluan tidak sah.", requestedRole, email);
-                }
+        try (Connection con = DatabaseConnection.getConnection()) {
+            if (con == null) {
+                redirectWithError(response, "Gagal menyambung ke pangkalan data.", requestedRole, email);
+                return;
             }
 
-        } catch (SQLException e) {
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, email.trim());
+                ps.setString(2, password);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        int teacherID = rs.getInt("teacherID");
+                        String teacherName = rs.getString("teacherName");
+                        String teacherEmail = rs.getString("teacherEmail");
+                        String teacherPhoneNumber = rs.getString("teacherPhoneNumber");
+
+                        // Akaun Admin dikenal pasti melalui ID khas (cth. 101) atau awalan e-mel admin
+                        boolean isAdmin = (teacherID == 101)
+                                || (teacherEmail != null && teacherEmail.trim().toLowerCase().startsWith("admin"));
+
+                        if ("Admin".equalsIgnoreCase(requestedRole) && !isAdmin) {
+                            redirectWithError(response, "Akaun anda tidak mempunyai akses sebagai Admin.", requestedRole, email);
+                            return;
+                        }
+
+                        HttpSession session = request.getSession(true);
+                        session.setAttribute("userId", teacherID);
+                        session.setAttribute("userID", teacherID);
+                        session.setAttribute("userName", teacherName);
+                        session.setAttribute("userEmail", teacherEmail);
+                        session.setAttribute("teacherId", teacherID);
+                        session.setAttribute("teacherID", teacherID);
+                        session.setAttribute("teacherName", teacherName);
+                        session.setAttribute("teacherEmail", teacherEmail);
+                        session.setAttribute("teacherPhoneNumber", teacherPhoneNumber);
+
+                        if ("Admin".equalsIgnoreCase(requestedRole)) {
+                            session.setAttribute("adminId", teacherID);
+                            session.setAttribute("adminID", teacherID);
+                            session.setAttribute("role", "Admin");
+                            session.setAttribute("userRole", "Admin");
+                            response.sendRedirect(request.getContextPath() + "/adminDashboard");
+                        } else {
+                            session.setAttribute("role", "Teacher");
+                            session.setAttribute("userRole", "Teacher");
+                            response.sendRedirect(request.getContextPath() + "/teacherDashboard");
+                        }
+                    } else {
+                        redirectWithError(response, "E-mel atau kata laluan tidak sah.", requestedRole, email);
+                    }
+                }
+            }
+        } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
-            redirectWithError(response, "Ralat sistem. Sila cuba lagi.", requestedRole, email);
+            redirectWithError(response, "Ralat sambungan pangkalan data: " + e.getMessage(), requestedRole, email);
         }
     }
 
     private void redirectWithError(HttpServletResponse response, String errorMessage, String role, String email) throws IOException {
-        String redirectUrl = "login.jsp?error=" + url(errorMessage) 
-                + "&role=" + url(role) 
+        String redirectUrl = "login.jsp?error=" + url(errorMessage)
+                + "&role=" + url(role)
                 + "&email=" + url(email);
         response.sendRedirect(redirectUrl);
     }

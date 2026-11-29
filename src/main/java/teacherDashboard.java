@@ -2,7 +2,6 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,28 +13,40 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import util.DatabaseConnection; 
+import util.DatabaseConnection;
 
 @WebServlet("/teacherDashboard")
 public class teacherDashboard extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
+        request.setAttribute("activeTab", "dashboard");
+
         HttpSession session = request.getSession(false);
-        // Default to a teacher ID if none found in session
-        String teacherId = (session != null && session.getAttribute("userId") != null) 
-                          ? (String) session.getAttribute("userId") 
-                          : "T101";
+        int teacherId = 102;
+        if (session != null) {
+            Object rawTid = session.getAttribute("teacherID") != null
+                    ? session.getAttribute("teacherID")
+                    : (session.getAttribute("teacherId") != null
+                    ? session.getAttribute("teacherId")
+                    : session.getAttribute("userId"));
+            if (rawTid != null) {
+                try {
+                    teacherId = Integer.parseInt(rawTid.toString().replaceAll("\\D+", ""));
+                } catch (Exception ignored) {}
+            }
+        }
 
         String selectedStudentId = request.getParameter("studentId");
 
-        String teacherName = "Educator";
-        String teacherTitle = "Teacher";
+        String teacherName = "Eleanor Ward";
+        String teacherTitle = "Principal Educator";
         String className = "Kindergarten 3B";
-        
+        int classId = 1;
+
         List<Map<String, Object>> students = new ArrayList<>();
         Map<String, Object> currentStudent = new HashMap<>();
 
@@ -43,92 +54,122 @@ public class teacherDashboard extends HttpServlet {
         int totalMilestones = 0;
 
         try (Connection conn = DatabaseConnection.getConnection()) {
-            
-            // 1. Fetch Teacher Info
-            String sqlTeacher = "SELECT teacher_name, title, class_assigned FROM teacher WHERE teacher_id = ?";
-            try (PreparedStatement ps = conn.prepareStatement(sqlTeacher)) {
-                ps.setString(1, teacherId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        teacherName = rs.getString("teacher_name");
-                        teacherTitle = rs.getString("title");
-                        className = rs.getString("class_assigned");
-                    }
-                }
-            }
-
-            // 2. Fetch Assigned Students (Classroom Roster)
-            String sqlStudents = "SELECT student_id, student_name, age, avatar_seed FROM student WHERE class_name = ?";
-            try (PreparedStatement ps = conn.prepareStatement(sqlStudents)) {
-                ps.setString(1, className);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        Map<String, Object> student = new HashMap<>();
-                        student.put("id", rs.getString("student_id"));
-                        student.put("name", rs.getString("student_name"));
-                        student.put("age", rs.getInt("age"));
-                        student.put("className", className);
-                        
-                        String avatar = rs.getString("avatar_seed");
-                        student.put("avatarSeed", (avatar != null && !avatar.isEmpty()) ? avatar : "🧒");
-                        
-                        students.add(student);
-                    }
-                }
-            }
-
-            // 3. Set Active/Selected Student
-            if (!students.isEmpty()) {
-                if (selectedStudentId != null) {
-                    for (Map<String, Object> s : students) {
-                        if (s.get("id").equals(selectedStudentId)) {
-                            currentStudent = s;
-                            break;
+            if (conn != null) {
+                // 1. Dapatkan maklumat guru
+                String sqlTeacher = "SELECT teacherName, classID FROM TEACHER WHERE teacherID = ?";
+                try (PreparedStatement ps = conn.prepareStatement(sqlTeacher)) {
+                    ps.setInt(1, teacherId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            String tName = rs.getString("teacherName");
+                            if (tName != null && !tName.trim().isEmpty()) {
+                                teacherName = tName.trim();
+                            }
+                            classId = rs.getInt("classID");
                         }
                     }
                 }
-                if (currentStudent.isEmpty()) {
-                    currentStudent = students.get(0); // Default to first student
-                }
-            }
 
-            // 4. Calculate Aggregate Metrics for the entire class
-            String sqlMetrics = "SELECT " +
-                                "(SELECT COUNT(*) FROM activity_logs l JOIN student s ON l.student_id = s.student_id WHERE s.class_name = ?) AS total_obs, " +
-                                "(SELECT COUNT(*) FROM milestones m JOIN student s ON m.student_id = s.student_id WHERE s.class_name = ? AND m.status = 'achieved') AS total_miles " +
-                                "FROM dual";
-            try (PreparedStatement ps = conn.prepareStatement(sqlMetrics)) {
-                ps.setString(1, className);
-                ps.setString(2, className);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        totalObservations = rs.getInt("total_obs");
-                        totalMilestones = rs.getInt("total_miles");
+                if (classId > 0) {
+                    String sqlClass = "SELECT className FROM CLASS WHERE classID = ?";
+                    try (PreparedStatement ps = conn.prepareStatement(sqlClass)) {
+                        ps.setInt(1, classId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next() && rs.getString("className") != null) {
+                                className = rs.getString("className").trim();
+                            }
+                        }
+                    }
+                }
+
+                // 2. Dapatkan senarai murid dalam kelas
+                String sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.classID, c.className " +
+                                     "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                                     "WHERE (? <= 0 OR s.classID = ?) " +
+                                     "ORDER BY s.studentID ASC";
+                try (PreparedStatement ps = conn.prepareStatement(sqlStudents)) {
+                    ps.setInt(1, classId);
+                    ps.setInt(2, classId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            Map<String, Object> student = new HashMap<>();
+                            student.put("id", rs.getInt("studentID"));
+                            student.put("name", rs.getString("studentName"));
+                            student.put("age", rs.getInt("studentAge"));
+                            String sCls = rs.getString("className");
+                            student.put("className", (sCls != null && !sCls.trim().isEmpty()) ? sCls.trim() : className);
+                            student.put("avatarSeed", "🧒");
+                            students.add(student);
+                        }
+                    }
+                }
+
+                // Jika tiada murid di bawah classId khusus, ambil semua murid
+                if (students.isEmpty() && classId > 0) {
+                    String sqlAllStudents = "SELECT s.studentID, s.studentName, s.studentAge, c.className " +
+                                            "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                                            "ORDER BY s.studentID ASC";
+                    try (PreparedStatement ps = conn.prepareStatement(sqlAllStudents);
+                         ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            Map<String, Object> student = new HashMap<>();
+                            student.put("id", rs.getInt("studentID"));
+                            student.put("name", rs.getString("studentName"));
+                            student.put("age", rs.getInt("studentAge"));
+                            String sCls = rs.getString("className");
+                            student.put("className", (sCls != null && !sCls.trim().isEmpty()) ? sCls.trim() : className);
+                            student.put("avatarSeed", "🧒");
+                            students.add(student);
+                        }
+                    }
+                }
+
+                // 3. Tetapkan murid aktif / terpilih
+                if (!students.isEmpty()) {
+                    if (selectedStudentId != null && !selectedStudentId.trim().isEmpty()) {
+                        for (Map<String, Object> s : students) {
+                            if (String.valueOf(s.get("id")).equals(selectedStudentId.trim())) {
+                                currentStudent = s;
+                                break;
+                            }
+                        }
+                    }
+                    if (currentStudent.isEmpty()) {
+                        currentStudent = students.get(0);
+                    }
+                }
+
+                // 4. Kira jumlah rekod pemerhatian dan pencapaian daripada LEARNINGPROGRESS
+                String sqlMetrics = "SELECT COUNT(*) AS total_obs, " +
+                                    "SUM(CASE WHEN NVL(progressPercentage, 0) >= 80 THEN 1 ELSE 0 END) AS total_miles " +
+                                    "FROM LEARNINGPROGRESS lp " +
+                                    "JOIN STUDENT s ON lp.studentID = s.studentID " +
+                                    "WHERE (? <= 0 OR s.classID = ?)";
+                try (PreparedStatement ps = conn.prepareStatement(sqlMetrics)) {
+                    ps.setInt(1, classId);
+                    ps.setInt(2, classId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            totalObservations = rs.getInt("total_obs");
+                            totalMilestones = rs.getInt("total_miles");
+                        }
                     }
                 }
             }
-
-        } catch (SQLException e) {
+        } catch (Exception e) {
             e.printStackTrace();
-            // Fallback Dummy Data
-            teacherName = "Eleanor Ward";
-            teacherTitle = "Principal Educator";
-            
-            Map<String, Object> dummyStudent = new HashMap<>();
-            dummyStudent.put("id", "S101");
-            dummyStudent.put("name", "Leo Vance");
-            dummyStudent.put("className", "Kindergarten 3B");
-            dummyStudent.put("age", 5);
-            dummyStudent.put("avatarSeed", "🦁");
-            students.add(dummyStudent);
-            currentStudent = dummyStudent;
-            
-            totalObservations = 142;
-            totalMilestones = 64;
-        } catch (ClassNotFoundException e1) {
-			// TODO Auto-generated catch block
-			e1.printStackTrace();
-		}
+        }
+
+        if (currentStudent.isEmpty()) {
+            currentStudent.put("id", 301);
+            currentStudent.put("name", "Leo Vance");
+            currentStudent.put("className", className);
+            currentStudent.put("age", 5);
+            currentStudent.put("avatarSeed", "🦁");
+            if (students.isEmpty()) {
+                students.add(currentStudent);
+            }
+        }
 
         request.setAttribute("teacherName", teacherName);
         request.setAttribute("teacherTitle", teacherTitle);

@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="bean.Teacher"%>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ page import="util.IconUtil"%>
 
 <!DOCTYPE html>
@@ -9,13 +9,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Keedflix - Teacher Platform</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-	<link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherDashboard.css">
-
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherDashboard.css">
 </head>
 <body>
 
     <div class="app-layout">
-        
+
         <!-- SIDEBAR -->
         <aside class="app-sidebar-wrapper">
             <jsp:include page="sidebar.jsp" />
@@ -23,16 +22,16 @@
 
         <!-- MAIN CONTENT -->
         <main class="app-main-wrapper">
-            
+
             <div class="app-header-wrapper">
                 <jsp:include page="header.jsp" />
             </div>
 
             <div class="app-content-body">
-                
+
                 <!-- TEACHER DASHBOARD POPULATED -->
                 <div class="teacher-platform-root" id="teacher-platform-root">
-                    
+
                     <!-- 1. Teacher Banner -->
                     <div class="banner-card">
                         <div class="banner-left">
@@ -138,9 +137,9 @@
 
                         <div class="dropdown-menu" id="dropdownMenu">
                             <p style="font-size: 11px; font-weight: 900; color: #636E72; text-transform: uppercase; margin: 0 0 10px 0;">Select Pupil in Classroom Roster</p>
-                            
+
                             <c:forEach var="st" items="${students}">
-                                <a href="${pageContext.request.contextPath}/TeacherPlatformServlet?studentId=${st.id}" class="student-option ${st.id == currentStudent.id ? 'selected' : ''}">
+                                <a href="${pageContext.request.contextPath}/teacherDashboard?studentId=${st.id}" class="student-option ${st.id == currentStudent.id ? 'selected' : ''}">
                                     <div style="display: flex; align-items: center; gap: 12px;">
                                         <span style="background: #FFF; border: 2px solid #2D3436; border-radius: 50%; width: 36px; height: 36px; display: flex; justify-content: center; align-items: center;">
                                             <%= IconUtil.icon("User", "icon-sm") %>
@@ -158,8 +157,7 @@
                                 </a>
                             </c:forEach>
 
-                            <!-- Enroll Button Option -->
-                            <button type="button" class="enroll-btn" onclick="alert('Open Add Student Modal')">
+                            <button type="button" class="enroll-btn" onclick="window.location.href='${pageContext.request.contextPath}/RegisterStudentServlet'">
                                 <%= IconUtil.icon("UserPlus", "icon-sm") %>
                                 <span>Enroll Another Child to Class</span>
                             </button>
@@ -169,12 +167,12 @@
                     <!-- 4. Pedagogical Charts Row -->
                     <div class="charts-row" style="align-items: stretch;">
                         <div style="width: 100%; height: 460px;">
-                            <iframe src="${pageContext.request.contextPath}/RadarChartServlet?studentId=${currentStudent.id}" 
+                            <iframe src="${pageContext.request.contextPath}/RadarChartServlet?studentId=${currentStudent.id}"
                                     width="100%" height="100%" frameborder="0" scrolling="no" title="Radar Chart">
                             </iframe>
                         </div>
                         <div style="width: 100%; height: 460px;">
-                            <iframe src="${pageContext.request.contextPath}/TrendChartServlet?studentId=${currentStudent.id}" 
+                            <iframe src="${pageContext.request.contextPath}/TrendChartServlet?studentId=${currentStudent.id}"
                                     width="100%" height="100%" frameborder="0" scrolling="no" title="Trend Chart">
                             </iframe>
                         </div>

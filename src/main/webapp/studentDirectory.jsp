@@ -9,7 +9,8 @@
     List<Student> studentList = (List<Student>) request.getAttribute("studentList");
     Map<Integer, Parent> parentMap = (Map<Integer, Parent>) request.getAttribute("parentMap");
     Map<Integer, Double> progressMap = (Map<Integer, Double>) request.getAttribute("progressMap");
-    
+    Map<Integer, String> classMap = (Map<Integer, String>) request.getAttribute("classMap");
+
     Integer totalStudentsCount = (Integer) request.getAttribute("totalStudentsCount");
     Integer totalLogsCount = (Integer) request.getAttribute("totalLogsCount");
     Double cohortAvgProgress = (Double) request.getAttribute("cohortAvgProgress");
@@ -27,7 +28,7 @@
     <title>Keedflix Centre - Student Directory</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/studentDirectory.css">
-
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/monthlyReport.css">
 </head>
 <body>
 
@@ -43,7 +44,7 @@
 
             <div class="app-content-body">
                 <div class="directory-root">
-                    
+
                     <!-- Banner -->
                     <div class="directory-banner">
                         <div>
@@ -89,12 +90,12 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Controls Bar (Kotak Carian & Penapis Kelas) -->
                     <div class="controls-bar">
                         <div class="search-wrap">
                             <span class="search-icon"><%= IconUtil.icon("Search", "icon-sm") %></span>
-                            <input type="text" id="directorySearchInput" onkeyup="filterStudents()" 
+                            <input type="text" id="directorySearchInput" onkeyup="filterStudents()"
                                    placeholder="Search pupil name, class, parent..." class="search-input-box">
                         </div>
 
@@ -103,7 +104,13 @@
                                 <span>CLASS:</span>
                                 <select id="classFilterSelect" onchange="filterStudents()" style="padding: 8px 12px; border: 2.5px solid #2D3436; border-radius: 12px; font-weight: 700; background-color: #FAF5EF; outline: none;">
                                     <option value="">All Classes (<%= studentList.size() %>)</option>
-                                    <option value="Kindergarten 3B">Kindergarten 3B</option>
+                                    <% if (classMap != null) {
+                                        for (Map.Entry<Integer, String> clsEntry : classMap.entrySet()) { %>
+                                            <option value="<%= clsEntry.getValue() %>"><%= clsEntry.getValue() %></option>
+                                    <%  }
+                                       } else { %>
+                                            <option value="Kindergarten 3B">Kindergarten 3B</option>
+                                    <% } %>
                                 </select>
                             </div>
                             <div style="display: flex; align-items: center; gap: 6px;">
@@ -119,11 +126,14 @@
 
                     <!-- Grid Cards View -->
                     <div class="students-grid">
-                        <% 
-                            for (Student s : studentList) { 
+                        <%
+                            for (Student s : studentList) {
                                 Parent p = (parentMap != null) ? parentMap.get(s.getParentID()) : null;
                                 Double progress = (progressMap != null && progressMap.containsKey(s.getStudentID())) ? progressMap.get(s.getStudentID()) : 0.0;
-                                
+                                String classNameDisplay = (classMap != null && classMap.containsKey(s.getClassID()))
+                                        ? classMap.get(s.getClassID())
+                                        : "Kindergarten 3B";
+
                                 String parentName = (p != null && p.getParentName() != null) ? p.getParentName() : "N/A";
                                 String parentPhone = (p != null && p.getParentPhoneNumber() != null && !p.getParentPhoneNumber().isEmpty()) ? p.getParentPhoneNumber() : "N/A";
                         %>
@@ -138,7 +148,7 @@
                                             <div>
                                                 <h3 style="margin: 0; font-weight: 900; font-size: 1.05rem;"><%= s.getStudentName() %></h3>
                                                 <span style="font-size: 0.75rem; color: #636E72; font-weight: 600;">
-                                                    <%= s.getStudentClass() != null ? s.getStudentClass() : "Kindergarten 3B" %> · Age <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %>
+                                                    <%= classNameDisplay %> · Age <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %>
                                                 </span>
                                             </div>
                                         </div>
@@ -185,16 +195,16 @@
 
                                 <!-- Butang Tindakan Bawah -->
                                 <div class="sd-card-actions">
-								    <button type="button" class="sd-action-btn" onclick="openMonthlyReportModal(<%= s.getStudentID() %>)">
-								        <%= IconUtil.icon("TrendingUp", "icon-xs") %>
-								        <span>Progress</span>
-								    </button>
-								
-								    <a href="${pageContext.request.contextPath}/studentProfile?studentId=<%= s.getStudentID() %>" class="sd-action-btn">
-								        <%= IconUtil.icon("User", "icon-xs") %>
-								        <span>Profile</span>
-								    </a>
-								</div>
+                                    <button type="button" class="sd-action-btn" onclick="openMonthlyReportModal(<%= s.getStudentID() %>)">
+                                        <%= IconUtil.icon("TrendingUp", "icon-xs") %>
+                                        <span>Progress</span>
+                                    </button>
+
+                                    <a href="${pageContext.request.contextPath}/studentProfile?studentId=<%= s.getStudentID() %>" class="sd-action-btn">
+                                        <%= IconUtil.icon("User", "icon-xs") %>
+                                        <span>Profile</span>
+                                    </a>
+                                </div>
                             </div>
                         <% } %>
                     </div>
@@ -203,18 +213,18 @@
             </div>
         </main>
     </div>
-    
+
     <script>
         function filterStudents() {
             var input = document.getElementById('directorySearchInput').value.toLowerCase();
             var classFilter = document.getElementById('classFilterSelect').value.toLowerCase();
             var nodes = document.getElementsByClassName('student-card');
-            
+
             for (var i = 0; i < nodes.length; i++) {
                 var textContent = nodes[i].innerText.toLowerCase();
                 var matchesSearch = textContent.indexOf(input) > -1;
                 var matchesClass = classFilter === "" || textContent.indexOf(classFilter) > -1;
-                
+
                 if (matchesSearch && matchesClass) {
                     nodes[i].style.display = "";
                 } else {
@@ -228,7 +238,7 @@
         }
     </script>
 
-	<jsp:include page="monthlyReportModal.jsp" />
+    <jsp:include page="monthlyReportModal.jsp" />
     <jsp:include page="icons.jsp" />
 </body>
 </html>

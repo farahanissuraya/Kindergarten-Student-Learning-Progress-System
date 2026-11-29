@@ -16,6 +16,8 @@ public class Teacher implements Serializable {
     private String teacherEmail;
     private String teacherPassword;
     private String teacherPhoneNumber;
+    private String teacherIC;
+    private String teacherAddress;
     private Integer adminID;
 
     public Teacher() {
@@ -61,6 +63,22 @@ public class Teacher implements Serializable {
         this.teacherPhoneNumber = teacherPhoneNumber;
     }
 
+    public String getTeacherIC() {
+        return teacherIC;
+    }
+
+    public void setTeacherIC(String teacherIC) {
+        this.teacherIC = teacherIC;
+    }
+
+    public String getTeacherAddress() {
+        return teacherAddress;
+    }
+
+    public void setTeacherAddress(String teacherAddress) {
+        this.teacherAddress = teacherAddress;
+    }
+
     public Integer getAdminID() {
         return adminID;
     }
@@ -71,7 +89,7 @@ public class Teacher implements Serializable {
     
     public int getTeacherCount() throws ClassNotFoundException {
         int count = 0;
-        String sql = "SELECT COUNT(*) FROM teacher"; // Sesuaikan nama jadual anda
+        String sql = "SELECT COUNT(*) FROM TEACHER";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -85,5 +103,4 @@ public class Teacher implements Serializable {
         }
         return count;
     }
-    
 }

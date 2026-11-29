@@ -11,6 +11,7 @@
 <%
     List<Student> oracleStudents = new ArrayList<>();
     Set<String> oracleClasses = new LinkedHashSet<>();
+    Map<Integer, String> studentClassMap = new HashMap<>();
     Map<Integer, String> parentNameMap = new HashMap<>();
     Map<Integer, List<String>> studentExistingDates = new HashMap<>();
 
@@ -21,13 +22,23 @@
         try { reqStudentId = Integer.parseInt(paramSid); } catch (Exception ignored) {}
     }
 
+    String editReportDate = request.getParameter("reportDate");
+    boolean isEditMode = (editReportDate != null && !editReportDate.trim().isEmpty());
+
+    LearningProgress editRec = null;
+    String savedHomeRec = "";
+    String savedAssessor = "";
+
+    Student initialStudent = null;
+
     try (Connection conn = DatabaseConnection.getConnection()) {
         if (conn != null) {
-            // 1. Dapatkan senarai murid & kelas dari Oracle
-            String sql = "select s.studentID, s.studentName, s.studentAge, s.studentClass, p.parentName " +
-                         "from student s " +
-                         "left join parent p on s.parentID = p.parentID " +
-                         "order by s.studentClass asc, s.studentName asc";
+            // 1. Dapatkan senarai murid & kelas dari Oracle (JOIN CLASS & PARENT)
+            String sql = "SELECT s.studentID, s.studentName, s.studentAge, s.classID, s.parentID, c.className, p.parentName " +
+                         "FROM STUDENT s " +
+                         "LEFT JOIN CLASS c ON s.classID = c.classID " +
+                         "LEFT JOIN PARENT p ON s.parentID = p.parentID " +
+                         "ORDER BY c.className ASC, s.studentName ASC";
             try (PreparedStatement ps = conn.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
 
@@ -37,14 +48,16 @@
                     st.setStudentID(sid);
                     st.setStudentName(rs.getString("studentName"));
                     st.setStudentAge(rs.getInt("studentAge"));
+                    st.setClassID(rs.getInt("classID"));
+                    st.setParentID(rs.getInt("parentID"));
 
-                    String sclass = rs.getString("studentClass");
+                    String sclass = rs.getString("className");
                     if (sclass == null || sclass.trim().isEmpty()) {
                         sclass = "Kindergarten 3B";
                     } else {
                         sclass = sclass.trim();
                     }
-                    st.setStudentClass(sclass);
+                    studentClassMap.put(sid, sclass);
 
                     String pname = rs.getString("parentName");
                     parentNameMap.put(sid, (pname != null && !pname.trim().isEmpty()) ? pname.trim() : "-");
@@ -56,7 +69,7 @@
 
             // 2. Dapatkan semua tarikh pentaksiran sedia ada bagi setiap murid (Format: YYYY-MM-DD)
             String sqlDates = "SELECT DISTINCT studentID, TO_CHAR(progressDate, 'YYYY-MM-DD') AS pDate " +
-                              "FROM learningprogress " +
+                              "FROM LEARNINGPROGRESS " +
                               "WHERE progressDate IS NOT NULL " +
                               "ORDER BY pDate DESC";
             try (PreparedStatement psDates = conn.prepareStatement(sqlDates);
@@ -67,79 +80,98 @@
                     studentExistingDates.computeIfAbsent(sid, k -> new ArrayList<>()).add(pDate);
                 }
             }
+
+            initialStudent = oracleStudents.isEmpty() ? null : oracleStudents.get(0);
+            if (reqStudentId != -1) {
+                for (Student st : oracleStudents) {
+                    if (st.getStudentID() == reqStudentId) {
+                        initialStudent = st;
+                        break;
+                    }
+                }
+            }
+
+            int targetStudentId = (initialStudent != null) ? initialStudent.getStudentID() : 1;
+
+            // 3. Semak Mod Edit berdasarkan parameter reportDate (Format URL: yyyy-MM-dd)
+            if (isEditMode && targetStudentId > 0) {
+                String searchDate = editReportDate.trim();
+                if (searchDate.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    String[] p = searchDate.split("-");
+                    searchDate = p[2] + "-" + p[1] + "-" + p[0];
+                }
+
+                LearningProgressDAO editDao = new LearningProgressDAO();
+                List<LearningProgress> oldRecs = editDao.getRecordsByStudentAndDate(targetStudentId, searchDate);
+                if (!oldRecs.isEmpty()) {
+                    editRec = oldRecs.get(0);
+                    if (editRec.getHomeRecommendation() != null) {
+                        savedHomeRec = editRec.getHomeRecommendation();
+                    }
+
+                    if (editRec.getTeacherID() > 0) {
+                        try (PreparedStatement psT = conn.prepareStatement("SELECT teacherName FROM TEACHER WHERE teacherID = ?")) {
+                            psT.setInt(1, editRec.getTeacherID());
+                            try (ResultSet rsT = psT.executeQuery()) {
+                                if (rsT.next() && rsT.getString("teacherName") != null) {
+                                    savedAssessor = rsT.getString("teacherName");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     } catch (Exception e) {
         e.printStackTrace();
     }
 
-    Student initialStudent = oracleStudents.isEmpty() ? null : oracleStudents.get(0);
-    if (reqStudentId != -1) {
-        for (Student st : oracleStudents) {
-            if (st.getStudentID() == reqStudentId) {
-                initialStudent = st;
-                break;
-            }
-        }
+    if (initialStudent == null) {
+        initialStudent = new Student();
+        initialStudent.setStudentID(301);
+        initialStudent.setStudentName("Leo Vance");
+        initialStudent.setStudentAge(5);
+        initialStudent.setClassID(1);
+        studentClassMap.put(301, "Kindergarten 3B");
+        oracleClasses.add("Kindergarten 3B");
     }
 
-    String initialClass = (initialStudent != null) ? initialStudent.getStudentClass() : "Kindergarten 3B";
-    int initialStudentId = (initialStudent != null) ? initialStudent.getStudentID() : 1;
-    int initialAge = (initialStudent != null) ? initialStudent.getStudentAge() : 5;
+    int initialStudentId = initialStudent.getStudentID();
+    String initialClass = studentClassMap.getOrDefault(initialStudentId, "Kindergarten 3B");
+    int initialAge = initialStudent.getStudentAge();
     String initialParent = parentNameMap.getOrDefault(initialStudentId, "-");
-
-    // Semak Mod Edit berdasarkan parameter reportDate
-    String editReportDate = request.getParameter("reportDate");
-    boolean isEditMode = (editReportDate != null && !editReportDate.trim().isEmpty());
-
-    LearningProgress editReading = null;
-    LearningProgress editWriting = null;
-    LearningProgress editCounting = null;
-    String savedHomeRec = "";
-    String savedAssessor = "";
-
-    if (isEditMode && initialStudentId > 0) {
-        LearningProgressDAO editDao = new LearningProgressDAO();
-        List<LearningProgress> oldRecs = editDao.getRecordsByStudentAndDate(initialStudentId, editReportDate.trim());
-        for (LearningProgress r : oldRecs) {
-            if ("Reading".equalsIgnoreCase(r.getDomainName())) editReading = r;
-            else if ("Writing".equalsIgnoreCase(r.getDomainName())) editWriting = r;
-            else if ("Counting".equalsIgnoreCase(r.getDomainName())) editCounting = r;
-
-            if (r.getHomeRecommendation() != null && !r.getHomeRecommendation().trim().isEmpty()) {
-                savedHomeRec = r.getHomeRecommendation();
-            }
-            if (r.getAssessorName() != null && !r.getAssessorName().trim().isEmpty()) {
-                savedAssessor = r.getAssessorName();
-            }
-        }
-    }
 
     String todayDate = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date());
     String formDateVal = isEditMode ? editReportDate.trim() : todayDate;
 
-    String defaultAssessor = (session.getAttribute("userName") != null && !session.getAttribute("userName").toString().isEmpty())
-            ? session.getAttribute("userName").toString() : "Ms. Clara Davis";
+    String defaultAssessor = (session.getAttribute("teacherName") != null && !session.getAttribute("teacherName").toString().isEmpty())
+            ? session.getAttribute("teacherName").toString()
+            : ((session.getAttribute("userName") != null && !session.getAttribute("userName").toString().isEmpty())
+                ? session.getAttribute("userName").toString() : "Teacher");
     String formAssessorVal = (isEditMode && !savedAssessor.isEmpty()) ? savedAssessor : defaultAssessor;
 
-    String readTopicVal = (editReading != null && editReading.getProgressName() != null)
-            ? editReading.getProgressName() : "Penguasaan Fonik & Pengecaman Bunyi Huruf (Phonics)";
-    String writeTopicVal = (editWriting != null && editWriting.getProgressName() != null)
-            ? editWriting.getProgressName() : "Kawalan Motor Halus & Genggaman Pensel (Tripod Grip)";
-    String countTopicVal = (editCounting != null && editCounting.getProgressName() != null)
-            ? editCounting.getProgressName() : "Pengecaman Nombor & Pembilangan Objek (1-30)";
+    String readTopicVal = (editRec != null && editRec.getReadingTopic() != null && !editRec.getReadingTopic().isEmpty())
+            ? editRec.getReadingTopic() : "Penguasaan Fonik & Pengecaman Bunyi Huruf (Phonics)";
+    String writeTopicVal = (editRec != null && editRec.getWritingTopic() != null && !editRec.getWritingTopic().isEmpty())
+            ? editRec.getWritingTopic() : "Kawalan Motor Halus & Genggaman Pensel (Tripod Grip)";
+    String countTopicVal = (editRec != null && editRec.getCountingTopic() != null && !editRec.getCountingTopic().isEmpty())
+            ? editRec.getCountingTopic() : "Pengecaman Nombor & Pembilangan Objek (1-30)";
 
-    String readNotesVal = (editReading != null && editReading.getNotes() != null) ? editReading.getNotes() : "";
-    String writeNotesVal = (editWriting != null && editWriting.getNotes() != null) ? editWriting.getNotes() : "";
-    String countNotesVal = (editCounting != null && editCounting.getNotes() != null) ? editCounting.getNotes() : "";
+    String readNotesVal = (editRec != null && editRec.getReadingComment() != null) ? editRec.getReadingComment() : "";
+    String writeNotesVal = (editRec != null && editRec.getWritingComment() != null) ? editRec.getWritingComment() : "";
+    String countNotesVal = (editRec != null && editRec.getCountingComment() != null) ? editRec.getCountingComment() : "";
 
-    int readScaleVal = (editReading != null && editReading.getRatingScale() > 0) ? editReading.getRatingScale() : 4;
-    int writeScaleVal = (editWriting != null && editWriting.getRatingScale() > 0) ? editWriting.getRatingScale() : 4;
-    int countScaleVal = (editCounting != null && editCounting.getRatingScale() > 0) ? editCounting.getRatingScale() : 4;
+    int readScaleVal = (editRec != null && editRec.getReadingRating() > 0) ? editRec.getReadingRating() : 4;
+    int writeScaleVal = (editRec != null && editRec.getWritingRating() > 0) ? editRec.getWritingRating() : 4;
+    int countScaleVal = (editRec != null && editRec.getCountingRating() > 0) ? editRec.getCountingRating() : 4;
+
+    int editProgressIdVal = (editRec != null) ? editRec.getProgressID() : 0;
 
     String[] statusNames = {"", "NOT STARTED", "EMERGING", "DEVELOPING", "PROFICIENT", "MASTERED"};
 
     request.setAttribute("oracleStudents", oracleStudents);
     request.setAttribute("oracleClasses", oracleClasses);
+    request.setAttribute("studentClassMap", studentClassMap);
     request.setAttribute("parentNameMap", parentNameMap);
     request.setAttribute("initialClass", initialClass);
     request.setAttribute("initialStudentId", initialStudentId);
@@ -178,14 +210,11 @@
         <div class="app-content-body">
             <div class="nb-wrapper">
                 <form action="${pageContext.request.contextPath}/createProgress" method="POST" id="progressForm">
-                    <input type="hidden" name="studentID" id="formStudentID" value="${editingRecord != null ? editingRecord.studentID : initialStudentId}">
-                    <input type="hidden" name="editProgressID" value="${editingRecord != null ? editingRecord.progressID : 0}">
+                    <input type="hidden" name="studentID" id="formStudentID" value="${initialStudentId}">
+                    <input type="hidden" name="editProgressID" value="<%= editProgressIdVal %>">
                     <input type="hidden" name="editReportDate" value="<%= isEditMode ? editReportDate.trim() : "" %>">
-                    <input type="hidden" name="activeDomainFilter" id="activeDomainFilter" value="All">
 
-                    <!-- ==========================================================================
-                         CLEAN PAGE HEADER
-                         ========================================================================== -->
+                    <!-- CLEAN PAGE HEADER -->
                     <div class="page-top-header">
                         <div>
                             <span class="page-top-pill">
@@ -200,13 +229,13 @@
                     <!-- STUDENT, CLASS & DATE CONTEXT SELECTOR CARD (ORACLE DB SYNCED) -->
                     <div class="nb-card">
                         <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; align-items: start;">
-                            
+
                             <!-- Kotak Kiri: Pilihan Kelas + Sasaran Murid Dinilai -->
                             <div style="background: #FFF; border: 2px solid var(--border-dark); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow-sm); display: flex; gap: 14px; align-items: flex-start;">
                                 <div style="width: 44px; height: 44px; background: var(--yellow-accent); border: 2px solid var(--border-dark); border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--border-dark); flex-shrink: 0; box-shadow: var(--shadow-sm); margin-top: 4px;">
                                     <%= IconUtil.icon("Smile", "icon-md") %>
                                 </div>
-                                
+
                                 <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
                                     <div>
                                         <label style="font-size: 0.65rem; font-weight: 900; text-transform: uppercase; color: #64748B; display: block; margin-bottom: 4px;">
@@ -226,12 +255,13 @@
                                         </label>
                                         <select id="studentSelect" class="nb-select" onchange="updateStudentContext(this)">
                                             <c:forEach var="st" items="${oracleStudents}">
+                                                <c:set var="stClass" value="${studentClassMap[st.studentID]}" />
                                                 <option value="${st.studentID}"
-                                                        data-class="${st.studentClass}"
+                                                        data-class="${stClass}"
                                                         data-age="${st.studentAge}"
                                                         data-parent="${parentNameMap[st.studentID]}"
                                                         ${st.studentID == initialStudentId ? 'selected' : ''}>
-                                                    ${st.studentName} — ${st.studentClass} (${st.studentAge} Years)
+                                                    ${st.studentName} — ${stClass} (${st.studentAge} Years)
                                                 </option>
                                             </c:forEach>
                                         </select>
@@ -258,7 +288,6 @@
                                 <input type="date" name="progressDate" id="progressDateInput" class="nb-input"
                                        value="<%= formDateVal %>" onchange="checkWeeklyDuplicate()" required>
 
-                                <!-- Amaran jika sudah wujud rekod dalam minggu yang sama -->
                                 <div id="weeklyWarningBox" style="display: none; margin-top: 10px; background: #FEF2F2; border: 2px solid #EF4444; border-radius: 12px; padding: 10px 12px; font-size: 0.72rem; color: #991B1B; line-height: 1.45;">
                                     <div style="font-weight: 900; display: flex; align-items: center; gap: 5px; margin-bottom: 3px;">
                                         <%= IconUtil.icon("AlertTriangle", "icon-xs") %>
@@ -274,7 +303,7 @@
                                     <%= IconUtil.icon("UserCheck", "icon-xs") %>
                                     <span>GURU PENILAI (ASSESSOR)</span>
                                 </label>
-                                <input type="text" name="assessorName" class="nb-input" value="<%= formAssessorVal %>" required>
+                                <input type="text" class="nb-input" value="<%= formAssessorVal %>" readonly style="background: #F8FAFC; cursor: not-allowed;">
                             </div>
 
                         </div>
@@ -300,7 +329,6 @@
                             <span class="nb-badge" style="background: #FFF; border: 2px solid var(--border-dark); box-shadow: var(--shadow-sm);">RADAR &amp; ALERT SYNC</span>
                         </div>
 
-                        <!-- 3 Mini Cards Grid -->
                         <div class="preview-grid">
                             <!-- Reading Card -->
                             <div class="preview-card" id="prevCard1" onclick="goToStep(1)">
@@ -379,9 +407,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================================
-                         4-STEP WIZARD BAR
-                         ========================================================================== -->
+                    <!-- 4-STEP WIZARD BAR -->
                     <div class="step-wizard-grid" id="stepWizardBar">
                         <button type="button" class="step-pill-btn active" id="stepTab1" onclick="goToStep(1)">
                             <span class="step-num-circle" id="stepCircle1">1</span>
@@ -416,9 +442,7 @@
                         </button>
                     </div>
 
-                    <!-- ==========================================================================
-                         LANGKAH 1: TERAS 1 - READING
-                         ========================================================================== -->
+                    <!-- LANGKAH 1: TERAS 1 - READING -->
                     <div class="nb-card step-panel active" id="stepPanel1">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -436,9 +460,8 @@
                         </div>
 
                         <label style="font-size: 0.75rem; font-weight: 900; display: block; margin-bottom: 4px;">Tajuk / Topik Pentaksiran Reading <span style="color:red;">*</span></label>
-                        <input type="text" name="reading_progressName" id="readingTopic" class="nb-input" value="<%= readTopicVal %>" oninput="updateLivePreview()" required>
+                        <input type="text" name="readingTopic" id="readingTopic" class="nb-input" value="<%= readTopicVal %>" oninput="updateLivePreview()" required>
 
-                        <!-- 1. Rating Scale Selector (1-5) -->
                         <div class="scale-selector-container">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <div>
@@ -454,7 +477,7 @@
                                 </div>
                             </div>
 
-                            <input type="hidden" name="reading_ratingScale" id="reading_scale" value="<%= readScaleVal %>">
+                            <input type="hidden" name="readingRating" id="reading_scale" value="<%= readScaleVal %>">
                             <div class="scale-grid">
                                 <div class="scale-btn <%= readScaleVal == 1 ? "active-yellow" : "" %>" onclick="selectScale('reading', 1, 'yellow', this)"><span class="num">1</span><span class="lbl">Bermula</span></div>
                                 <div class="scale-btn <%= readScaleVal == 2 ? "active-yellow" : "" %>" onclick="selectScale('reading', 2, 'yellow', this)"><span class="num">2</span><span class="lbl">Asas</span></div>
@@ -476,19 +499,16 @@
                             </div>
                         </div>
 
-                        <!-- 2. Komen & Pemerhatian Guru (Reading) -->
                         <div style="margin-top: 16px;">
                             <label style="font-size: 0.78rem; font-weight: 900; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--border-dark);">
                                 <span style="color: #F59E0B; display: inline-flex; align-items: center;"><%= IconUtil.icon("MessageSquare", "icon-xs") %></span>
                                 <span>Komen &amp; Pemerhatian Guru (Reading)</span>
                             </label>
-                            <textarea name="reading_notes" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai penguasaan fonik, bacaan, dan pemahaman murid..."><%= readNotesVal %></textarea>
+                            <textarea name="readingComment" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai penguasaan fonik, bacaan, dan pemahaman murid..."><%= readNotesVal %></textarea>
                         </div>
                     </div>
 
-                    <!-- ==========================================================================
-                         LANGKAH 2: TERAS 2 - WRITING
-                         ========================================================================== -->
+                    <!-- LANGKAH 2: TERAS 2 - WRITING -->
                     <div class="nb-card step-panel" id="stepPanel2">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -506,9 +526,8 @@
                         </div>
 
                         <label style="font-size: 0.75rem; font-weight: 900; display: block; margin-bottom: 4px;">Tajuk / Topik Pentaksiran Writing <span style="color:red;">*</span></label>
-                        <input type="text" name="writing_progressName" id="writingTopic" class="nb-input" value="<%= writeTopicVal %>" oninput="updateLivePreview()" required>
+                        <input type="text" name="writingTopic" id="writingTopic" class="nb-input" value="<%= writeTopicVal %>" oninput="updateLivePreview()" required>
 
-                        <!-- 1. Rating Scale Selector (1-5) -->
                         <div class="scale-selector-container">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <div>
@@ -524,7 +543,7 @@
                                 </div>
                             </div>
 
-                            <input type="hidden" name="writing_ratingScale" id="writing_scale" value="<%= writeScaleVal %>">
+                            <input type="hidden" name="writingRating" id="writing_scale" value="<%= writeScaleVal %>">
                             <div class="scale-grid">
                                 <div class="scale-btn <%= writeScaleVal == 1 ? "active-coral" : "" %>" onclick="selectScale('writing', 1, 'coral', this)"><span class="num">1</span><span class="lbl">Bermula</span></div>
                                 <div class="scale-btn <%= writeScaleVal == 2 ? "active-coral" : "" %>" onclick="selectScale('writing', 2, 'coral', this)"><span class="num">2</span><span class="lbl">Asas</span></div>
@@ -546,19 +565,16 @@
                             </div>
                         </div>
 
-                        <!-- 2. Komen & Pemerhatian Guru (Writing) -->
                         <div style="margin-top: 16px;">
                             <label style="font-size: 0.78rem; font-weight: 900; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--border-dark);">
                                 <span style="color: #F43F5E; display: inline-flex; align-items: center;"><%= IconUtil.icon("MessageSquare", "icon-xs") %></span>
                                 <span>Komen &amp; Pemerhatian Guru (Writing)</span>
                             </label>
-                            <textarea name="writing_notes" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai genggaman pensel, motor halus, dan kekemasan tulisan murid..."><%= writeNotesVal %></textarea>
+                            <textarea name="writingComment" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai genggaman pensel, motor halus, dan kekemasan tulisan murid..."><%= writeNotesVal %></textarea>
                         </div>
                     </div>
 
-                    <!-- ==========================================================================
-                         LANGKAH 3: TERAS 3 - COUNTING
-                         ========================================================================== -->
+                    <!-- LANGKAH 3: TERAS 3 - COUNTING -->
                     <div class="nb-card step-panel" id="stepPanel3">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -576,9 +592,8 @@
                         </div>
 
                         <label style="font-size: 0.75rem; font-weight: 900; display: block; margin-bottom: 4px;">Tajuk / Topik Pentaksiran Counting <span style="color:red;">*</span></label>
-                        <input type="text" name="counting_progressName" id="countingTopic" class="nb-input" value="<%= countTopicVal %>" oninput="updateLivePreview()" required>
+                        <input type="text" name="countingTopic" id="countingTopic" class="nb-input" value="<%= countTopicVal %>" oninput="updateLivePreview()" required>
 
-                        <!-- 1. Rating Scale Selector (1-5) -->
                         <div class="scale-selector-container">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <div>
@@ -594,7 +609,7 @@
                                 </div>
                             </div>
 
-                            <input type="hidden" name="counting_ratingScale" id="counting_scale" value="<%= countScaleVal %>">
+                            <input type="hidden" name="countingRating" id="counting_scale" value="<%= countScaleVal %>">
                             <div class="scale-grid">
                                 <div class="scale-btn <%= countScaleVal == 1 ? "active-mint" : "" %>" onclick="selectScale('counting', 1, 'mint', this)"><span class="num">1</span><span class="lbl">Bermula</span></div>
                                 <div class="scale-btn <%= countScaleVal == 2 ? "active-mint" : "" %>" onclick="selectScale('counting', 2, 'mint', this)"><span class="num">2</span><span class="lbl">Asas</span></div>
@@ -616,19 +631,16 @@
                             </div>
                         </div>
 
-                        <!-- 2. Komen & Pemerhatian Guru (Counting) -->
                         <div style="margin-top: 16px;">
                             <label style="font-size: 0.78rem; font-weight: 900; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--border-dark);">
                                 <span style="color: #10B981; display: inline-flex; align-items: center;"><%= IconUtil.icon("MessageSquare", "icon-xs") %></span>
                                 <span>Komen &amp; Pemerhatian Guru (Counting)</span>
                             </label>
-                            <textarea name="counting_notes" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai pengecaman nombor, pembilangan objek, dan konsep matematik awal murid..."><%= countNotesVal %></textarea>
+                            <textarea name="countingComment" class="nb-textarea" rows="4" placeholder="Tulis komen atau pemerhatian guru mengenai pengecaman nombor, pembilangan objek, dan konsep matematik awal murid..."><%= countNotesVal %></textarea>
                         </div>
                     </div>
 
-                    <!-- ==========================================================================
-                         LANGKAH 4: CADANGAN AKTIVITI DI RUMAH (UNTUK IBU BAPA)
-                         ========================================================================== -->
+                    <!-- LANGKAH 4: CADANGAN AKTIVITI DI RUMAH -->
                     <div class="nb-card step-panel" id="stepPanel4">
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
                             <div style="width: 36px; height: 36px; border-radius: 12px; background: #EEF2FF; border: 2px solid var(--border-dark); display: flex; align-items: center; justify-content: center; color: #4338CA; box-shadow: var(--shadow-sm);">
@@ -645,9 +657,7 @@
                         <textarea name="homeRecommendation" class="nb-textarea" rows="4" placeholder="Contoh: Ibu bapa digalakkan meluangkan masa 10 minit membaca buku cerita bergambar bersama anak, mengira objek mainan semasa mengemas, dan memberi anak peluang melukis bebas..."><%= isEditMode ? savedHomeRec : "" %></textarea>
                     </div>
 
-                    <!-- ==========================================================================
-                         BOTTOM STEP NAVIGATION & SUBMIT BAR
-                         ========================================================================== -->
+                    <!-- BOTTOM STEP NAVIGATION & SUBMIT BAR -->
                     <div class="nb-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 8px; max-width: 560px;">
                             <span id="bottomStatusIcon" style="color: var(--purple-accent); display: inline-flex; align-items: center; flex-shrink: 0;">
@@ -683,7 +693,6 @@
     </main>
 </div>
 
-<!-- JAVASCRIPT LOGIC FOR STEP WIZARD & DYNAMIC INTERACTIONS -->
 <script>
     const statusTextMap = { 1: "NOT STARTED", 2: "EMERGING", 3: "DEVELOPING", 4: "PROFICIENT", 5: "MASTERED" };
     const stepNextNames = { 1: "Seterusnya: Writing", 2: "Seterusnya: Counting", 3: "Seterusnya: Cadangan" };
@@ -691,7 +700,6 @@
     let currentStep = 1;
     let maxUnlockedStep = <%= isEditMode ? 4 : 1 %>;
 
-    // Peta tarikh sedia ada setiap murid dari pangkalan data Oracle
     const existingDatesByStudent = {
         <% 
            int sCount = 0;
@@ -734,7 +742,7 @@
         const parts = dateStr.split("-");
         if (parts.length !== 3) return null;
         const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        const day = d.getDay(); // 0 = Ahad, 1 = Isnin, ..., 6 = Sabtu
+        const day = d.getDay();
         const diff = d.getDate() - day + (day === 0 ? -6 : 1);
         const monday = new Date(d.setDate(diff));
         monday.setHours(0, 0, 0, 0);
@@ -744,7 +752,7 @@
     function formatDisplayDate(dateStr) {
         const parts = dateStr.split("-");
         if (parts.length !== 3) return dateStr;
-        return parts[2] + "/" + parts[1] + "/" + parts[0]; // DD/MM/YYYY
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
     }
 
     function checkWeeklyDuplicate() {

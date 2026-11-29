@@ -192,7 +192,7 @@
                         </div>
                     </div>
                     
-                    <!-- 4. Keedflix Centre News &  Bulletins -->
+					<!-- 4. Keedflix Centre News & Weekly Bulletins (Oracle DB - 3 Column Grid) -->
                     <div class="news-section">
                         
                         <!-- Header Berita -->
@@ -203,7 +203,8 @@
                                 </div>
                                 <div>
                                     <h2 class="news-title">
-                                        Keedflix Centre News &amp;  Bulletins
+                                        <span class="news-title-dot"></span>
+                                        <span>Keedflix Centre News &amp; Weekly Bulletins</span>
                                     </h2>
                                     <p class="news-subtitle">Curriculum updates, reading &amp; counting activities, and upcoming centre events for families</p>
                                 </div>
@@ -214,7 +215,7 @@
                             </a>
                         </div>
 
-                        <!-- Penapis Kategori -->
+                        <!-- Penapis Kategori (Sama seperti rujukan) -->
                         <div class="news-filters">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>
@@ -225,57 +226,85 @@
                             <button type="button" class="filter-btn" onclick="filterNews('Announcement', this)">Announcement</button>
                             <button type="button" class="filter-btn" onclick="filterNews('Event', this)">Event</button>
                             <button type="button" class="filter-btn" onclick="filterNews('Holiday', this)">Holiday</button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Nutrition', this)">Nutrition</button>
                         </div>
 
-                        <!-- Grid Kad Berita -->
+                        <!-- Grid 3 Kad Berita Sebaris dari Oracle -->
                         <div class="news-grid" id="parentNewsGrid">
-                            
-                            <!-- Kad Berita 1 -->
-                            <div class="news-card" data-category="Academic Focus">
-                                <div class="nc-header">
-                                    <span class="nc-tag tag-academic">ACADEMIC FOCUS</span>
-                                    <span class="nc-pinned">
-                                        <%= IconUtil.icon("Pin", "icon-xs") %>
-                                        PINNED
-                                    </span>
-                                </div>
-                                <h3 class="nc-title">September Literacy Expedition: Phonics &amp; CVC Blending Week</h3>
-                                <p class="nc-excerpt">This week across all kindergarten classrooms, teachers and students are embarking on our interactive Phonics &amp; Letter Blending Expedition! Children will be building tactile 3-letter CVC word cubes and matching...</p>
-                                <div class="nc-footer">
-                                    <span class="nc-author">
-                                        <%= IconUtil.icon("User", "icon-xs") %>
-                                        Eleanor Ward (Principal)
-                                    </span>
-                                    <span class="nc-date">
-                                        <%= IconUtil.icon("Calendar", "icon-xs") %>
-                                        2026-09-12
-                                    </span>
-                                </div>
-                            </div>
+                            <c:choose>
+                                <c:when test="${not empty parentNewsList}">
+                                    <c:forEach var="news" items="${parentNewsList}" varStatus="loop">
+                                        <c:set var="tagClass" value="tag-academic" />
+                                        <c:choose>
+                                            <c:when test="${news.category == 'Alert'}">
+                                                <c:set var="tagClass" value="tag-alert" />
+                                            </c:when>
+                                            <c:when test="${news.category == 'Announcement'}">
+                                                <c:set var="tagClass" value="tag-announcement" />
+                                            </c:when>
+                                            <c:when test="${news.category == 'Event'}">
+                                                <c:set var="tagClass" value="tag-event" />
+                                            </c:when>
+                                            <c:when test="${news.category == 'Holiday'}">
+                                                <c:set var="tagClass" value="tag-holiday" />
+                                            </c:when>
+                                            <c:when test="${news.category == 'Nutrition'}">
+                                                <c:set var="tagClass" value="tag-nutrition" />
+                                            </c:when>
+                                        </c:choose>
 
-                            <!-- Kad Berita 2 -->
-                            <div class="news-card" data-category="Event">
-                                <div class="nc-header">
-                                    <span class="nc-tag tag-event">EVENT</span>
-                                    <span class="nc-pinned">
-                                        <%= IconUtil.icon("Pin", "icon-xs") %>
-                                        PINNED
-                                    </span>
-                                </div>
-                                <h3 class="nc-title">Autumn Counting Carnival &amp; Family Math Day</h3>
-                                <p class="nc-excerpt">Join us on Friday, September 25th for our annual Kindergarten Math &amp; Counting Carnival. Interactive stations include 1-to-1 acorn counting, numeral scavenger hunts, and giant floor number line hops....</p>
-                                <div class="nc-footer">
-                                    <span class="nc-author">
-                                        <%= IconUtil.icon("User", "icon-xs") %>
-                                        Eleanor Ward (Principal)
-                                    </span>
-                                    <span class="nc-date">
-                                        <%= IconUtil.icon("Calendar", "icon-xs") %>
-                                        2026-09-08
-                                    </span>
-                                </div>
-                            </div>
+                                        <div class="news-card ${news.pinned ? 'is-pinned' : ''}" 
+                                             data-category="${news.category}"
+                                             onclick="window.location.href='${pageContext.request.contextPath}/NewsServlet'"
+                                             style="${loop.index >= 3 ? 'display: none;' : ''}">
+                                            
+                                            <div>
+                                                <div class="nc-header">
+                                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                                        <span class="nc-tag ${tagClass}">${news.category}</span>
+                                                        <c:if test="${news.attCount > 0}">
+                                                            <span class="nc-att-badge">
+                                                                <%= IconUtil.icon("Paperclip", "icon-xs") %>
+                                                                ${news.attCount}
+                                                            </span>
+                                                        </c:if>
+                                                    </div>
 
+                                                    <c:if test="${news.pinned}">
+                                                        <span class="nc-pinned">
+                                                            <%= IconUtil.icon("Pin", "icon-xs") %>
+                                                            PINNED
+                                                        </span>
+                                                    </c:if>
+                                                </div>
+
+                                                <h3 class="nc-title">${news.title}</h3>
+                                                <p class="nc-excerpt">${news.content}</p>
+                                            </div>
+
+                                            <div class="nc-footer">
+                                                <span class="nc-author" title="${news.author}">
+                                                    <%= IconUtil.icon("User", "icon-xs") %>
+                                                    <span class="nc-author-text">${news.author}</span>
+                                                </span>
+                                                <span class="nc-date">
+                                                    <%= IconUtil.icon("Calendar", "icon-xs") %>
+                                                    <span>${news.date}</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </c:forEach>
+                                </c:when>
+                                <c:otherwise>
+                                    <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; border: 2px dashed #CBD5E1; border-radius: 18px; color: #636E72; font-weight: 700;">
+                                        Tiada buletin terkini daripada pihak tadika buat masa ini.
+                                    </div>
+                                </c:otherwise>
+                            </c:choose>
+
+                            <div id="emptyFilterState" style="display: none; grid-column: 1 / -1; text-align: center; padding: 32px 20px; border: 2px dashed #CBD5E1; border-radius: 18px; color: #636E72; font-weight: 700;">
+                                Tiada buletin dijumpai dalam kategori ini.
+                            </div>
                         </div>
                     </div>
 
@@ -301,13 +330,23 @@
             document.querySelectorAll('.news-filters .filter-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
 
-            document.querySelectorAll('#parentNewsGrid .news-card').forEach(card => {
-                if (category === 'All' || card.dataset.category === category) {
+            const cards = document.querySelectorAll('#parentNewsGrid .news-card');
+            let shown = 0;
+
+            cards.forEach(card => {
+                const matches = (category === 'All' || card.dataset.category.toLowerCase() === category.toLowerCase());
+                if (matches && shown < 3) {
                     card.style.display = 'flex';
+                    shown++;
                 } else {
                     card.style.display = 'none';
                 }
             });
+
+            const emptyState = document.getElementById('emptyFilterState');
+            if (emptyState) {
+                emptyState.style.display = (cards.length > 0 && shown === 0) ? 'block' : 'none';
+            }
         }
 
         window.onclick = function(event) {

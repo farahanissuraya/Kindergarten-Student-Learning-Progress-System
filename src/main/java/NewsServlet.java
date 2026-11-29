@@ -2,18 +2,30 @@ import bean.News;
 import dao.NewsDAO;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.Part;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 
 @WebServlet("/NewsServlet")
+@MultipartConfig(
+    fileSizeThreshold = 1024 * 1024,      // 1MB
+    maxFileSize = 2 * 1024 * 1024,        // 2MB setiap fail
+    maxRequestSize = 12 * 1024 * 1024     // 12MB keseluruhan
+)
 public class NewsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final int MAX_ATTACHMENTS = 5;
+    private static final long MAX_FILE_BYTES = 2L * 1024 * 1024;
     private NewsDAO newsDAO;
 
     @Override
@@ -69,6 +81,8 @@ public class NewsServlet extends HttpServlet {
 
         try {
             if ("add".equals(action) && isStaff) {
+                List<String> uploadedPaths = handleUploadedAttachments(request, 0);
+
                 News news = new News();
                 news.setNewsID(getNextNewsId());
                 news.setNewsTitle(request.getParameter("title"));
@@ -78,18 +92,36 @@ public class NewsServlet extends HttpServlet {
                 news.setTeacherID(loggedInTeacherID);
                 news.setNewsDate(new Timestamp(System.currentTimeMillis()));
                 news.setPinned(request.getParameter("pinned") != null);
+                news.setNewsAttachment(uploadedPaths.isEmpty() ? null : String.join(",", uploadedPaths));
 
                 newsDAO.addNews(news);
 
             } else if ("update".equals(action) && isStaff) {
+                int newsID = Integer.parseInt(request.getParameter("newsID"));
+
+                List<String> finalPaths = new ArrayList<>();
+                String existingRaw = request.getParameter("existingAttachments");
+                if (existingRaw != null && !existingRaw.trim().isEmpty()) {
+                    for (String path : existingRaw.split(",")) {
+                        String trimmed = path.trim();
+                        if (!trimmed.isEmpty() && finalPaths.size() < MAX_ATTACHMENTS) {
+                            finalPaths.add(trimmed);
+                        }
+                    }
+                }
+
+                List<String> newlyUploaded = handleUploadedAttachments(request, finalPaths.size());
+                finalPaths.addAll(newlyUploaded);
+
                 News news = new News();
-                news.setNewsID(Integer.parseInt(request.getParameter("newsID")));
+                news.setNewsID(newsID);
                 news.setNewsTitle(request.getParameter("title"));
                 news.setNewsCategory(request.getParameter("category"));
                 news.setTargetAudience(request.getParameter("targetAudience"));
                 news.setNewsContent(request.getParameter("content"));
                 news.setTeacherID(loggedInTeacherID);
                 news.setPinned(request.getParameter("pinned") != null);
+                news.setNewsAttachment(finalPaths.isEmpty() ? null : String.join(",", finalPaths));
 
                 newsDAO.updateNews(news);
 
@@ -100,10 +132,51 @@ public class NewsServlet extends HttpServlet {
 
             response.sendRedirect("NewsServlet");
 
+        } catch (IllegalStateException sizeEx) {
+            sizeEx.printStackTrace();
+            response.sendRedirect("NewsServlet?error=filesize");
         } catch (Exception e) {
             e.printStackTrace();
             response.sendRedirect("NewsServlet?error=true");
         }
+    }
+
+    private List<String> handleUploadedAttachments(HttpServletRequest request, int existingCount)
+            throws IOException, ServletException {
+        List<String> savedPaths = new ArrayList<>();
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("multipart/")) {
+            return savedPaths;
+        }
+
+        String appRoot = getServletContext().getRealPath("");
+        if (appRoot == null) {
+            appRoot = System.getProperty("java.io.tmpdir");
+        }
+        String uploadDirPath = appRoot + File.separator + "uploads" + File.separator + "news";
+        File uploadDir = new File(uploadDirPath);
+        if (!uploadDir.exists()) {
+            uploadDir.mkdirs();
+        }
+
+        int currentCount = existingCount;
+        for (Part part : request.getParts()) {
+            if ("newsAttachment".equals(part.getName()) && part.getSize() > 0) {
+                if (currentCount >= MAX_ATTACHMENTS) break;
+                if (part.getSize() > MAX_FILE_BYTES) continue;
+
+                String submitted = part.getSubmittedFileName();
+                if (submitted == null || submitted.trim().isEmpty()) continue;
+
+                String cleanOriginal = Paths.get(submitted).getFileName().toString()
+                        .replaceAll("[^a-zA-Z0-9._-]", "_");
+                String uniqueName = System.currentTimeMillis() + "_" + currentCount + "_" + cleanOriginal;
+                part.write(uploadDirPath + File.separator + uniqueName);
+                savedPaths.add("uploads/news/" + uniqueName);
+                currentCount++;
+            }
+        }
+        return savedPaths;
     }
 
     private int getNextNewsId() {

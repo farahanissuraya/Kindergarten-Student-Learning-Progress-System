@@ -9,6 +9,7 @@ public class News implements Serializable {
     private int newsID;
     private String newsTitle;
     private String newsContent;
+    private String newsAttachment;
     private Timestamp newsDate;
     private String newsCategory;
     private int teacherID;
@@ -40,6 +41,14 @@ public class News implements Serializable {
 
     public void setNewsContent(String newsContent) {
         this.newsContent = newsContent;
+    }
+    
+    public String getNewsAttachment() {
+        return newsAttachment;
+    }
+
+    public void setNewsAttachment(String newsAttachment) {
+        this.newsAttachment = newsAttachment;
     }
 
     public Timestamp getNewsDate() {

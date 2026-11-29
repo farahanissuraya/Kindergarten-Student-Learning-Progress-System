@@ -31,16 +31,25 @@ public class TrendChartServlet extends HttpServlet {
             } catch (Exception ignored) {}
         }
 
-        List<Integer> rawReading = new ArrayList<>();
-        List<Integer> rawWriting = new ArrayList<>();
-        List<Integer> rawCounting = new ArrayList<>();
+        List<String> weekLabelsList = new ArrayList<>();
+        List<String> weekDatesList = new ArrayList<>();
+        List<Double> rawReading = new ArrayList<>();
+        List<Double> rawWriting = new ArrayList<>();
+        List<Double> rawCounting = new ArrayList<>();
 
-        String sql = "SELECT NVL(readingRating, 0) AS r_rate, " +
-                     "NVL(writingRating, 0) AS w_rate, " +
-                     "NVL(countingRating, 0) AS c_rate " +
-                     "FROM LEARNINGPROGRESS " +
-                     "WHERE studentID = ? " +
-                     "ORDER BY progressDate ASC, progressID ASC";
+        // Ambil purata rating sebenar (Skala 1 - 5) mengikut minggu dari Oracle
+        String sql = "SELECT * FROM (" +
+                     "  SELECT TRUNC(progressDate, 'IW') AS weekStart, " +
+                     "         TO_CHAR(TRUNC(progressDate, 'IW'), 'DD Mon YYYY') AS weekLabelDate, " +
+                     "         ROUND(AVG(NVL(readingRating, 0)), 1) AS r_rate, " +
+                     "         ROUND(AVG(NVL(writingRating, 0)), 1) AS w_rate, " +
+                     "         ROUND(AVG(NVL(countingRating, 0)), 1) AS c_rate " +
+                     "  FROM LEARNINGPROGRESS " +
+                     "  WHERE studentID = ? AND progressDate IS NOT NULL " +
+                     "  GROUP BY TRUNC(progressDate, 'IW') " +
+                     "  ORDER BY weekStart DESC" +
+                     ") WHERE ROWNUM <= 7 " +
+                     "ORDER BY weekStart ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -48,42 +57,53 @@ public class TrendChartServlet extends HttpServlet {
             pstmt.setInt(1, studentId);
 
             try (ResultSet rs = pstmt.executeQuery()) {
+                int weekIndex = 1;
                 while (rs.next()) {
-                    // Tukar skala 1-5 kepada skala graf 0-40 (1 skala = 8 mata)
-                    int rPts = Math.max(0, Math.min(40, rs.getInt("r_rate") * 8));
-                    int wPts = Math.max(0, Math.min(40, rs.getInt("w_rate") * 8));
-                    int cPts = Math.max(0, Math.min(40, rs.getInt("c_rate") * 8));
+                    double rVal = Math.max(0.0, Math.min(5.0, rs.getDouble("r_rate")));
+                    double wVal = Math.max(0.0, Math.min(5.0, rs.getDouble("w_rate")));
+                    double cVal = Math.max(0.0, Math.min(5.0, rs.getDouble("c_rate")));
 
-                    rawReading.add(rPts);
-                    rawWriting.add(wPts);
-                    rawCounting.add(cPts);
+                    weekLabelsList.add("W" + weekIndex);
+                    weekDatesList.add(rs.getString("weekLabelDate"));
+                    rawReading.add(rVal);
+                    rawWriting.add(wVal);
+                    rawCounting.add(cVal);
+                    weekIndex++;
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        int[] readingData = new int[7];
-        int[] writingData = new int[7];
-        int[] countingData = new int[7];
+        // Papar sekurang-kurangnya 4 slot minggu (W1 - W4) supaya graf tersusun dari kiri
+        int recordedWeeks = rawReading.size();
+        int displaySlots = Math.max(4, recordedWeeks);
 
-        if (!rawReading.isEmpty()) {
-            int total = rawReading.size();
-            for (int i = 0; i < 7; i++) {
-                // Petakan rekod sedia ada ke 7 checkpoint (01 - 07)
-                int srcIdx = (total == 1) ? 0 : (int) Math.round(((double) i / 6.0) * (total - 1));
-                srcIdx = Math.max(0, Math.min(total - 1, srcIdx));
+        String[] weekLabels = new String[displaySlots];
+        String[] weekDates = new String[displaySlots];
+        double[] readingData = new double[displaySlots];
+        double[] writingData = new double[displaySlots];
+        double[] countingData = new double[displaySlots];
 
-                readingData[i] = rawReading.get(srcIdx);
-                writingData[i] = rawWriting.get(srcIdx);
-                countingData[i] = rawCounting.get(srcIdx);
+        for (int i = 0; i < displaySlots; i++) {
+            if (i < recordedWeeks) {
+                weekLabels[i] = weekLabelsList.get(i);
+                weekDates[i] = weekDatesList.get(i);
+                readingData[i] = rawReading.get(i);
+                writingData[i] = rawWriting.get(i);
+                countingData[i] = rawCounting.get(i);
+            } else {
+                weekLabels[i] = "W" + (i + 1);
+                weekDates[i] = "Tiada rekod lagi";
+                readingData[i] = -1; // Penanda minggu belum ada rekod
+                writingData[i] = -1;
+                countingData[i] = -1;
             }
-        } else {
-            readingData = new int[]{15, 22, 26, 30, 32, 36, 38};
-            writingData = new int[]{10, 16, 20, 24, 28, 30, 34};
-            countingData = new int[]{22, 28, 32, 36, 38, 40, 40};
         }
 
+        request.setAttribute("recordedWeeks", recordedWeeks);
+        request.setAttribute("weekLabels", weekLabels);
+        request.setAttribute("weekDates", weekDates);
         request.setAttribute("readingData", readingData);
         request.setAttribute("writingData", writingData);
         request.setAttribute("countingData", countingData);

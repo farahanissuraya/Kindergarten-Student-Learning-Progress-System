@@ -533,7 +533,7 @@
         document.getElementById('mrPaperContent').innerHTML =
             '<div class="mr-letterhead">' +
                 '<div class="mr-brand-left">' +
-                    '<img src="' + MR_CTX + '/images/logo-keedsflix.png" alt="Keedsflix Logo" class="mr-report-logo" />' +
+                    '<img src="' + MR_CTX + '/images/logo_A2_blok_2baris.png" alt="Keedsflix Logo" class="mr-report-logo" />' +
                 '</div>' +
 
                 '<div class="mr-address-right">' +

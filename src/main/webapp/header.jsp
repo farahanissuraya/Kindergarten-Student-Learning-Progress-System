@@ -120,7 +120,6 @@
 	        </svg>
 	        <span><%= platformBadge %></span>
 	    </div>
-	    <span class="platform-subtitle"><%= platformSubtitle %></span>
 	</div>
     <!-- Right Side: Notification & User Profile Dropdown -->
     <div class="header-right">

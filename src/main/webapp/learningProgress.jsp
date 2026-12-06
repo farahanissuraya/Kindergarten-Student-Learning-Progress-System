@@ -277,13 +277,7 @@
                     <button type="button" class="lp-banner-btn" onclick="toggleLpDropdown()">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-                                <% if (isParent) { %>
-                                    <span class="nb-badge-pink">PARENT PROGRESS PORTAL</span>
-                                <% } else if (isAdmin) { %>
-                                    <span class="nb-badge-blue">ADMIN ASSESSMENT CONSOLE</span>
-                                <% } else { %>
-                                    <span class="nb-badge-yellow">TEACHER ASSESSMENT CONSOLE</span>
-                                <% } %>
+
                                 <span style="font-size: 0.8rem; font-weight: 700; color: #64748B;">
                                     Class: <%= activeClassName %> · Student ID: #<%= activeStudent.getStudentID() %>
                                 </span>

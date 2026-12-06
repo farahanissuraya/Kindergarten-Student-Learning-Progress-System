@@ -98,7 +98,7 @@
     
     <!-- Logo Header -->
     <div class="sidebar-logo-container">
-        <img src="${pageContext.request.contextPath}/images/logo-keedsflix.png" 
+        <img src="${pageContext.request.contextPath}/images/logo_A2_blok_2baris.png" 
              alt="Keedsflix Logo" 
              class="logo-img" />
     </div>

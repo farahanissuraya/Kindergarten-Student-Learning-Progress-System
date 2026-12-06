@@ -1,12 +1,14 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.List"%>
 <%@ page import="java.util.Map"%>
+<%@ page import="java.util.LinkedHashMap"%>
 <%@ page import="bean.Parent"%>
 <%@ page import="util.IconUtil"%>
 
 <%
     List<Parent> existingParents = (List<Parent>) request.getAttribute("existingParents");
     Map<Integer, String> parentChildrenMap = (Map<Integer, String>) request.getAttribute("parentChildrenMap");
+    Map<Integer, String[]> ageCohortMap = (Map<Integer, String[]>) request.getAttribute("ageCohortMap");
 
     // Jika halaman dibuka terus melalui URL .jsp tanpa melalui Servlet, redirect ke Servlet
     if (existingParents == null) {
@@ -14,6 +16,14 @@
         return;
     }
 
+    if (ageCohortMap == null || ageCohortMap.isEmpty()) {
+        ageCohortMap = new LinkedHashMap<>();
+        ageCohortMap.put(4, new String[]{"1", "Kindergarten 4A", "Aina Mardhiah"});
+        ageCohortMap.put(5, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
+        ageCohortMap.put(6, new String[]{"3", "Kindergarten 6C", "Ahmad Razak"});
+    }
+
+    String[] defaultCohort = ageCohortMap.getOrDefault(5, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
     int parentCount = existingParents.size();
 %>
 
@@ -23,8 +33,7 @@
     <meta charset="UTF-8">
     <title>Keedflix Centre - Register Student</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/registerStudent.css">
-
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/registerStudent.css?v=2">
 </head>
 <body>
 
@@ -172,7 +181,7 @@
                                                                 <span class="badge-registered">BERDAFTAR</span>
                                                             </div>
                                                             <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                                                <%= !pEmail.isEmpty() ? pEmail : "Tiada emel" %> · <%= !pPhone.isEmpty() ? pPhone : "-" %>
+                                                                <%= !pEmail.isEmpty() ? pEmail : "Tiada emel" %> &middot; <%= !pPhone.isEmpty() ? pPhone : "-" %>
                                                             </div>
                                                             <div style="font-size: 0.72rem; color: #059669; font-weight: 800; margin-top: 2px;">
                                                                 Anak berdaftar: <%= childrenNames %>
@@ -250,7 +259,6 @@
                         <div id="card-step2" class="form-card" style="display: none;">
                             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; margin-bottom: 20px;">
                                 <h2 style="margin: 0; font-weight: 900; display: flex; align-items: center; gap: 8px;">
-                                    <%= IconUtil.icon("Smile", "icon-md") %>
                                     <span>Student's Information</span>
                                 </h2>
                                 <span style="font-size: 0.75rem; font-weight: 800; color: #64748B;">Step 2 of 2</span>
@@ -258,18 +266,14 @@
                             
                             <div class="form-row">
                                 <div>
-                                    <label class="neo-label">
-                                        <%= IconUtil.icon("User", "icon-xs") %> Full Name
-                                    </label>
+                                    <label class="neo-label">Full Name</label>
                                     <input type="text" name="studentName" id="studentName" class="neo-input" placeholder="e.g. Adam Rayyan" required>
                                 </div>
                             </div>
                             
                             <div class="form-row two-cols">
                                 <div>
-                                    <label class="neo-label">
-                                        <%= IconUtil.icon("CreditCard", "icon-xs") %> IC Number
-                                    </label>
+                                    <label class="neo-label">IC Number</label>
                                     <input type="text" name="studentIc" id="studentIc" class="neo-input" placeholder="e.g. 190520-10-6181">
                                 </div>
                                 <div>
@@ -281,23 +285,56 @@
                                 </div>
                             </div>
 
-                            <div class="form-row two-cols">
+                            <!-- Baris Age (Button) & Class & Dedicated Teacher (Auto by Age) -->
+                            <div class="form-row two-cols" style="align-items: start;">
                                 <div>
-                                    <label class="neo-label">
-                                        <%= IconUtil.icon("Calendar", "icon-xs") %> Age
-                                    </label>
-                                    <input type="number" name="studentAge" id="studentAge" class="neo-input" placeholder="e.g. 5" required>
+                                    <label class="neo-label" style="margin-bottom: 10px;">Age (Pilih Umur Murid)</label>
+                                    <div class="age-btn-group">
+                                        <%
+                                            int[] ages = {4, 5, 6};
+                                            for (int a : ages) {
+                                                String[] info = ageCohortMap.getOrDefault(a, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
+                                                boolean isDefault = (a == 5);
+                                        %>
+                                            <button type="button"
+                                                    class="age-btn <%= isDefault ? "active" : "" %>"
+                                                    data-age="<%= a %>"
+                                                    data-class-id="<%= info[0] %>"
+                                                    data-class-name="<%= info[1] %>"
+                                                    data-teacher-name="<%= info[2] %>"
+                                                    onclick="selectStudentAge(this)">
+                                                <%= a %> Tahun
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                    <input type="hidden" name="studentAge" id="studentAge" value="5">
                                 </div>
+
                                 <div>
-                                    <label class="neo-label">
-                                        <%= IconUtil.icon("GraduationCap", "icon-xs") %> Class
-                                    </label>
-                                    <select name="studentClass" id="studentClass" class="neo-input" style="cursor: pointer;">
-                                        <option value="Kindergarten 3B">Kindergarten 3B</option>
-                                        <option value="Kindergarten 2A">Kindergarten 2A</option>
-                                        <option value="Kindergarten 1">Kindergarten 1</option>
-                                        <option value="Preschool 4A">Preschool 4A</option>
-                                    </select>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
+                                        <label class="neo-label" style="margin-bottom: 0;">Class &amp; Dedicated Teacher</label>
+                                        <span class="auto-age-badge">AUTO BY AGE</span>
+                                    </div>
+
+                                    <div class="class-locked-card">
+                                        <div>
+                                            <div id="autoClassDisplay" class="class-locked-title">
+                                                <%= defaultCohort[1] %> (5 Tahun)
+                                            </div>
+                                            <div id="autoTeacherDisplay" class="class-locked-teacher">
+                                                Teacher: <%= defaultCohort[2] %>
+                                            </div>
+                                        </div>
+                                        <span class="class-lock-icon" title="Ditetapkan secara automatik mengikut umur">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                            </svg>
+                                        </span>
+                                    </div>
+
+                                    <input type="hidden" name="studentClass" id="studentClass" value="<%= defaultCohort[1] %>">
+                                    <input type="hidden" name="studentClassId" id="studentClassId" value="<%= defaultCohort[0] %>">
                                 </div>
                             </div>
 
@@ -311,34 +348,30 @@
                                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                             <span style="font-size: 10px; font-weight: 900; color: #047857; text-transform: uppercase;">LINKED PARENT</span>
                                             <span style="background: #D1FAE5; border: 1px solid #10B981; color: #065F46; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 999px;">
-                                                DIHUBUNGKAN • PENJAGA SEDIA ADA DALAM REKOD
+                                                SAVED INFO &bull; PENDAFTARAN ADIK-BERADIK
                                             </span>
                                         </div>
                                         <div id="linkedParentDetails" style="font-size: 0.85rem; font-weight: 900; color: #2D3436; margin-top: 2px;"></div>
                                         <div id="linkedParentSiblings" style="font-size: 0.75rem; font-weight: 700; color: #059669; margin-top: 2px;"></div>
                                     </div>
                                 </div>
-                                <button type="button" onclick="goToStep1()" style="background: none; border: none; color: #4F46E5; font-weight: 900; font-size: 0.8rem; cursor: pointer; text-decoration: underline;">
-                                    Edit / Change Parent
+                                <button type="button" onclick="goToStep1()" style="background: none; border: none; color: #4F46E5; font-weight: 900; font-size: 0.8rem; cursor: pointer;">
+                                    Edit / Change Parent &rarr;
                                 </button>
                             </div>
                             
-                            <div style="display: flex; justify-content: space-between; margin-top: 26px; border-top: 2px solid #E2E8F0; padding-top: 20px; flex-wrap: wrap; gap: 10px;">
-                                <button type="button" class="btn-neo" onclick="goToStep1()">
-                                    <%= IconUtil.icon("ArrowLeft", "icon-sm") %>
-                                    <span>Back</span>
-                                </button>
-                                <div style="display: flex; gap: 10px;">
-                                    <button type="button" class="btn-neo" onclick="resetStudentForm()">
-                                        <%= IconUtil.icon("RotateCcw", "icon-sm") %>
-                                        <span>Reset</span>
-                                    </button>
-                                    <button type="submit" class="btn-neo btn-mint">
-                                        <%= IconUtil.icon("CheckCircle", "icon-sm") %>
-                                        <span>Confirm</span>
-                                    </button>
-                                </div>
-                            </div>
+							<div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 26px; border-top: 2px solid #E2E8F0; padding-top: 20px; flex-wrap: wrap; gap: 10px;">
+							    <div style="display: flex; gap: 10px; margin-left: auto;">
+							        <button type="button" class="btn-neo" onclick="resetStudentForm()">
+							            <%= IconUtil.icon("RotateCcw", "icon-sm") %>
+							            <span>Reset</span>
+							        </button>
+							        <button type="submit" class="btn-neo btn-mint">
+							            <%= IconUtil.icon("CheckCircle", "icon-sm") %>
+							            <span>Confirm</span>
+							        </button>
+							    </div>
+							</div>
                         </div>
                         
                     </form>
@@ -347,8 +380,25 @@
         </main>
     </div>
 
-    <!-- SCRIPT KAWALAN AUTOCOMPLETE & LANGKAH PENDAFTARAN -->
+    <!-- SCRIPT KAWALAN AUTOCOMPLETE, BUTANG UMUR & LANGKAH PENDAFTARAN -->
     <script>
+        function selectStudentAge(btn) {
+            document.querySelectorAll('.age-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const age = btn.getAttribute('data-age');
+            const classId = btn.getAttribute('data-class-id');
+            const className = btn.getAttribute('data-class-name');
+            const teacherName = btn.getAttribute('data-teacher-name');
+
+            document.getElementById('studentAge').value = age;
+            document.getElementById('studentClass').value = className;
+            document.getElementById('studentClassId').value = classId;
+
+            document.getElementById('autoClassDisplay').textContent = className + ' (' + age + ' Tahun)';
+            document.getElementById('autoTeacherDisplay').textContent = 'Teacher: ' + teacherName;
+        }
+
         function filterParentDropdown() {
             const dropdown = document.getElementById('parentDropdown');
             if (document.getElementById('existingParentId').value !== '') {
@@ -357,8 +407,6 @@
             }
 
             const query = document.getElementById('parentName').value.toLowerCase().trim();
-
-            // Jangan buka dropdown jika kotak input masih kosong
             if (query === '') {
                 dropdown.classList.remove('open');
                 return;
@@ -369,8 +417,6 @@
 
             items.forEach(item => {
                 const name = (item.dataset.name || '').toLowerCase();
-
-                // Paparkan hanya jika huruf yang ditaip sepadan dengan nama penjaga
                 if (name.includes(query)) {
                     item.style.display = 'flex';
                     visible++;
@@ -381,7 +427,6 @@
 
             document.getElementById('visibleParentCount').innerText = visible;
 
-            // Buka dropdown hanya jika ada nama yang sepadan; tutup jika tiada padanan
             if (visible > 0) {
                 dropdown.classList.add('open');
             } else {
@@ -399,7 +444,6 @@
             const address = el.dataset.address;
             const children = el.dataset.children;
 
-            // Set nilai dan kunci medan penjaga
             document.getElementById('existingParentId').value = id;
             document.getElementById('selectedParentChildren').value = children;
 
@@ -425,12 +469,10 @@
             genderSelect.classList.add('locked-field');
             genderSelect.style.pointerEvents = 'none';
 
-            // Kemas kini UI indikator & sepanduk
             document.getElementById('parentDropdown').classList.remove('open');
             document.getElementById('clearParentBtn').style.display = 'flex';
             document.getElementById('selectedBadge').style.display = 'inline-flex';
             document.getElementById('resetParentLink').style.display = 'inline-block';
-            document.getElementById('dropdownHintText').style.display = 'none';
 
             document.getElementById('step1-sub').innerText = 'Dipilih: ' + name;
             document.getElementById('parentCardHelper').innerText = 'Segala maklumat penjaga sedia ada menjadi mod baca sahaja. Kemaskini hanya boleh dibuat di bahagian Profile.';
@@ -439,7 +481,6 @@
             document.getElementById('step1FooterNote').innerText = 'Maklumat penjaga sudah lengkap daripada rekod sistem.';
             document.getElementById('nextStepBtnText').innerText = 'Skip & Continue';
 
-            // Sediakan kotak ringkasan Linked Parent untuk Step 2
             document.getElementById('linkedParentBox').style.display = 'flex';
             document.getElementById('linkedParentDetails').innerText = name + ' (' + (phone || '-') + ')';
             document.getElementById('linkedParentSiblings').innerText = 'Adik-beradik sedia ada di tadika: ' + children;
@@ -471,11 +512,9 @@
             genderSelect.classList.remove('locked-field');
             genderSelect.style.pointerEvents = 'auto';
 
-            // Kembalikan UI asal
             document.getElementById('clearParentBtn').style.display = 'none';
             document.getElementById('selectedBadge').style.display = 'none';
             document.getElementById('resetParentLink').style.display = 'none';
-            document.getElementById('dropdownHintText').style.display = 'inline';
             document.getElementById('siblingBanner').style.display = 'none';
             document.getElementById('linkedParentBox').style.display = 'none';
             document.getElementById('parentDropdown').classList.remove('open');
@@ -488,7 +527,6 @@
             nameInput.focus();
         }
 
-        // Tutup dropdown apabila klik di luar kotak carian penjaga
         document.addEventListener('click', function(e) {
             if (!e.target.closest('#parentSearchWrapper')) {
                 const dropdown = document.getElementById('parentDropdown');
@@ -528,9 +566,13 @@
         function resetStudentForm() {
             document.getElementById('studentName').value = '';
             document.getElementById('studentIc').value = '';
-            document.getElementById('studentAge').value = '';
             document.getElementById('studentGender').selectedIndex = 0;
-            document.getElementById('studentClass').selectedIndex = 0;
+
+            // Kembalikan pilihan umur kepada 5 Tahun (default)
+            const defaultBtn = document.querySelector('.age-btn[data-age="5"]');
+            if (defaultBtn) {
+                selectStudentAge(defaultBtn);
+            }
         }
     </script>
 

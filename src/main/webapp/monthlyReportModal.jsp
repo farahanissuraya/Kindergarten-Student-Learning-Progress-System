@@ -36,6 +36,8 @@
 %>
 
 <%
+    request.setAttribute("activePage", "students");
+
     String[] mrEnglishMonths = {"January", "February", "March", "April", "May", "June",
                                 "July", "August", "September", "October", "November", "December"};
     String[] mrMalayMonths   = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
@@ -80,9 +82,12 @@
                     st.cls = (cols.contains("CLASSNAME") && rs.getString("CLASSNAME") != null)
                              ? rs.getString("CLASSNAME") : "Kindergarten 3B";
 
-                    String icVal = "210412-10-0" + sid;
-                    if (cols.contains("STUDENTIC") && rs.getString("STUDENTIC") != null) icVal = rs.getString("STUDENTIC");
-                    else if (cols.contains("ICNUMBER") && rs.getString("ICNUMBER") != null) icVal = rs.getString("ICNUMBER");
+                    String icVal = "-";
+                    if (cols.contains("STUDENTIC") && rs.getString("STUDENTIC") != null && !rs.getString("STUDENTIC").trim().isEmpty()) {
+                        icVal = rs.getString("STUDENTIC");
+                    } else if (cols.contains("ICNUMBER") && rs.getString("ICNUMBER") != null && !rs.getString("ICNUMBER").trim().isEmpty()) {
+                        icVal = rs.getString("ICNUMBER");
+                    }
                     st.ic = icVal;
 
                     st.parentName = (cols.contains("PARENTNAME") && rs.getString("PARENTNAME") != null)
@@ -104,11 +109,11 @@
                 }
             }
 
-            // 2. Tarik semua rekod pentaksiran dari LEARNINGPROGRESS (3 domain sebaris)
+            // 2. Tarik semua rekod pentaksiran dari LEARNINGPROGRESS
             String sqlLp = "SELECT lp.*, t.teacherName " +
                            "FROM LEARNINGPROGRESS lp " +
                            "LEFT JOIN TEACHER t ON lp.teacherID = t.teacherID " +
-                           "ORDER BY lp.progressDate ASC, lp.progressID ASC";
+                           "ORDER BY lp.progressDate DESC, lp.progressID ASC";
             try (PreparedStatement ps = conn.prepareStatement(sqlLp);
                  ResultSet rs = ps.executeQuery()) {
                 ResultSetMetaData meta = rs.getMetaData();
@@ -191,81 +196,121 @@
     String currentMonthLabel = mrEnglishMonths[nowMr.getMonthValue() - 1] + " " + nowMr.getYear();
     mrAllMonthsLabel.putIfAbsent(currentMonthKey, currentMonthLabel);
 
-    String defaultStuId = !mrStudents.isEmpty() ? String.valueOf(mrStudents.get(0).id) : "";
-    String defaultStuDisplay = !mrStudents.isEmpty() ? (mrStudents.get(0).name + " (" + mrStudents.get(0).cls + ")") : "Selected Student";
+    String paramStuId = request.getParameter("studentId");
+    if (paramStuId == null || paramStuId.trim().isEmpty()) {
+        paramStuId = request.getParameter("studentID");
+    }
+
+    StudentInfo selectedStu = !mrStudents.isEmpty() ? mrStudents.get(0) : null;
+    if (paramStuId != null && !paramStuId.trim().isEmpty()) {
+        try {
+            int reqId = Integer.parseInt(paramStuId.trim());
+            for (StudentInfo s : mrStudents) {
+                if (s.id == reqId) {
+                    selectedStu = s;
+                    break;
+                }
+            }
+        } catch (NumberFormatException ignored) {}
+    }
+
+    String defaultStuId = (selectedStu != null) ? String.valueOf(selectedStu.id) : "";
+    String defaultStuDisplay = (selectedStu != null) ? (selectedStu.name + " (" + selectedStu.cls + ")") : "Selected Student";
 %>
 
-<!-- MODAL GENERATE MONTHLY PROGRESS REPORT -->
-<div class="mr-modal-overlay" id="monthlyReportModal">
-    <div class="mr-modal-shell">
-        <div class="mr-modal-header">
-            <div class="mr-header-left">
-                <div class="mr-doc-badge">
-                    <%= IconUtil.icon("FileText", "icon-md") %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keedflix Centre - Monthly Progress Report</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/studentDirectory.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/monthlyReport.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="app-sidebar-wrapper">
+            <jsp:include page="sidebar.jsp" />
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="app-main-wrapper">
+            <div class="app-header-wrapper">
+                <jsp:include page="header.jsp" />
+            </div>
+
+            <div class="app-content-body">
+                <div class="mr-root" id="monthlyReportPage">
+
+                    <!-- 1. Banner Tajuk -->
+                    <div class="mr-banner-card">
+                        <div class="mr-banner-left">
+                            <span class="mr-console-tag">Monthly Assessment Report</span>
+                            <h1 class="mr-banner-title">Generate Monthly Progress Report</h1>
+                            <p class="mr-banner-sub" id="mrHeaderSubText">
+                                Laporan Maklumat Perkembangan Murid &middot; <%= currentMonthLabel %>
+                            </p>
+                        </div>
+
+                        <div class="mr-header-actions">
+                            <button type="button" class="mr-btn-pill" onclick="goBackPage()">
+                                <span>&larr;</span>
+                                <span>Back to Directory</span>
+                            </button>
+                            <button type="button" class="mr-btn-pill mr-btn-yellow" onclick="window.print()">
+                                <%= IconUtil.icon("Printer", "icon-xs") %>
+                                <span>Print (PDF)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Bar Penapis Student & Bulan -->
+                    <div class="mr-filter-card">
+                        <div class="mr-filter-group">
+                            <span class="mr-filter-label">STUDENT:</span>
+                            <input type="hidden" id="mrSelectedStudentId" value="<%= defaultStuId %>" />
+                            <div class="mr-locked-pill" title="Dikunci kepada murid yang dipilih">
+                                <%= IconUtil.icon("Lock", "icon-xs") %>
+                                <span id="mrLockedStudentText"><%= defaultStuDisplay %></span>
+                            </div>
+                        </div>
+
+                        <div class="mr-filter-group">
+                            <label class="mr-filter-label" for="mrMonthSelect">ASSESSMENT MONTH:</label>
+                            <select id="mrMonthSelect" class="mr-select" onchange="renderMonthlyReport()">
+                                <% for (Map.Entry<String, String> mEntry : mrAllMonthsLabel.entrySet()) { %>
+                                    <option value="<%= mEntry.getKey() %>" <%= mEntry.getKey().equals(currentMonthKey) ? "selected" : "" %>>
+                                        <%= mEntry.getValue() %>
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 3. Kad Utama Kertas Laporan Rasmi -->
+                    <div class="mr-page-shell">
+                        <div class="mr-content-area">
+                            <div class="mr-paper-sheet" id="mrPaperContent"></div>
+                        </div>
+
+                        <div class="mr-page-footer">
+                            <div class="mr-footer-note">
+                                <span class="mr-check-badge">&#10003;</span>
+                                <span>Report ready for PDF export or classroom filing.</span>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
-                <div>
-                    <h3 class="mr-header-title">Generate Monthly Progress Report</h3>
-                    <p class="mr-header-sub" id="mrHeaderSubText">
-                        Laporan Maklumat Perkembangan Murid · <%= currentMonthLabel %>
-                    </p>
-                </div>
             </div>
-
-            <div class="mr-header-actions">
-                <button type="button" class="mr-btn-pill" onclick="window.print()">
-                    <%= IconUtil.icon("Printer", "icon-xs") %>
-                    <span>Print (PDF)</span>
-                </button>
-                <button type="button" class="mr-close-x" onclick="closeMonthlyReportModal()" title="Tutup">
-                    <%= IconUtil.icon("X", "icon-xs") %>
-                </button>
-            </div>
-        </div>
-
-        <!-- BAR PENAPIS: STUDENT TERKUNCI + MONTH DROPDOWN -->
-        <div class="mr-filter-bar">
-            <div class="mr-filter-group">
-                <span class="mr-filter-label">Student:</span>
-                <input type="hidden" id="mrSelectedStudentId" value="<%= defaultStuId %>" />
-                <div class="mr-locked-pill" title="Dikunci kepada murid yang dipilih">
-                    <%= IconUtil.icon("Lock", "icon-xs") %>
-                    <span id="mrLockedStudentText"><%= defaultStuDisplay %></span>
-                </div>
-            </div>
-
-            <div class="mr-filter-group">
-                <label class="mr-filter-label" for="mrMonthSelect">Month:</label>
-                <select id="mrMonthSelect" class="mr-select" onchange="renderMonthlyReport()">
-                    <% for (Map.Entry<String, String> mEntry : mrAllMonthsLabel.entrySet()) { %>
-                        <option value="<%= mEntry.getKey() %>" <%= mEntry.getKey().equals(currentMonthKey) ? "selected" : "" %>>
-                            <%= mEntry.getValue() %>
-                        </option>
-                    <% } %>
-                </select>
-            </div>
-        </div>
-
-        <div class="mr-scroll-area">
-            <div class="mr-paper-sheet" id="mrPaperContent"></div>
-        </div>
-
-        <div class="mr-modal-footer">
-            <span class="mr-footer-note">Report ready for export or classroom filing.</span>
-            <div class="mr-footer-btns">
-                <button type="button" class="mr-btn-pill" onclick="closeMonthlyReportModal()">
-                    Close
-                </button>
-                <button type="button" class="mr-btn-pill mr-btn-yellow" onclick="window.print()">
-                    <%= IconUtil.icon("Download", "icon-xs") %>
-                    <span>Download Report</span>
-                </button>
-            </div>
-        </div>
+        </main>
     </div>
-</div>
 
 <script>
-    const MR_CTX = "<%= request.getContextPath() %>";
+    const MR_CTX = "${pageContext.request.contextPath}";
 
     const MR_MONTH_LABELS = {
         <% boolean firstM = true;
@@ -332,14 +377,17 @@
         <% } %>
     };
 
-    function openMonthlyReportModal(studentId) {
-        const modal = document.getElementById('monthlyReportModal');
+    function initMonthlyReportPage() {
+        const params = new URLSearchParams(window.location.search);
+        const urlStuId = params.get("studentId") || params.get("studentID");
+        const urlMonth = params.get("month");
+
         const stuInput = document.getElementById('mrSelectedStudentId');
         const lockedText = document.getElementById('mrLockedStudentText');
         const monthSelect = document.getElementById('mrMonthSelect');
 
-        if (studentId && stuInput) {
-            stuInput.value = String(studentId);
+        if (urlStuId && MR_DATA[urlStuId] && stuInput) {
+            stuInput.value = String(urlStuId);
         }
 
         const sObj = MR_DATA[stuInput.value];
@@ -347,25 +395,21 @@
             if (lockedText) {
                 lockedText.innerText = sObj.name + " (" + sObj.cls + ")";
             }
-            if (sObj.months) {
+            if (urlMonth && monthSelect) {
+                monthSelect.value = urlMonth;
+            } else if (sObj.months) {
                 const availableMonths = Object.keys(sObj.months);
                 if (availableMonths.length > 0 && !sObj.months[monthSelect.value]) {
-                    monthSelect.value = availableMonths[availableMonths.length - 1];
+                    monthSelect.value = availableMonths[0];
                 }
             }
         }
 
         renderMonthlyReport();
-        if (modal) {
-            modal.classList.add('show');
-        }
     }
 
-    function closeMonthlyReportModal() {
-        const modal = document.getElementById('monthlyReportModal');
-        if (modal) {
-            modal.classList.remove('show');
-        }
+    function goBackPage() {
+        window.location.href = MR_CTX + "/StudentDirectoryServlet";
     }
 
     function renderMonthlyReport() {
@@ -377,7 +421,7 @@
         if (!student) return;
 
         document.getElementById('mrHeaderSubText').innerText =
-            "Laporan Maklumat Perkembangan Murid · " + monthText + " · Kanak-Kanak " + student.age + " Tahun";
+            "Laporan Maklumat Perkembangan Murid \u00B7 " + monthText + " \u00B7 Kanak-Kanak " + student.age + " Tahun";
 
         const rawRecords = (student.months && student.months[monthKey]) ? student.months[monthKey] : [];
 
@@ -611,16 +655,9 @@
             '</div>';
     }
 
-    document.addEventListener('click', function(e) {
-        const modal = document.getElementById('monthlyReportModal');
-        if (e.target === modal) {
-            closeMonthlyReportModal();
-        }
-    });
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeMonthlyReportModal();
-        }
-    });
+    document.addEventListener("DOMContentLoaded", initMonthlyReportPage);
 </script>
+
+<jsp:include page="icons.jsp" />
+</body>
+</html>

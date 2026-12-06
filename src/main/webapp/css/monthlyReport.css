@@ -1,141 +1,80 @@
-/* --- MONTHLY PROGRESS REPORT MODAL --- */
-.mr-modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    background-color: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-}
-
-.mr-modal-overlay.show {
-    display: flex;
-    animation: mrFadeIn 0.16s ease-out;
-}
-
-@keyframes mrFadeIn {
-    from { opacity: 0; transform: scale(0.97); }
-    to { opacity: 1; transform: scale(1); }
-}
-
-.mr-modal-shell {
-    background-color: #FFFFFF;
-    border: 3px solid #2D3436;
-    border-radius: 26px;
-    box-shadow: 8px 8px 0px 0px #2D3436;
+/* --- MONTHLY PROGRESS REPORT PAGE --- */
+.mr-root {
     width: 100%;
-    max-width: 1080px;
-    max-height: 92vh;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 6px 4px 28px;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    gap: 20px;
 }
 
-/* Header Modal */
-.mr-modal-header {
-    padding: 16px 24px;
-    border-bottom: 2.5px solid #2D3436;
+/* 1. Kad Banner Tajuk Atas */
+.mr-banner-card {
     background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 22px;
+    box-shadow: 5px 5px 0px 0px #2D3436;
+    padding: 22px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 18px;
     flex-wrap: wrap;
 }
 
-.mr-header-left {
+.mr-banner-left {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    align-items: flex-start;
 }
 
-.mr-doc-badge {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background-color: #FFD02C;
-    border: 2.5px solid #2D3436;
-    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #2D3436;
-    flex-shrink: 0;
+.mr-console-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    background-color: #6C5CE7;
+    color: #FFFFFF;
+    margin-bottom: 8px;
 }
 
-.mr-header-title {
+.mr-banner-title {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: 1.55rem;
     font-weight: 900;
     color: #2D3436;
+    line-height: 1.2;
 }
 
-.mr-header-sub {
-    margin: 2px 0 0 0;
-    font-size: 0.78rem;
+.mr-banner-sub {
+    margin: 5px 0 0 0;
+    font-size: 0.85rem;
     font-weight: 600;
-    color: #64748B;
+    color: #636E72;
 }
 
 .mr-header-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
-.mr-btn-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 8px 16px;
-    border-radius: 999px;
-    border: 2px solid #2D3436;
-    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
-    font-size: 0.82rem;
-    font-weight: 900;
-    color: #2D3436;
+/* 2. Kad Bar Penapis */
+.mr-filter-card {
     background-color: #FFFFFF;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-}
-
-.mr-btn-pill:hover {
-    transform: translate(-1px, -1px);
-}
-
-.mr-btn-yellow {
-    background-color: #FFD02C;
-}
-
-.mr-close-x {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 2px solid #2D3436;
-    background-color: #FAF5EF;
+    border: 3px solid #2D3436;
+    border-radius: 20px;
+    box-shadow: 5px 5px 0px 0px #2D3436;
+    padding: 14px 26px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #2D3436;
-}
-
-.mr-close-x:hover {
-    background-color: #FEE2E2;
-}
-
-/* Bar Penapis Student & Month */
-.mr-filter-bar {
-    padding: 12px 24px;
-    background-color: #FAF5EF;
-    border-bottom: 2px solid #E2E8F0;
-    display: flex;
-    align-items: center;
+    justify-content: space-between;
     gap: 18px;
     flex-wrap: wrap;
 }
@@ -143,20 +82,37 @@
 .mr-filter-group {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .mr-filter-label {
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #475569;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: #2D3436;
+    letter-spacing: 0.03em;
+}
+
+.mr-locked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    box-shadow: 2px 2px 0px 0px #2D3436;
+    background-color: #FEF08A;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #2D3436;
+    user-select: none;
 }
 
 .mr-select {
-    padding: 6px 14px;
-    border-radius: 999px;
+    padding: 8px 16px;
+    border-radius: 12px;
     border: 2px solid #2D3436;
-    background-color: #FFFFFF;
+    box-shadow: 2px 2px 0px 0px #2D3436;
+    background-color: #FAF5EF;
     font-size: 0.82rem;
     font-weight: 800;
     color: #2D3436;
@@ -164,53 +120,75 @@
     outline: none;
 }
 
-/* Lencana Nama Murid Terkunci (Tanpa Dropdown) */
-.mr-locked-pill {
+/* Butang Pill Neo-Brutalist */
+.mr-btn-pill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 9px 18px;
     border-radius: 999px;
-    border: 2px solid #2D3436;
-    background-color: #FEF08A;
+    border: 2.5px solid #2D3436;
+    box-shadow: 3px 3px 0px 0px #2D3436;
     font-size: 0.82rem;
     font-weight: 900;
     color: #2D3436;
-    user-select: none;
-    cursor: default;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.mr-locked-pill svg {
-    color: #475569;
-    flex-shrink: 0;
+.mr-btn-pill:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px 0px #2D3436;
 }
 
-/* Ruang Pratonton Kertas Laporan */
-.mr-scroll-area {
-    flex-grow: 1;
-    overflow-y: auto;
-    padding: 22px 26px;
-    background-color: #F1F5F9;
+.mr-btn-pill:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1.5px 1.5px 0px 0px #2D3436;
+}
+
+.mr-btn-yellow {
+    background-color: #FFD02C;
+}
+
+/* 3. Kad Kertas Laporan Rasmi */
+.mr-page-shell {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 24px;
+    box-shadow: 6px 6px 0px 0px #2D3436;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mr-content-area {
+    padding: 28px 30px;
+    background-color: #F8FAFC;
 }
 
 .mr-paper-sheet {
     background-color: #FFFFFF;
     border: 1.5px solid #CBD5E1;
-    border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    padding: 30px 34px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    padding: 34px 38px;
     color: #1E293B;
 }
 
-/* Kepala Surat Rasmi Tadika (Rapat di Sebelah Logo) */
+/* Kepala Surat Rasmi Tadika */
 .mr-letterhead {
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap: 24px;
-    padding-bottom: 14px;
+    gap: 26px;
+    padding-bottom: 18px;
     border-bottom: 2px solid #334155;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
     flex-wrap: wrap;
 }
 
@@ -228,32 +206,33 @@
 }
 
 .mr-address-right {
-    font-size: 0.74rem;
-    line-height: 1.45;
+    font-size: 0.75rem;
+    line-height: 1.48;
     color: #1E293B;
     text-align: left;
-    max-width: 380px;
+    max-width: 390px;
 }
 
 .mr-address-right strong {
     display: block;
     font-weight: 900;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: #0F172A;
+    margin-bottom: 2px;
 }
 
-/* Kotak Tajuk Laporan Berbingkai Kuning Lembut */
+/* Kotak Tajuk Laporan */
 .mr-title-box {
     border: 1.5px solid #334155;
-    padding: 12px 18px;
+    padding: 13px 18px;
     text-align: center;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
     background-color: #FEFCE8;
 }
 
 .mr-title-box h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     font-weight: 900;
     letter-spacing: 0.03em;
     color: #0F172A;
@@ -271,14 +250,14 @@
 .mr-meta-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 28px;
-    padding-bottom: 14px;
+    gap: 10px 34px;
+    padding-bottom: 16px;
     border-bottom: 1.5px solid #E2E8F0;
-    margin-bottom: 14px;
-    font-size: 0.8rem;
+    margin-bottom: 16px;
+    font-size: 0.81rem;
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 768px) {
     .mr-meta-grid {
         grid-template-columns: 1fr;
     }
@@ -288,15 +267,11 @@
     display: grid;
     grid-template-columns: 155px 12px 1fr;
     gap: 4px;
-    padding: 4px 0;
+    padding: 5px 0;
     align-items: baseline;
 }
 
-.mr-meta-lbl {
-    font-weight: 800;
-    color: #1E293B;
-}
-
+.mr-meta-lbl,
 .mr-meta-colon {
     font-weight: 800;
     color: #1E293B;
@@ -316,18 +291,18 @@
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    font-size: 0.78rem;
-    margin-bottom: 10px;
+    font-size: 0.79rem;
+    margin-bottom: 12px;
     color: #334155;
 }
 
 .mr-scale-hint {
-    font-size: 0.72rem;
+    font-size: 0.73rem;
     color: #64748B;
     font-weight: 600;
 }
 
-/* Jadual Matriks Pentaksiran Mingguan (Minggu 1 - Minggu 4) */
+/* Jadual Matriks Pentaksiran Mingguan */
 .mr-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -337,14 +312,14 @@
     width: 100%;
     min-width: 820px;
     border-collapse: collapse;
-    font-size: 0.76rem;
+    font-size: 0.77rem;
     border: 1.5px solid #94A3B8;
 }
 
 .mr-matrix-table th,
 .mr-matrix-table td {
     border: 1px solid #CBD5E1;
-    padding: 9px 10px;
+    padding: 10px 10px;
     vertical-align: middle;
 }
 
@@ -447,20 +422,20 @@
 .mr-td-text {
     color: #334155;
     line-height: 1.4;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     width: 16.5%;
 }
 
-/* Baris Rumusan Bawah (Total Average & Percentage) */
+/* Baris Rumusan Bawah */
 .mr-summary-row td {
     background-color: #FEF9C3;
     border-top: 1.5px solid #94A3B8;
-    padding: 10px;
+    padding: 11px 10px;
 }
 
 .mr-summary-lbl {
     font-weight: 900;
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: #1E293B;
     text-align: center;
     line-height: 1.3;
@@ -469,7 +444,7 @@
 .mr-summary-overall {
     text-align: center;
     font-weight: 900;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     color: #1E293B;
 }
 
@@ -481,18 +456,18 @@
 }
 
 .mr-footnote {
-    font-size: 0.72rem;
+    font-size: 0.73rem;
     font-style: italic;
     color: #64748B;
-    margin: 10px 0 18px 0;
+    margin: 12px 0 20px 0;
 }
 
 /* Bahagian Tandatangan Penilai */
 .mr-sign-grid {
     display: grid;
     grid-template-columns: 145px 12px 240px;
-    gap: 6px 4px;
-    font-size: 0.8rem;
+    gap: 7px 4px;
+    font-size: 0.81rem;
     align-items: baseline;
 }
 
@@ -504,86 +479,218 @@
 .mr-sign-cursive {
     font-family: "Georgia", "Times New Roman", serif;
     font-style: italic;
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     color: #0F172A;
     border-bottom: 1.5px dotted #64748B;
     padding-bottom: 2px;
 }
 
-/* Footer Modal */
-.mr-modal-footer {
-    padding: 14px 24px;
-    border-top: 2px solid #E2E8F0;
-    background-color: #FFFFFF;
+/* Footer Kad Laporan */
+.mr-page-footer {
+    padding: 16px 30px;
+    border-top: 2.5px solid #2D3436;
+    background-color: #FAF5EF;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
 .mr-footer-note {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #64748B;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #2D3436;
+}
+
+.mr-check-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #D1F7E8;
+    border: 2px solid #2D3436;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 900;
+    color: #065F46;
+    flex-shrink: 0;
 }
 
 .mr-footer-btns {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    margin-left: auto;
 }
 
-/* --- ATURAN CETAKAN PDF / DOWNLOAD REPORT --- */
+/* --- ATURAN CETAKAN PDF / DOWNLOAD REPORT (1 PAGE PENUH & 2 KOLUM) --- */
 @media print {
     @page {
         size: A4 landscape;
-        margin: 12mm;
+        margin: 6mm 8mm;
     }
-    body * {
-        visibility: hidden !important;
+
+    *,
+    *::before,
+    *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
-    #monthlyReportModal,
-    #monthlyReportModal .mr-paper-sheet,
-    #monthlyReportModal .mr-paper-sheet * {
-        visibility: visible !important;
-    }
-    #monthlyReportModal {
-        position: static !important;
-        background: none !important;
-        padding: 0 !important;
+
+    html,
+    body,
+    .app-layout,
+    .app-main-wrapper,
+    .app-content-body,
+    .mr-root {
         display: block !important;
-    }
-    #monthlyReportModal .mr-modal-shell {
-        box-shadow: none !important;
-        border: none !important;
+        position: static !important;
+        height: auto !important;
+        min-height: 0 !important;
         max-height: none !important;
-        max-width: 100% !important;
-    }
-    #monthlyReportModal .mr-modal-header,
-    #monthlyReportModal .mr-filter-bar,
-    #monthlyReportModal .mr-modal-footer {
-        display: none !important;
-    }
-    #monthlyReportModal .mr-scroll-area {
         overflow: visible !important;
+        margin: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
         background: #FFFFFF !important;
     }
-    #monthlyReportModal .mr-paper-sheet {
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
+
+    .app-sidebar-wrapper,
+    .app-header-wrapper,
+    #monthlyReportPage .mr-banner-card,
+    #monthlyReportPage .mr-filter-card,
+    #monthlyReportPage .mr-page-footer {
+        display: none !important;
     }
-    .mr-th-group-rating,
-    .mr-th-group-komen,
-    .mr-th-cadangan,
-    .mr-th-read,
-    .mr-th-write,
-    .mr-th-count,
-    .mr-summary-row td,
+
+    #monthlyReportPage .mr-page-shell {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+    }
+
+    #monthlyReportPage .mr-content-area {
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
+    }
+
+    #monthlyReportPage .mr-paper-sheet {
+        border: 1.5px solid #CBD5E1 !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        padding: 12px 16px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .mr-letterhead {
+        gap: 16px !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .mr-report-logo {
+        max-height: 52px !important;
+    }
+
+    .mr-address-right {
+        font-size: 0.65rem !important;
+        line-height: 1.3 !important;
+    }
+
     .mr-title-box {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+        padding: 6px 12px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .mr-title-box h2 {
+        font-size: 0.92rem !important;
+    }
+
+    .mr-title-box p {
+        font-size: 0.7rem !important;
+        margin-top: 2px !important;
+    }
+
+    /* Paksa 2 kolum bersebelahan semasa print supaya jimat ruang menegak */
+    #monthlyReportPage .mr-meta-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 2px 24px !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 8px !important;
+        font-size: 0.72rem !important;
+    }
+
+    #monthlyReportPage .mr-meta-row {
+        grid-template-columns: 138px 10px 1fr !important;
+        padding: 2px 0 !important;
+    }
+
+    .mr-instruction-bar {
+        font-size: 0.7rem !important;
+        margin-bottom: 6px !important;
+    }
+
+    .mr-scale-hint {
+        font-size: 0.66rem !important;
+    }
+
+    .mr-table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+    }
+
+    .mr-matrix-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 0.69rem !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .mr-matrix-table th,
+    .mr-matrix-table td {
+        padding: 5px 6px !important;
+    }
+
+    .mr-score-read,
+    .mr-score-write,
+    .mr-score-count {
+        font-size: 0.76rem !important;
+    }
+
+    .mr-score-pct {
+        font-size: 0.62rem !important;
+    }
+
+    .mr-td-text {
+        font-size: 0.68rem !important;
+        line-height: 1.3 !important;
+    }
+
+    .mr-summary-row td {
+        padding: 6px 6px !important;
+    }
+
+    .mr-footnote {
+        font-size: 0.65rem !important;
+        margin: 6px 0 8px 0 !important;
+    }
+
+    .mr-sign-grid {
+        grid-template-columns: 135px 10px 210px !important;
+        gap: 3px 4px !important;
+        font-size: 0.72rem !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
 }

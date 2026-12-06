@@ -15,6 +15,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,10 +39,16 @@ public class RegisterStudentServlet extends HttpServlet {
         List<Parent> existingParents = new ArrayList<>();
         Map<Integer, String> parentChildrenMap = new HashMap<>();
 
+        // Pemetaan umur (4, 5, 6) -> [classID, className, teacherName]
+        Map<Integer, String[]> ageCohortMap = new LinkedHashMap<>();
+        ageCohortMap.put(4, new String[]{"1", "Kindergarten 4A", "Aina Mardhiah"});
+        ageCohortMap.put(5, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
+        ageCohortMap.put(6, new String[]{"3", "Kindergarten 6C", "Ahmad Razak"});
+
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
                 String sqlParents = "SELECT parentID, parentName, parentEmail, parentPhoneNumber, parentIC, parentGender, parentAddress " +
-                                   "FROM PARENT ORDER BY parentName ASC";
+                                    "FROM PARENT ORDER BY parentName ASC";
                 try (PreparedStatement ps = conn.prepareStatement(sqlParents);
                      ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
@@ -69,6 +76,33 @@ public class RegisterStudentServlet extends HttpServlet {
                         }
                     }
                 }
+
+                // Tarik maklumat kelas & guru sebenar dari Oracle DB
+                String sqlClasses = "SELECT c.classID, c.className, t.teacherName " +
+                                    "FROM CLASS c " +
+                                    "LEFT JOIN TEACHER t ON c.teacherID = t.teacherID " +
+                                    "ORDER BY c.classID ASC";
+                try (PreparedStatement ps = conn.prepareStatement(sqlClasses);
+                     ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        int cid = rs.getInt("classID");
+                        String cname = rs.getString("className");
+                        String tname = rs.getString("teacherName");
+                        if (tname == null || tname.isBlank()) tname = "Belum Ditetapkan";
+
+                        int mappedAge = 0;
+                        if (cname != null && cname.contains("4")) mappedAge = 4;
+                        else if (cname != null && cname.contains("5")) mappedAge = 5;
+                        else if (cname != null && cname.contains("6")) mappedAge = 6;
+                        else if (cid == 1) mappedAge = 4;
+                        else if (cid == 2) mappedAge = 5;
+                        else if (cid == 3) mappedAge = 6;
+
+                        if (mappedAge > 0 && cname != null) {
+                            ageCohortMap.put(mappedAge, new String[]{String.valueOf(cid), cname, tname});
+                        }
+                    }
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -76,6 +110,7 @@ public class RegisterStudentServlet extends HttpServlet {
 
         request.setAttribute("existingParents", existingParents);
         request.setAttribute("parentChildrenMap", parentChildrenMap);
+        request.setAttribute("ageCohortMap", ageCohortMap);
         request.getRequestDispatcher("registerStudent.jsp").forward(request, response);
     }
 
@@ -125,12 +160,22 @@ public class RegisterStudentServlet extends HttpServlet {
                 String studentName = request.getParameter("studentName");
                 String studentAgeStr = request.getParameter("studentAge");
                 String studentClass = request.getParameter("studentClass");
+                String studentClassIdStr = request.getParameter("studentClassId");
                 String studentIC = request.getParameter("studentIc");
                 String studentGender = request.getParameter("studentGender");
 
-                int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr.trim()) : 0;
+                int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr.trim()) : 5;
                 int newStudentId = getNextId("STUDENT", "studentID");
-                int classId = resolveClassId(studentClass);
+
+                int classId = 0;
+                if (studentClassIdStr != null && !studentClassIdStr.trim().isEmpty()) {
+                    try {
+                        classId = Integer.parseInt(studentClassIdStr.trim());
+                    } catch (NumberFormatException ignored) {}
+                }
+                if (classId <= 0) {
+                    classId = resolveClassId(studentClass, age);
+                }
 
                 Student student = new Student();
                 student.setStudentID(newStudentId);
@@ -152,7 +197,7 @@ public class RegisterStudentServlet extends HttpServlet {
         }
     }
 
-    private int resolveClassId(String className) {
+    private int resolveClassId(String className, int age) {
         if (className != null && !className.trim().isEmpty()) {
             String sql = "SELECT classID FROM CLASS WHERE LOWER(className) = LOWER(?)";
             try (Connection conn = DatabaseConnection.getConnection();
@@ -168,18 +213,10 @@ public class RegisterStudentServlet extends HttpServlet {
             }
         }
 
-        // Sandaran: ambil classID pertama dalam jadual CLASS jika nama kelas tidak sepadan
-        String fallbackSql = "SELECT classID FROM CLASS ORDER BY classID ASC";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(fallbackSql);
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return rs.getInt("classID");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return 1;
+        if (age == 4) return 1;
+        if (age == 5) return 2;
+        if (age == 6) return 3;
+        return 2;
     }
 
     private int getNextId(String tableName, String columnName) {

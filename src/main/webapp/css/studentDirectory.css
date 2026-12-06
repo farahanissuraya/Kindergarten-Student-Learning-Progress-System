@@ -1,261 +1,458 @@
 * {
-            box-sizing: border-box;
-        }
+    box-sizing: border-box;
+}
 
-        .directory-root {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #2D3436;
-        }
+.directory-root {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #2D3436;
+}
 
-        /* Banner Card */
-        .directory-banner {
-            background-color: #FFFFFF;
-            border: 3px solid #2D3436;
-            border-radius: 28px;
-            padding: 24px 32px;
-            box-shadow: 5px 5px 0px 0px #2D3436;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
+/* Banner Card */
+.directory-banner {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 28px;
+    padding: 24px 32px;
+    box-shadow: 5px 5px 0px 0px #2D3436;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
 
-        .banner-title {
-            font-size: 1.6rem;
-            font-weight: 900;
-            color: #2D3436;
-            margin: 8px 0 4px 0;
-        }
+.banner-title {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #2D3436;
+    margin: 8px 0 4px 0;
+}
 
-        .banner-subtitle {
-            font-size: 0.85rem;
-            color: #636E72;
-            font-weight: 600;
-        }
+.banner-subtitle {
+    font-size: 0.85rem;
+    color: #636E72;
+    font-weight: 600;
+}
 
-        .banner-badge {
-            background-color: #6C5CE7;
-            color: #FFFFFF;
-            font-size: 10px;
-            font-weight: 900;
-            padding: 4px 12px;
-            border-radius: 999px;
-            border: 2px solid #2D3436;
-            text-transform: uppercase;
-            display: inline-block;
-        }
+.banner-badge {
+    background-color: #6C5CE7;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    text-transform: uppercase;
+    display: inline-block;
+}
 
-        /* Stats Row */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-        }
+/* Stats Row */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
 
-        .stat-card {
-            background-color: #FFFFFF;
-            border: 3px solid #2D3436;
-            border-radius: 20px;
-            padding: 16px;
-            box-shadow: 4px 4px 0px 0px #2D3436;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
+.stat-card {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 4px 4px 0px 0px #2D3436;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
 
-        .stat-icon {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
-            border: 2px solid #2D3436;
-            box-shadow: 2px 2px 0px 0px #2D3436;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #2D3436;
-            flex-shrink: 0;
-        }
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 2px solid #2D3436;
+    box-shadow: 2px 2px 0px 0px #2D3436;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2D3436;
+    flex-shrink: 0;
+}
 
-        .stat-val {
-            font-size: 1.4rem;
-            font-weight: 900;
-            color: #2D3436;
-            line-height: 1;
-            margin: 0;
-        }
+.stat-val {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #2D3436;
+    line-height: 1.1;
+    margin: 0;
+}
 
-        .stat-lbl {
-            font-size: 10px;
-            font-weight: 900;
-            color: #636E72;
-            text-transform: uppercase;
-            margin: 0 0 4px 0;
-        }
+.stat-lbl {
+    font-size: 10px;
+    font-weight: 900;
+    color: #636E72;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+}
 
-        /* Controls Bar */
-        .controls-bar {
-            background-color: #FFFFFF;
-            border: 3px solid #2D3436;
-            border-radius: 20px;
-            padding: 14px 20px;
-            box-shadow: 4px 4px 0px 0px #2D3436;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
+.stat-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #636E72;
+    margin: 3px 0 0 0;
+}
 
-        .search-wrap {
-            position: relative;
-            width: 280px;
-        }
+/* Controls Bar */
+.controls-bar {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 20px;
+    padding: 14px 20px;
+    box-shadow: 4px 4px 0px 0px #2D3436;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
 
-        .search-wrap .search-icon {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #636E72;
-            display: inline-flex;
-        }
+.search-wrap {
+    position: relative;
+    width: 280px;
+}
 
-        .search-input-box {
-            padding: 10px 16px 10px 36px;
-            border: 2.5px solid #2D3436;
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 0.85rem;
-            width: 100%;
-            background-color: #FAF5EF;
-            outline: none;
-        }
+.search-wrap .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #636E72;
+    display: inline-flex;
+}
 
-        .search-input-box:focus {
-            background-color: #FFFFFF;
-            box-shadow: 2px 2px 0px #2D3436;
-        }
+.search-input-box {
+    padding: 10px 16px 10px 36px;
+    border: 2.5px solid #2D3436;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    width: 100%;
+    background-color: #FAF5EF;
+    outline: none;
+}
 
-        /* Grid View Cards */
-        .students-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-            gap: 20px;
-        }
+.search-input-box:focus {
+    background-color: #FFFFFF;
+    box-shadow: 2px 2px 0px #2D3436;
+}
 
-        .student-card {
-            background-color: #FFFFFF;
-            border: 3px solid #2D3436;
-            border-radius: 24px;
-            padding: 20px;
-            box-shadow: 5px 5px 0px 0px #2D3436;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
+/* Suis Togol Grid / List (Bersepadu dalam satu kapsul) */
+.view-toggle-group {
+    display: inline-flex;
+    align-items: center;
+    border: 2.5px solid #2D3436;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
+    background-color: #FFFFFF;
+}
 
-        .student-avatar-box {
-            width: 50px;
-            height: 50px;
-            border-radius: 16px;
-            background-color: #FFD02C;
-            border: 2px solid #2D3436;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #2D3436;
-            box-shadow: 2px 2px 0px #2D3436;
-            flex-shrink: 0;
-        }
+.view-toggle-btn {
+    border: none;
+    background-color: #FFFFFF;
+    color: #2D3436;
+    padding: 8px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+}
 
-        .progress-bar-bg {
-            width: 100%;
-            height: 10px;
-            background-color: #E2E8F0;
-            border-radius: 999px;
-            border: 1.5px solid #2D3436;
-            overflow: hidden;
-        }
+.view-toggle-btn:first-child {
+    border-right: 2px solid #2D3436;
+}
 
-        .progress-bar-fill {
-            height: 100%;
-            background-color: #FF6B6B;
-        }
+.view-toggle-btn:hover:not(.active) {
+    background-color: #FAF5EF;
+}
 
-        .btn-neo {
-            padding: 10px 16px;
-            border-radius: 12px;
-            border: 2.5px solid #2D3436;
-            font-weight: 900;
-            font-size: 0.8rem;
-            cursor: pointer;
-            box-shadow: 3px 3px 0px #2D3436;
-            transition: all 0.15s ease;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            color: #2D3436;
-        }
+.view-toggle-btn.active {
+    background-color: #FFD02C;
+}
 
-        .btn-neo:active {
-            transform: translate(1px, 1px);
-            box-shadow: 1px 1px 0px #2D3436;
-        }
+/* Kapsul Teacher Dinamik di sebelah kotak carian */
+.sd-teacher-pill {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 2.5px solid #2D3436;
+    background-color: #F5F3FF;
+    box-shadow: 2.5px 2.5px 0px 0px #2D3436;
+    font-size: 0.82rem;
+    color: #2D3436;
+    white-space: nowrap;
+}
 
-        .btn-yellow { background-color: #FFD02C; color: #2D3436; }
-        .btn-mint { background-color: #D1F7E8; color: #2D3436; }
-        .btn-coral { background-color: #FF6B6B; color: #FFFFFF; }
-        
-        .sd-card-actions {
-		    display: grid;
-		    grid-template-columns: 1fr 1fr; /* Bahagi tepat 50% - 50% */
-		    gap: 12px;
-		    width: 100%;
-		    padding-top: 14px;
-		    border-top: 1.5px dashed #CBD5E1;
-		}
-		
-		.sd-action-btn {
-		    width: 100%;
-		    display: inline-flex;
-		    align-items: center;
-		    justify-content: center;
-		    gap: 8px;
-		    padding: 10px 16px;
-		    background-color: #FFFFFF;
-		    color: #2D3436;
-		    border: 2.5px solid #2D3436;
-		    border-radius: 16px; /* Sama bentuk bucu dengan gambar kedua */
-		    font-family: inherit;
-		    font-size: 0.85rem;
-		    font-weight: 900;
-		    text-decoration: none;
-		    cursor: pointer;
-		    box-shadow: 0px 4px 0px 0px #2D3436;
-		    transition: all 0.12s ease;
-		}
-		
-		.sd-action-btn:hover {
-		    background-color: #FFFDF7;
-		    transform: translateY(-1px);
-		    box-shadow: 0px 5px 0px 0px #2D3436;
-		}
-		
-		.sd-action-btn:active {
-		    transform: translateY(2px);
-		    box-shadow: 0px 2px 0px 0px #2D3436;
-		}
-        
-        /* Layout Pokok / Utama */
-        html, body { height: 100%; margin: 0; background-color: #FAF5EF; color: #2D3436; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-        .app-layout { display: flex; height: 100vh; width: 100%; }
-        .app-sidebar-wrapper { width: 280px; flex-shrink: 0; background-color: #FFFFFF; }
-        .app-main-wrapper { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; overflow: hidden; }
-        .app-header-wrapper { flex-shrink: 0; background-color: #FFFFFF; border-bottom: 3px solid #2D3436 !important; }
-        .app-content-body { padding: 24px 32px; flex-grow: 1; overflow-y: auto; background-color: #FAF5EF; }
+.sd-teacher-pill.is-visible {
+    display: inline-flex;
+}
+
+.sd-teacher-icon {
+    color: #7C3AED;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sd-teacher-prefix {
+    color: #636E72;
+    font-weight: 700;
+}
+
+.sd-teacher-name {
+    color: #2D3436;
+    font-weight: 900;
+}
+
+/* Baris Nama Guru pada Kad & Jadual Murid */
+.sd-card-teacher {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #6C5CE7;
+    display: block;
+    margin-top: 2px;
+}
+
+/* Grid View Cards */
+.students-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px;
+}
+
+.student-card {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 5px 5px 0px 0px #2D3436;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.student-avatar-box {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    background-color: #FFD02C;
+    border: 2px solid #2D3436;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2D3436;
+    box-shadow: 2px 2px 0px #2D3436;
+    flex-shrink: 0;
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 10px;
+    background-color: #E2E8F0;
+    border-radius: 999px;
+    border: 1.5px solid #2D3436;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background-color: #FF6B6B;
+}
+
+/* ================= LIST VIEW TABLE STYLING ================= */
+.sd-table-card {
+    background-color: #FFFFFF;
+    border: 3px solid #2D3436;
+    border-radius: 24px;
+    box-shadow: 5px 5px 0px 0px #2D3436;
+    overflow: hidden;
+}
+
+.sd-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.sd-directory-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.sd-directory-table thead th {
+    padding: 16px 20px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #636E72;
+    background-color: #FFFFFF;
+    border-bottom: 2.5px solid #2D3436;
+    white-space: nowrap;
+}
+
+.sd-directory-table tbody tr {
+    border-bottom: 1.5px solid #E2E8F0;
+    transition: background-color 0.15s ease;
+}
+
+.sd-directory-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.sd-directory-table tbody tr:hover {
+    background-color: #FEFCE8;
+}
+
+.sd-directory-table tbody td {
+    padding: 16px 20px;
+    vertical-align: middle;
+}
+
+.sd-table-id-pill {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: #D1FAE5;
+    border: 1.5px solid #10B981;
+    color: #065F46;
+    font-size: 0.65rem;
+    font-weight: 900;
+}
+
+.sd-domain-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border-radius: 12px;
+    border: 2px solid #2D3436;
+    background-color: #FFFFFF;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #2D3436;
+    white-space: nowrap;
+}
+
+.sd-tbl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    background-color: #FFFFFF;
+    color: #2D3436;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 900;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 2px 2px 0px 0px #2D3436;
+    transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.sd-tbl-btn:hover {
+    transform: translate(-1px, -1px);
+    background-color: #FFFDF7;
+}
+
+.sd-tbl-btn-mint {
+    background-color: #6EE7B7;
+}
+
+.sd-tbl-btn-mint:hover {
+    background-color: #34D399;
+}
+
+/* Action Buttons (Grid View) */
+.btn-neo {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 2.5px solid #2D3436;
+    font-weight: 900;
+    font-size: 0.8rem;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px #2D3436;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: #2D3436;
+}
+
+.btn-neo:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px #2D3436;
+}
+
+.btn-yellow { background-color: #FFD02C; color: #2D3436; }
+.btn-mint { background-color: #D1F7E8; color: #2D3436; }
+.btn-coral { background-color: #FF6B6B; color: #FFFFFF; }
+
+.sd-card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1.5px dashed #CBD5E1;
+}
+
+.sd-action-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background-color: #FFFFFF;
+    color: #2D3436;
+    border: 2.5px solid #2D3436;
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 900;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0px 4px 0px 0px #2D3436;
+    transition: all 0.12s ease;
+}
+
+.sd-action-btn:hover {
+    background-color: #FFFDF7;
+    transform: translateY(-1px);
+    box-shadow: 0px 5px 0px 0px #2D3436;
+}
+
+.sd-action-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0px 2px 0px 0px #2D3436;
+}
+
+/* Layout Pokok / Utama */
+html, body { height: 100%; margin: 0; background-color: #FAF5EF; color: #2D3436; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+.app-layout { display: flex; height: 100vh; width: 100%; }
+.app-sidebar-wrapper { width: 280px; flex-shrink: 0; background-color: #FFFFFF; }
+.app-main-wrapper { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; overflow: hidden; }
+.app-header-wrapper { flex-shrink: 0; background-color: #FFFFFF; border-bottom: 3px solid #2D3436 !important; }
+.app-content-body { padding: 24px 32px; flex-grow: 1; overflow-y: auto; background-color: #FAF5EF; }

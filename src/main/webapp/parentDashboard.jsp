@@ -2,6 +2,9 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ page import="bean.Parent"%>
 <%@ page import="util.IconUtil"%>
+<%@ page import="util.DatabaseConnection"%>
+<%@ page import="java.sql.*"%>
+<%@ page import="java.util.*"%>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -11,7 +14,6 @@
     <title>Keedflix - Parent Platform</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/parentDashboard.css">
-    
 </head>
 <body>
 
@@ -47,7 +49,7 @@
                                         <h1 class="banner-title">Welcome back, <strong>${parentName}</strong></h1>
                                     </div>
                                     <p class="banner-subtitle">
-                                        Logged in as: ${parentTitle} • Connected to <strong>${currentStudent.name}</strong>
+                                        Logged in as: ${parentTitle} &bull; Connected to <strong>${currentStudent.name}</strong>
                                     </p>
                                 </div>
                             </div>
@@ -82,7 +84,7 @@
                                                             </span>
                                                         </c:if>
                                                     </div>
-                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} • Age: ${child.age}</p>
+                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} &bull; Age: ${child.age}</p>
                                                 </div>
                                             </div>
                                             <c:if test="${child.id == currentStudent.id}">
@@ -104,7 +106,7 @@
                                                     <p style="font-size: 15px; font-weight: 900; margin: 0; color: #2D3436;">${currentStudent.name}</p>
                                                     <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">Current</span>
                                                 </div>
-                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} • Age: ${currentStudent.age}</p>
+                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} &bull; Age: ${currentStudent.age}</p>
                                             </div>
                                         </div>
                                         <div style="background: #2D3436; color: white; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -163,6 +165,120 @@
                         </div>
                     </div>
 
+                    <!-- 2B. Educator KSPK Target Alert Banner -->
+                    <c:set var="elStudentId" value="${currentStudent.id}" />
+                    <c:set var="elStudentName" value="${currentStudent.name}" />
+                    <c:set var="elStudentAge" value="${currentStudent.age}" />
+                    <%
+                        int pdStuId = 0;
+                        try {
+                            Object idObj = pageContext.getAttribute("elStudentId");
+                            if (idObj != null && !idObj.toString().trim().isEmpty()) {
+                                pdStuId = Integer.parseInt(idObj.toString().trim());
+                            }
+                        } catch (Exception ignored) {}
+
+                        String pdChildName = (pageContext.getAttribute("elStudentName") != null && !pageContext.getAttribute("elStudentName").toString().isEmpty())
+                                           ? pageContext.getAttribute("elStudentName").toString() : "Murid";
+
+                        int pdChildAge = 5;
+                        try {
+                            Object ageObj = pageContext.getAttribute("elStudentAge");
+                            if (ageObj != null && !ageObj.toString().trim().isEmpty()) {
+                                pdChildAge = Integer.parseInt(ageObj.toString().trim().replaceAll("[^0-9]", ""));
+                            }
+                        } catch (Exception ignored) {}
+
+                        int pdReadScore = 4;
+                        int pdWriteScore = 4;
+                        int pdCountScore = 4;
+
+                        if (pdStuId > 0) {
+                            try (Connection conn = DatabaseConnection.getConnection()) {
+                                if (conn != null) {
+                                    String sqlLatest = "SELECT readingRating, writingRating, countingRating " +
+                                                       "FROM LEARNINGPROGRESS " +
+                                                       "WHERE studentID = ? " +
+                                                       "ORDER BY progressDate DESC, progressID DESC";
+                                    try (PreparedStatement ps = conn.prepareStatement(sqlLatest)) {
+                                        ps.setInt(1, pdStuId);
+                                        try (ResultSet rs = ps.executeQuery()) {
+                                            if (rs.next()) {
+                                                int rVal = rs.getInt("readingRating");
+                                                int wVal = rs.getInt("writingRating");
+                                                int cVal = rs.getInt("countingRating");
+                                                if (rVal > 0) pdReadScore = rVal;
+                                                if (wVal > 0) pdWriteScore = wVal;
+                                                if (cVal > 0) pdCountScore = cVal;
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        }
+
+                        // Sasaran KSPK mengikut umur (4 thn = Skala 3, 5 thn = Skala 4, 6 thn = Skala 5)
+                        int targetScale = (pdChildAge <= 4) ? 3 : (pdChildAge == 5) ? 4 : 5;
+                        String targetDesc = (targetScale == 3) ? "Berkembang (Developing)"
+                                          : (targetScale == 4) ? "Mahir (Proficient)"
+                                          : "Cemerlang (Mastery)";
+
+                        List<String> belowTargetDomains = new ArrayList<>();
+                        if (pdReadScore < targetScale) {
+                            belowTargetDomains.add("Membaca (Skala " + pdReadScore + "/" + targetScale + ")");
+                        }
+                        if (pdWriteScore < targetScale) {
+                            belowTargetDomains.add("Menulis (Skala " + pdWriteScore + "/" + targetScale + ")");
+                        }
+                        if (pdCountScore < targetScale) {
+                            belowTargetDomains.add("Mengira (Skala " + pdCountScore + "/" + targetScale + ")");
+                        }
+
+                        boolean isBelowTarget = !belowTargetDomains.isEmpty();
+                        String belowDomainsText = String.join(", ", belowTargetDomains);
+                    %>
+
+                    <div class="pd-alert-banner <%= isBelowTarget ? "" : "is-achieved" %>">
+                        <div class="pd-alert-left">
+                            <div class="pd-alert-icon-box">
+                                <%= IconUtil.icon(isBelowTarget ? "AlertTriangle" : "CheckCircle", "icon-md") %>
+                            </div>
+
+                            <div class="pd-alert-body">
+                                <div class="pd-alert-header-row">
+                                    <h3 class="pd-alert-title">
+                                        <span><%= isBelowTarget ? "&#9888;&#65039;" : "&#9989;" %></span>
+                                        <span>Makluman: <%= pdChildName %> (Umur <%= pdChildAge %> Tahun)</span>
+                                    </h3>
+
+                                    <% if (isBelowTarget) { %>
+                                        <span class="pd-badge-danger">DI BAWAH SASARAN UMUR</span>
+                                    <% } else { %>
+                                        <span class="pd-badge-success">MENCAPAI SASARAN UMUR</span>
+                                    <% } %>
+
+                                    <span class="pd-badge-target">
+                                        &#127919; Sasaran KSPK: Skala <%= targetScale %> (Skala <%= targetScale %>: <%= targetDesc %>)
+                                    </span>
+                                </div>
+
+                                <% if (isBelowTarget) { %>
+                                    <p class="pd-alert-desc">
+                                        Bagi murid berumur <strong><%= pdChildAge %> tahun</strong>, pencapaian disasarkan pada <strong>Skala <%= targetScale %></strong>.
+                                        Domain belum mencapai sasaran: <span class="pd-alert-domains"><%= belowDomainsText %></span>.
+                                        Notifikasi amaran telah dipanjangkan ke portal ibu bapa untuk latihan rumah bersama guru.
+                                    </p>
+                                <% } else { %>
+                                    <p class="pd-alert-desc">
+                                        Tahniah! Bagi murid berumur <strong><%= pdChildAge %> tahun</strong>, pencapaian kesemua domain teras (Membaca, Menulis &amp; Mengira) telah memenuhi atau melepasi sasaran <strong>Skala <%= targetScale %></strong>.
+                                    </p>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 3. Child Developmental Balance Charts Row -->
                     <div class="charts-row">
                         <!-- Kotak Radar Chart -->
@@ -192,7 +308,7 @@
                         </div>
                     </div>
                     
-					<!-- 4. Keedflix Centre News & Weekly Bulletins (Oracle DB - 3 Column Grid) -->
+                    <!-- 4. Keedflix Centre News & Weekly Bulletins (Oracle DB - 3 Column Grid) -->
                     <div class="news-section">
                         
                         <!-- Header Berita -->
@@ -215,7 +331,7 @@
                             </a>
                         </div>
 
-                        <!-- Penapis Kategori (Sama seperti rujukan) -->
+                        <!-- Penapis Kategori -->
                         <div class="news-filters">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>

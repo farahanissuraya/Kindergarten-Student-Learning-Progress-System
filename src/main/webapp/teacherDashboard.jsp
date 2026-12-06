@@ -41,28 +41,10 @@
                             <div>
                                 <div class="banner-title-group">
                                     <h1 class="banner-title">Keedflix Educator & Teacher Platform</h1>
-                                    <span class="banner-badge">Classroom Progress Console</span>
                                 </div>
                                 <p class="banner-subtitle">
                                     Logged in as: <strong>${teacherName}</strong> (${teacherTitle}) • ${className} Lead Educator
                                 </p>
-                            </div>
-                        </div>
-
-                        <div class="banner-right">
-                            <div class="info-pill pill-amber">
-                                <span class="pill-label" style="color: #92400E;">Classroom Roster</span>
-                                <span class="pill-value">
-                                    <%= IconUtil.icon("Users", "icon-sm") %>
-                                    <span>${students.size()} Pupils Enrolled</span>
-                                </span>
-                            </div>
-                            <div class="info-pill pill-purple">
-                                <span class="pill-label" style="color: #6B21A8;">Assigned Class</span>
-                                <span class="pill-value">
-                                    <%= IconUtil.icon("Building", "icon-sm") %>
-                                    <span>${className}</span>
-                                </span>
                             </div>
                         </div>
                     </div>
@@ -71,13 +53,13 @@
                     <div class="metrics-grid">
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Active Pupils</span>
+                                <span class="metric-label">Active Students</span>
                                 <div class="metric-icon-box bg-amber">
                                     <%= IconUtil.icon("Users", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${students.size()}</p>
-                            <p class="metric-sub">${className} pupils under supervision</p>
+                            <p class="metric-sub">${className} students under supervision</p>
                         </div>
 
                         <div class="metric-card">
@@ -126,17 +108,17 @@
                                         <span style="font-size: 1.2rem; font-weight: 900; color: #2D3436;">${currentStudent.name}</span>
                                         <span style="font-size: 10px; font-weight: 800; background: #F3E8FF; color: #6B21A8; padding: 2px 8px; border-radius: 10px; border: 1px solid #D8B4FE;">${currentStudent.className}</span>
                                     </div>
-                                    <span style="font-size: 12px; color: #636E72; font-weight: 600;">Age: ${currentStudent.age} • Active Pupil Evaluation</span>
+                                    <span style="font-size: 12px; color: #636E72; font-weight: 600;">Age: ${currentStudent.age} • Active Student Evaluation</span>
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 12px; font-weight: 900; background: #FFD02C; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #2D3436;">Switch Pupil</span>
+                                <span style="font-size: 12px; font-weight: 900; background: #FFD02C; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #2D3436;">Switch Student</span>
                                 <%= IconUtil.icon("ChevronDown", "icon-md") %>
                             </div>
                         </button>
 
                         <div class="dropdown-menu" id="dropdownMenu">
-                            <p style="font-size: 11px; font-weight: 900; color: #636E72; text-transform: uppercase; margin: 0 0 10px 0;">Select Pupil in Classroom Roster</p>
+                            <p style="font-size: 11px; font-weight: 900; color: #636E72; text-transform: uppercase; margin: 0 0 10px 0;">Select Student in Classroom Roster</p>
 
                             <c:forEach var="st" items="${students}">
                                 <a href="${pageContext.request.contextPath}/teacherDashboard?studentId=${st.id}" class="student-option ${st.id == currentStudent.id ? 'selected' : ''}">

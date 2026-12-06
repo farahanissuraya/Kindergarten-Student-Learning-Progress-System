@@ -10,7 +10,9 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @WebServlet(urlPatterns = {"/learningProgress", "/ProgressServlet"})
 public class ProgressServlet extends HttpServlet {
@@ -26,6 +28,9 @@ public class ProgressServlet extends HttpServlet {
         String userRole = "Teacher";
         Integer loggedParentId = null;
         String loggedParentEmail = null;
+        Integer loggedTeacherId = null;
+        String loggedUserEmail = null;
+        String loggedUserName = null;
 
         if (session != null) {
             Object roleObj = session.getAttribute("role") != null 
@@ -35,26 +40,29 @@ public class ProgressServlet extends HttpServlet {
                 userRole = roleObj.toString().trim();
             }
 
+            if (session.getAttribute("userEmail") != null) {
+                loggedUserEmail = session.getAttribute("userEmail").toString().trim();
+            }
+            if (session.getAttribute("userName") != null) {
+                loggedUserName = session.getAttribute("userName").toString().trim();
+            }
+
             Object userObj = session.getAttribute("user");
             if (userObj instanceof Parent) {
                 loggedParentId = ((Parent) userObj).getParentID();
                 loggedParentEmail = ((Parent) userObj).getParentEmail();
             }
-            if (loggedParentId == null) {
-                loggedParentId = parseIntNullable(session.getAttribute("parentID"));
-            }
-            if (loggedParentId == null) {
-                loggedParentId = parseIntNullable(session.getAttribute("parentId"));
-            }
-            if (loggedParentId == null) {
-                loggedParentId = parseIntNullable(session.getAttribute("userID"));
-            }
-            if (loggedParentId == null) {
-                loggedParentId = parseIntNullable(session.getAttribute("userId"));
-            }
-            if (loggedParentEmail == null && session.getAttribute("userEmail") != null) {
-                loggedParentEmail = session.getAttribute("userEmail").toString();
-            }
+
+            if (loggedParentId == null) loggedParentId = parseIntNullable(session.getAttribute("parentID"));
+            if (loggedParentId == null) loggedParentId = parseIntNullable(session.getAttribute("parentId"));
+            if (loggedParentId == null) loggedParentId = parseIntNullable(session.getAttribute("userID"));
+            if (loggedParentId == null) loggedParentId = parseIntNullable(session.getAttribute("userId"));
+            if (loggedParentEmail == null) loggedParentEmail = loggedUserEmail;
+
+            loggedTeacherId = parseIntNullable(session.getAttribute("teacherID"));
+            if (loggedTeacherId == null) loggedTeacherId = parseIntNullable(session.getAttribute("teacherId"));
+            if (loggedTeacherId == null) loggedTeacherId = parseIntNullable(session.getAttribute("userID"));
+            if (loggedTeacherId == null) loggedTeacherId = parseIntNullable(session.getAttribute("userId"));
         }
 
         int studentId = -1;
@@ -69,9 +77,12 @@ public class ProgressServlet extends HttpServlet {
 
         Student currentStudent = new Student();
         List<Student> classStudents = new ArrayList<>();
+        Map<Integer, String> studentClassNames = new LinkedHashMap<>();
+        Map<Integer, String> classOptionsMap = new LinkedHashMap<>();
         
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
+                // 1. Jika Parent, pastikan parentID diperoleh
                 if ("Parent".equalsIgnoreCase(userRole) && loggedParentId == null && loggedParentEmail != null) {
                     String sqlFindParent = "SELECT parentID FROM PARENT WHERE LOWER(parentEmail) = LOWER(?)";
                     try (PreparedStatement ps = conn.prepareStatement(sqlFindParent)) {
@@ -84,26 +95,71 @@ public class ProgressServlet extends HttpServlet {
                     }
                 }
 
-                String sqlStudents = ("Parent".equalsIgnoreCase(userRole) && loggedParentId != null)
-                        ? "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
-                          "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
-                          "WHERE s.parentID = ? ORDER BY s.studentID ASC"
-                        : "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
-                          "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
-                          "ORDER BY s.studentID ASC";
+                // 2. Jika Teacher, pastikan teacherID diperoleh daripada sesi / emel / nama
+                if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId == null) {
+                    if (loggedUserEmail != null && !loggedUserEmail.isEmpty()) {
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT teacherID FROM TEACHER WHERE LOWER(teacherEmail) = LOWER(?)")) {
+                            ps.setString(1, loggedUserEmail);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) loggedTeacherId = rs.getInt("teacherID");
+                            }
+                        }
+                    }
+                    if (loggedTeacherId == null && loggedUserName != null && !loggedUserName.isEmpty()) {
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT teacherID FROM TEACHER WHERE LOWER(teacherName) LIKE LOWER(?)")) {
+                            ps.setString(1, "%" + loggedUserName + "%");
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) loggedTeacherId = rs.getInt("teacherID");
+                            }
+                        }
+                    }
+                }
+
+                // 3. Tarik senarai kelas untuk Admin filter tabs
+                String sqlClasses = "SELECT classID, className FROM CLASS ORDER BY classID ASC";
+                try (PreparedStatement psC = conn.prepareStatement(sqlClasses);
+                     ResultSet rsC = psC.executeQuery()) {
+                    while (rsC.next()) {
+                        classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                    }
+                }
+
+                // 4. Tarik senarai murid mengikut peranan & disusun kemas mengikut kelas
+                String sqlStudents;
+                if ("Parent".equalsIgnoreCase(userRole) && loggedParentId != null) {
+                    sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                                  "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                                  "WHERE s.parentID = ? ORDER BY c.classID ASC, s.studentID ASC";
+                } else if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId != null) {
+                    sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                                  "FROM STUDENT s INNER JOIN CLASS c ON s.classID = c.classID " +
+                                  "WHERE c.teacherID = ? ORDER BY s.studentID ASC";
+                } else {
+                    sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                                  "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
+                                  "ORDER BY NVL(c.classID, 999) ASC, s.studentID ASC";
+                }
 
                 try (PreparedStatement ps = conn.prepareStatement(sqlStudents)) {
                     if ("Parent".equalsIgnoreCase(userRole) && loggedParentId != null) {
                         ps.setInt(1, loggedParentId);
+                    } else if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId != null) {
+                        ps.setInt(1, loggedTeacherId);
                     }
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
                             Student st = new Student();
-                            st.setStudentID(rs.getInt("studentID"));
+                            int sid = rs.getInt("studentID");
+                            st.setStudentID(sid);
                             st.setStudentName(rs.getString("studentName"));
                             st.setStudentAge(rs.getInt("studentAge"));
                             st.setParentID(rs.getInt("parentID"));
                             st.setClassID(rs.getInt("classID"));
+
+                            String cname = rs.getString("className");
+                            studentClassNames.put(sid, (cname != null && !cname.trim().isEmpty()) ? cname.trim() : "Kindergarten 5B");
                             classStudents.add(st);
                         }
                     }
@@ -131,7 +187,8 @@ public class ProgressServlet extends HttpServlet {
             currentStudent.setStudentID(301);
             currentStudent.setStudentName("Leo Vance");
             currentStudent.setStudentAge(5);
-            currentStudent.setClassID(1);
+            currentStudent.setClassID(2);
+            studentClassNames.put(301, "Kindergarten 5B");
             classStudents.add(currentStudent);
         }
 
@@ -146,6 +203,8 @@ public class ProgressServlet extends HttpServlet {
         request.setAttribute("userRole", userRole);
         request.setAttribute("student", currentStudent);
         request.setAttribute("classStudents", classStudents);
+        request.setAttribute("studentClassNames", studentClassNames);
+        request.setAttribute("classOptionsMap", classOptionsMap);
         request.setAttribute("progressList", progressList);
 
         request.getRequestDispatcher("learningProgress.jsp").forward(request, response);

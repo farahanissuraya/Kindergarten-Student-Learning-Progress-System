@@ -118,6 +118,36 @@ body, html {
     box-shadow: 3px 3px 0px 0px #2D3436;
 }
 
+/* Tab Penapis Kelas dalam Dropdown (Admin) */
+.lp-class-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.lp-class-tab {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 2px solid #2D3436;
+    background-color: #FFFFFF;
+    color: #2D3436;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.lp-class-tab:hover:not(.active) {
+    background-color: #FAF5EF;
+}
+
+.lp-class-tab.active {
+    background-color: #FFD02C;
+    font-weight: 900;
+    box-shadow: 2px 2px 0px 0px #2D3436;
+}
+
 .nb-btn {
     background-color: #FFFFFF;
     border: 2px solid #2D3436;

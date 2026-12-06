@@ -12,7 +12,7 @@
 <%@ page import="java.time.temporal.TemporalAdjusters"%>
 
 <%
-    // 1. Semak Role & Maklumat Parent daripada Session
+    // 1. Semak Role & Maklumat Pengguna daripada Session
     String currentRole = "Teacher";
     if (session.getAttribute("role") != null) {
         currentRole = session.getAttribute("role").toString();
@@ -24,7 +24,9 @@
     boolean isTeacher = !isParent && !isAdmin;
 
     Integer loggedParentId = null;
+    Integer loggedTeacherId = null;
     String loggedUserName = (String) session.getAttribute("userName");
+    String loggedUserEmail = (String) session.getAttribute("userEmail");
     Object userObj = session.getAttribute("user");
 
     if (userObj instanceof Parent) {
@@ -39,6 +41,16 @@
         loggedParentId = Integer.parseInt(session.getAttribute("parentId").toString());
     }
 
+    if (session.getAttribute("teacherID") != null) {
+        loggedTeacherId = Integer.parseInt(session.getAttribute("teacherID").toString());
+    } else if (session.getAttribute("teacherId") != null) {
+        loggedTeacherId = Integer.parseInt(session.getAttribute("teacherId").toString());
+    } else if (session.getAttribute("userID") != null) {
+        loggedTeacherId = Integer.parseInt(session.getAttribute("userID").toString());
+    } else if (session.getAttribute("userId") != null) {
+        loggedTeacherId = Integer.parseInt(session.getAttribute("userId").toString());
+    }
+
     // Semak parameter studentId dari URL jika user tukar dropdown
     int reqStudentId = -1;
     String paramSid = request.getParameter("studentId");
@@ -49,9 +61,10 @@
 
     Student activeStudent = null;
     List<Student> dropdownStudents = new ArrayList<>();
-    Map<Integer, String> studentClassNames = new HashMap<>();
+    Map<Integer, String> studentClassNames = new LinkedHashMap<>();
+    Map<Integer, String> classOptionsMap = new LinkedHashMap<>();
 
-    // 2. Tarik senarai murid terus dari Oracle DB (JOIN CLASS untuk className)
+    // 2. Tarik senarai kelas & murid dari Oracle DB (ditapis mengikut role & disusun mengikut kelas)
     try (Connection conn = DatabaseConnection.getConnection()) {
         if (conn != null) {
             if (isParent && loggedParentId == null && loggedUserName != null) {
@@ -59,24 +72,59 @@
                         "SELECT parentID FROM PARENT WHERE LOWER(parentName) LIKE LOWER(?)")) {
                     psP.setString(1, "%" + loggedUserName.trim() + "%");
                     try (ResultSet rsP = psP.executeQuery()) {
-                        if (rsP.next()) {
-                            loggedParentId = rsP.getInt("parentID");
+                        if (rsP.next()) loggedParentId = rsP.getInt("parentID");
+                    }
+                }
+            }
+
+            if (isTeacher && loggedTeacherId == null) {
+                if (loggedUserEmail != null && !loggedUserEmail.trim().isEmpty()) {
+                    try (PreparedStatement psT = conn.prepareStatement(
+                            "SELECT teacherID FROM TEACHER WHERE LOWER(teacherEmail) = LOWER(?)")) {
+                        psT.setString(1, loggedUserEmail.trim());
+                        try (ResultSet rsT = psT.executeQuery()) {
+                            if (rsT.next()) loggedTeacherId = rsT.getInt("teacherID");
+                        }
+                    }
+                }
+                if (loggedTeacherId == null && loggedUserName != null && !loggedUserName.trim().isEmpty()) {
+                    try (PreparedStatement psT = conn.prepareStatement(
+                            "SELECT teacherID FROM TEACHER WHERE LOWER(teacherName) LIKE LOWER(?)")) {
+                        psT.setString(1, "%" + loggedUserName.trim() + "%");
+                        try (ResultSet rsT = psT.executeQuery()) {
+                            if (rsT.next()) loggedTeacherId = rsT.getInt("teacherID");
                         }
                     }
                 }
             }
 
-            String sql = (isParent && loggedParentId != null)
-                    ? "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+            try (PreparedStatement psC = conn.prepareStatement("SELECT classID, className FROM CLASS ORDER BY classID ASC");
+                 ResultSet rsC = psC.executeQuery()) {
+                while (rsC.next()) {
+                    classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                }
+            }
+
+            String sql;
+            if (isParent && loggedParentId != null) {
+                sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                       "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
-                      "WHERE s.parentID = ? ORDER BY s.studentID ASC"
-                    : "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                      "WHERE s.parentID = ? ORDER BY c.classID ASC, s.studentID ASC";
+            } else if (isTeacher && loggedTeacherId != null) {
+                sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
+                      "FROM STUDENT s INNER JOIN CLASS c ON s.classID = c.classID " +
+                      "WHERE c.teacherID = ? ORDER BY s.studentID ASC";
+            } else {
+                sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                       "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
-                      "ORDER BY s.studentID ASC";
+                      "ORDER BY NVL(c.classID, 999) ASC, s.studentID ASC";
+            }
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 if (isParent && loggedParentId != null) {
                     ps.setInt(1, loggedParentId);
+                } else if (isTeacher && loggedTeacherId != null) {
+                    ps.setInt(1, loggedTeacherId);
                 }
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
@@ -90,7 +138,7 @@
 
                         String clsName = rs.getString("className");
                         String resolvedClass = (clsName != null && !clsName.trim().isEmpty())
-                                ? clsName.trim() : "Kindergarten 3B";
+                                ? clsName.trim() : "Kindergarten 5B";
                         studentClassNames.put(sid, resolvedClass);
                         dropdownStudents.add(st);
                     }
@@ -120,12 +168,12 @@
         activeStudent.setStudentID(301);
         activeStudent.setStudentName("Leo Vance");
         activeStudent.setStudentAge(5);
-        activeStudent.setClassID(1);
-        studentClassNames.put(activeStudent.getStudentID(), "Kindergarten 3B");
+        activeStudent.setClassID(2);
+        studentClassNames.put(activeStudent.getStudentID(), "Kindergarten 5B");
         dropdownStudents.add(activeStudent);
     }
 
-    String activeClassName = studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 3B");
+    String activeClassName = studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 5B");
 
     // 3. Tarik rekod pentaksiran sebenar dari Oracle dan himpunkan mengikut tarikh (1 baris = 3 domain)
     LearningProgressDAO lpDao = new LearningProgressDAO();
@@ -168,8 +216,8 @@
                           + " – "
                           + weekEnd.getDayOfMonth() + " " + malayMonths[weekEnd.getMonthValue() - 1] + " " + weekEnd.getYear();
 
-    String weeklyExistingDate = null;     // Nilai asal untuk parameter URL reportDate
-    String weeklyExistingDisplay = "";    // Format paparan Malaysia: dd-MM-yyyy
+    String weeklyExistingDate = null;
+    String weeklyExistingDisplay = "";
     String weeklyExistingMalay = "";
     String weeklyExistingDay = "";
 
@@ -206,7 +254,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning Progress Manager - Keedsflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css?v=2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css">
 </head>
 <body>
 
@@ -261,15 +309,37 @@
 
                     <!-- DROPDOWN SENARAI ANAK / MURID -->
                     <div class="lp-dropdown-menu" id="lpDropdownMenu">
-                        <p style="font-size: 11px; font-weight: 900; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 4px;">
-                            <%= isParent ? "PILIH ANAK BERDAFTAR" : "PILIH MURID" %> (<%= dropdownStudents.size() %>)
-                        </p>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px 4px;">
+                            <p style="font-size: 11px; font-weight: 900; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">
+                                <%= isParent ? "PILIH ANAK BERDAFTAR" : "PILIH MURID" %> (<span id="lpVisibleCount"><%= dropdownStudents.size() %></span>)
+                            </p>
 
-                        <% for (Student st : dropdownStudents) { 
+                            <% if (isAdmin && classOptionsMap.size() > 1) { %>
+                                <div class="lp-class-tabs">
+                                    <button type="button" class="lp-class-tab active" data-filter-class="ALL" onclick="filterDropdownByClass(this)">
+                                        All Classes (<%= dropdownStudents.size() %>)
+                                    </button>
+                                    <% for (Map.Entry<Integer, String> cEntry : classOptionsMap.entrySet()) {
+                                        String cName = cEntry.getValue();
+                                        int countInClass = 0;
+                                        for (Student sItem : dropdownStudents) {
+                                            if (cName.equalsIgnoreCase(studentClassNames.get(sItem.getStudentID()))) countInClass++;
+                                        }
+                                    %>
+                                        <button type="button" class="lp-class-tab" data-filter-class="<%= cName %>" onclick="filterDropdownByClass(this)">
+                                            <%= cName %> (<%= countInClass %>)
+                                        </button>
+                                    <% } %>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <% for (Student st : dropdownStudents) {
                             boolean isSelected = (st.getStudentID() == activeStudent.getStudentID());
-                            String stClassName = studentClassNames.getOrDefault(st.getStudentID(), "Kindergarten 3B");
+                            String stClassName = studentClassNames.getOrDefault(st.getStudentID(), "Kindergarten 5B");
                         %>
                             <a href="?studentId=<%= st.getStudentID() %>" 
+                               data-student-class="<%= stClassName %>"
                                class="lp-child-option <%= isSelected ? "active" : "" %>">
                                 <div style="display: flex; align-items: center; gap: 12px;">
                                     <span style="width: 38px; height: 38px; border-radius: 50%; background-color: <%= isSelected ? "#FFD02C" : "#FAF5EF" %>; border: 2px solid #2D3436; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -663,6 +733,26 @@
             wrapper.classList.toggle('open');
             menu.classList.toggle('show');
         }
+    }
+
+    function filterDropdownByClass(btn) {
+        const selectedClass = btn.getAttribute('data-filter-class');
+        document.querySelectorAll('.lp-class-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+
+        let visibleCount = 0;
+        document.querySelectorAll('.lp-child-option').forEach(opt => {
+            const stClass = opt.getAttribute('data-student-class');
+            if (selectedClass === 'ALL' || stClass === selectedClass) {
+                opt.style.display = 'flex';
+                visibleCount++;
+            } else {
+                opt.style.display = 'none';
+            }
+        });
+
+        const countEl = document.getElementById('lpVisibleCount');
+        if (countEl) countEl.textContent = visibleCount;
     }
 
     function openWeeklyLimitModal() {

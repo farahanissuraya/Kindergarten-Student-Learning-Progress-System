@@ -35,22 +35,52 @@ public class StudentDirectoryServlet extends HttpServlet {
         progressDAO = new LearningProgressDAO();
     }
 
-    private Map<Integer, String> fetchClassMap() {
-        Map<Integer, String> map = new LinkedHashMap<>();
-        String sql = "SELECT classID, className FROM CLASS ORDER BY classID ASC";
+    private void loadClassDetails(Map<Integer, String> classMap,
+                                  Map<Integer, String> classTeacherMap,
+                                  Map<Integer, Integer> classAgeMap,
+                                  List<Student> allStudents) {
+        String sql = "SELECT c.classID, c.className, t.teacherName " +
+                     "FROM CLASS c " +
+                     "LEFT JOIN TEACHER t ON c.teacherID = t.teacherID " +
+                     "ORDER BY c.classID ASC";
+
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                map.put(rs.getInt("classID"), rs.getString("className"));
+                int cid = rs.getInt("classID");
+                String cname = rs.getString("className");
+                String tname = rs.getString("teacherName");
+
+                classMap.put(cid, cname != null ? cname : "Kelas " + cid);
+                classTeacherMap.put(cid, (tname != null && !tname.trim().isEmpty()) ? tname : "Belum Ditetapkan");
+
+                // Padankan umur kohort berdasarkan murid dalam kelas atau nama kelas (4A -> 4, 5B -> 5, 6C -> 6)
+                int cohortAge = 0;
+                for (Student s : allStudents) {
+                    if (s.getClassID() == cid && s.getStudentAge() != null && s.getStudentAge() > 0) {
+                        cohortAge = s.getStudentAge();
+                        break;
+                    }
+                }
+                if (cohortAge == 0 && cname != null) {
+                    if (cname.contains("4")) cohortAge = 4;
+                    else if (cname.contains("5")) cohortAge = 5;
+                    else if (cname.contains("6")) cohortAge = 6;
+                }
+                if (cohortAge > 0) {
+                    classAgeMap.put(cid, cohortAge);
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        if (map.isEmpty()) {
-            map.put(1, "Kindergarten 3B");
+
+        if (classMap.isEmpty()) {
+            classMap.put(1, "Kindergarten 4A");
+            classTeacherMap.put(1, "Aina Mardhiah");
+            classAgeMap.put(1, 4);
         }
-        return map;
     }
 
     @Override
@@ -63,17 +93,24 @@ public class StudentDirectoryServlet extends HttpServlet {
             List<Student> allStudents = studentDAO.getAllStudents();
             Map<Integer, Parent> parentMap = parentDAO.getAllParentsMap();
             Map<Integer, Double> progressMap = progressDAO.getAvgProgressMap();
-            Map<Integer, String> classMap = fetchClassMap();
+
+            Map<Integer, String> classMap = new LinkedHashMap<>();
+            Map<Integer, String> classTeacherMap = new LinkedHashMap<>();
+            Map<Integer, Integer> classAgeMap = new LinkedHashMap<>();
+            loadClassDetails(classMap, classTeacherMap, classAgeMap, allStudents);
+
             int totalLogs = progressDAO.getTotalLogsCount();
 
             List<Student> filteredStudents = new ArrayList<>();
             for (Student s : allStudents) {
-                String clsName = classMap.getOrDefault(s.getClassID(), "Kindergarten 3B");
+                String clsName = classMap.getOrDefault(s.getClassID(), "Kindergarten 5B");
+                String tchrName = classTeacherMap.getOrDefault(s.getClassID(), "");
 
                 boolean matchesSearch = (searchQuery == null || searchQuery.trim().isEmpty()) ||
                         (s.getStudentName() != null && s.getStudentName().toLowerCase().contains(searchQuery.toLowerCase().trim())) ||
                         (s.getStudentIC() != null && s.getStudentIC().contains(searchQuery.trim())) ||
-                        (clsName != null && clsName.toLowerCase().contains(searchQuery.toLowerCase().trim()));
+                        (clsName != null && clsName.toLowerCase().contains(searchQuery.toLowerCase().trim())) ||
+                        (tchrName != null && tchrName.toLowerCase().contains(searchQuery.toLowerCase().trim()));
 
                 boolean matchesClass = (classFilter == null || classFilter.trim().isEmpty() || "All".equalsIgnoreCase(classFilter.trim())) ||
                         (clsName != null && clsName.equalsIgnoreCase(classFilter.trim())) ||
@@ -103,6 +140,8 @@ public class StudentDirectoryServlet extends HttpServlet {
             request.setAttribute("parentMap", parentMap);
             request.setAttribute("progressMap", progressMap);
             request.setAttribute("classMap", classMap);
+            request.setAttribute("classTeacherMap", classTeacherMap);
+            request.setAttribute("classAgeMap", classAgeMap);
 
             request.setAttribute("totalStudentsCount", allStudents.size());
             request.setAttribute("filteredCount", filteredStudents.size());

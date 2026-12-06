@@ -112,7 +112,7 @@
                                     <span class="badge-label label-amber">Enrolled Students</span>
                                     <span class="badge-value">
                                         <%= IconUtil.icon("GraduationCap", "icon-sm") %>
-                                        <span><%= totalStudents %> Pupils</span>
+                                        <span><%= totalStudents %> Students</span>
                                     </span>
                                 </div>
                             </div>
@@ -139,7 +139,7 @@
                             <!-- Card 2: Active Pupils -->
                             <div class="metric-card">
                                 <div class="metric-header">
-                                    <span class="metric-title">Active Pupils</span>
+                                    <span class="metric-title">Active Students</span>
                                     <div class="metric-icon-box bg-amber-100">
                                         <%= IconUtil.icon("Award", "icon-sm") %>
                                     </div>

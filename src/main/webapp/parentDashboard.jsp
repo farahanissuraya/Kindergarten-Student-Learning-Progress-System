@@ -7,11 +7,11 @@
 <%@ page import="java.util.*"%>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keedflix - Parent Platform</title>
+    <title>Keedflix - Portal Ibu Bapa</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/parentDashboard.css">
 </head>
@@ -46,10 +46,10 @@
                                 </div>
                                 <div>
                                     <div class="banner-title-group">
-                                        <h1 class="banner-title">Welcome back, <strong>${parentName}</strong></h1>
+                                        <h1 class="banner-title">Selamat kembali, <strong>${parentName}</strong></h1>
                                     </div>
                                     <p class="banner-subtitle">
-                                        Logged in as: ${parentTitle} &bull; Connected to <strong>${currentStudent.name}</strong>
+                                        Log masuk sebagai: ${parentTitle} &bull; Dipautkan dengan <strong>${currentStudent.name}</strong>
                                     </p>
                                 </div>
                             </div>
@@ -64,7 +64,7 @@
                         <!-- Dropdown Menu List (Senarai Anak Berdaftar Under Parent) -->
                         <div class="banner-child-menu" id="bannerChildMenu">
                             <p style="font-size: 11px; font-weight: 900; color: #636E72; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 4px;">
-                                SELECT REGISTERED CHILD (${not empty registeredChildren ? registeredChildren.size() : 1})
+                                PILIH ANAK BERDAFTAR (${not empty registeredChildren ? registeredChildren.size() : 1})
                             </p>
                             
                             <c:choose>
@@ -80,11 +80,11 @@
                                                         <p style="font-size: 15px; font-weight: 900; margin: 0; color: #2D3436;">${child.name}</p>
                                                         <c:if test="${child.id == currentStudent.id}">
                                                             <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">
-                                                                Current
+                                                                Semasa
                                                             </span>
                                                         </c:if>
                                                     </div>
-                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} &bull; Age: ${child.age}</p>
+                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} &bull; Umur: ${child.age} Tahun</p>
                                                 </div>
                                             </div>
                                             <c:if test="${child.id == currentStudent.id}">
@@ -104,9 +104,9 @@
                                             <div>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
                                                     <p style="font-size: 15px; font-weight: 900; margin: 0; color: #2D3436;">${currentStudent.name}</p>
-                                                    <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">Current</span>
+                                                    <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">Semasa</span>
                                                 </div>
-                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} &bull; Age: ${currentStudent.age}</p>
+                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} &bull; Umur: ${currentStudent.age} Tahun</p>
                                             </div>
                                         </div>
                                         <div style="background: #2D3436; color: white; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -122,46 +122,46 @@
                     <div class="metrics-grid">
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Developmental Score</span>
+                                <span class="metric-label">Skor Perkembangan</span>
                                 <div class="metric-icon-box bg-purple">
                                     <%= IconUtil.icon("Award", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${averageLevel}%</p>
-                            <p class="metric-sub">Average mastery across 3 learning areas</p>
+                            <p class="metric-sub">Purata penguasaan merentas 3 domain pembelajaran</p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Photo Evidence</span>
+                                <span class="metric-label">Bukti Bergambar</span>
                                 <div class="metric-icon-box bg-amber">
                                     <%= IconUtil.icon("Camera", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${photoProofsCount}</p>
-                            <p class="metric-sub">Classroom photos verified by educators</p>
+                            <p class="metric-sub">Foto aktiviti kelas yang disahkan oleh pendidik</p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Milestones Achieved</span>
+                                <span class="metric-label">Pencapaian Dicapai</span>
                                 <div class="metric-icon-box bg-emerald">
                                     <%= IconUtil.icon("CheckCircle", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${completedMilestones}</p>
-                            <p class="metric-sub">Certificated early learning milestones</p>
+                            <p class="metric-sub">Tahap perkembangan awal yang telah diperakui</p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Academic Cycle</span>
+                                <span class="metric-label">Sesi Akademik</span>
                                 <div class="metric-icon-box bg-rose">
                                     <%= IconUtil.icon("Calendar", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${academicCycle}</p>
-                            <p class="metric-sub">Official term portfolio certified</p>
+                            <p class="metric-sub">Portfolio rasmi penggal yang disahkan</p>
                         </div>
                     </div>
 
@@ -221,9 +221,9 @@
 
                         // Sasaran KSPK mengikut umur (4 thn = Skala 3, 5 thn = Skala 4, 6 thn = Skala 5)
                         int targetScale = (pdChildAge <= 4) ? 3 : (pdChildAge == 5) ? 4 : 5;
-                        String targetDesc = (targetScale == 3) ? "Berkembang (Developing)"
-                                          : (targetScale == 4) ? "Mahir (Proficient)"
-                                          : "Cemerlang (Mastery)";
+                        String targetDesc = (targetScale == 3) ? "Berkembang"
+                                          : (targetScale == 4) ? "Mahir"
+                                          : "Cemerlang";
 
                         List<String> belowTargetDomains = new ArrayList<>();
                         if (pdReadScore < targetScale) {
@@ -258,10 +258,6 @@
                                     <% } else { %>
                                         <span class="pd-badge-success">MENCAPAI SASARAN UMUR</span>
                                     <% } %>
-
-                                    <span class="pd-badge-target">
-                                        &#127919; Sasaran KSPK: Skala <%= targetScale %> (Skala <%= targetScale %>: <%= targetDesc %>)
-                                    </span>
                                 </div>
 
                                 <% if (isBelowTarget) { %>
@@ -290,7 +286,7 @@
                                     scrolling="no"
                                     allowtransparency="true"
                                     style="background: transparent; display: block;"
-                                    title="Radar Chart">
+                                    title="Carta Radar">
                             </iframe>
                         </div>
                         
@@ -303,7 +299,7 @@
                                     scrolling="no"
                                     allowtransparency="true"
                                     style="background: transparent; display: block;"
-                                    title="Trend Chart">
+                                    title="Carta Trend">
                             </iframe>
                         </div>
                     </div>
@@ -320,13 +316,13 @@
                                 <div>
                                     <h2 class="news-title">
                                         <span class="news-title-dot"></span>
-                                        <span>Keedflix Centre News &amp; Weekly Bulletins</span>
+                                        <span>Berita &amp; Buletin Mingguan</span>
                                     </h2>
-                                    <p class="news-subtitle">Curriculum updates, reading &amp; counting activities, and upcoming centre events for families</p>
+                                    <p class="news-subtitle">Kemas kini kurikulum, aktiviti membaca &amp; mengira, serta acara tadika akan datang untuk keluarga</p>
                                 </div>
                             </div>
                             <a href="${pageContext.request.contextPath}/NewsServlet" class="btn-view-portal">
-                                <span>View Full News Portal</span>
+                                <span>Lihat Portal Berita Penuh</span>
                                 <%= IconUtil.icon("ArrowRight", "icon-sm") %>
                             </a>
                         </div>
@@ -335,14 +331,13 @@
                         <div class="news-filters">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>
-                                Category:
+                                Kategori:
                             </span>
-                            <button type="button" class="filter-btn active" onclick="filterNews('All', this)">All</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Academic Focus', this)">Academic Focus</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Announcement', this)">Announcement</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Event', this)">Event</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Holiday', this)">Holiday</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Nutrition', this)">Nutrition</button>
+                            <button type="button" class="filter-btn active" onclick="filterNews('All', this)">Semua</button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Academic Focus', this)">Fokus Akademik</button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Announcement', this)">Pengumuman</button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Event', this)">Acara</button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Holiday', this)">Cuti</button>
                         </div>
 
                         <!-- Grid 3 Kad Berita Sebaris dari Oracle -->
@@ -363,9 +358,6 @@
                                             </c:when>
                                             <c:when test="${news.category == 'Holiday'}">
                                                 <c:set var="tagClass" value="tag-holiday" />
-                                            </c:when>
-                                            <c:when test="${news.category == 'Nutrition'}">
-                                                <c:set var="tagClass" value="tag-nutrition" />
                                             </c:when>
                                         </c:choose>
 
@@ -389,7 +381,7 @@
                                                     <c:if test="${news.pinned}">
                                                         <span class="nc-pinned">
                                                             <%= IconUtil.icon("Pin", "icon-xs") %>
-                                                            PINNED
+                                                            DISEMATKAN
                                                         </span>
                                                     </c:if>
                                                 </div>

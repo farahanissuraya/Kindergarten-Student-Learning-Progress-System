@@ -51,7 +51,14 @@
         loggedTeacherId = Integer.parseInt(session.getAttribute("userId").toString());
     }
 
-    // Semak parameter studentId dari URL jika user tukar dropdown
+    // Semak parameter classId & studentId dari URL
+    int reqClassId = -1;
+    String paramCid = request.getParameter("classId");
+    if (paramCid == null || paramCid.isEmpty()) paramCid = request.getParameter("classID");
+    if (paramCid != null && !paramCid.isEmpty()) {
+        try { reqClassId = Integer.parseInt(paramCid); } catch (Exception ignored) {}
+    }
+
     int reqStudentId = -1;
     String paramSid = request.getParameter("studentId");
     if (paramSid == null || paramSid.isEmpty()) paramSid = request.getParameter("studentID");
@@ -60,11 +67,12 @@
     }
 
     Student activeStudent = null;
-    List<Student> dropdownStudents = new ArrayList<>();
+    List<Student> allAccessibleStudents = new ArrayList<>();
     Map<Integer, String> studentClassNames = new LinkedHashMap<>();
     Map<Integer, String> classOptionsMap = new LinkedHashMap<>();
+    String teacherDisplayName = (loggedUserName != null && !loggedUserName.trim().isEmpty()) ? loggedUserName.trim() : "Guru Kelas";
 
-    // 2. Tarik senarai kelas & murid dari Oracle DB (ditapis mengikut role & disusun mengikut kelas)
+    // 2. Tarik senarai kelas & murid dari Oracle DB
     try (Connection conn = DatabaseConnection.getConnection()) {
         if (conn != null) {
             if (isParent && loggedParentId == null && loggedUserName != null) {
@@ -80,31 +88,72 @@
             if (isTeacher && loggedTeacherId == null) {
                 if (loggedUserEmail != null && !loggedUserEmail.trim().isEmpty()) {
                     try (PreparedStatement psT = conn.prepareStatement(
-                            "SELECT teacherID FROM TEACHER WHERE LOWER(teacherEmail) = LOWER(?)")) {
+                            "SELECT teacherID, teacherName FROM TEACHER WHERE LOWER(teacherEmail) = LOWER(?)")) {
                         psT.setString(1, loggedUserEmail.trim());
                         try (ResultSet rsT = psT.executeQuery()) {
-                            if (rsT.next()) loggedTeacherId = rsT.getInt("teacherID");
+                            if (rsT.next()) {
+                                loggedTeacherId = rsT.getInt("teacherID");
+                                teacherDisplayName = rsT.getString("teacherName");
+                            }
                         }
                     }
                 }
                 if (loggedTeacherId == null && loggedUserName != null && !loggedUserName.trim().isEmpty()) {
                     try (PreparedStatement psT = conn.prepareStatement(
-                            "SELECT teacherID FROM TEACHER WHERE LOWER(teacherName) LIKE LOWER(?)")) {
+                            "SELECT teacherID, teacherName FROM TEACHER WHERE LOWER(teacherName) LIKE LOWER(?)")) {
                         psT.setString(1, "%" + loggedUserName.trim() + "%");
                         try (ResultSet rsT = psT.executeQuery()) {
-                            if (rsT.next()) loggedTeacherId = rsT.getInt("teacherID");
+                            if (rsT.next()) {
+                                loggedTeacherId = rsT.getInt("teacherID");
+                                teacherDisplayName = rsT.getString("teacherName");
+                            }
+                        }
+                    }
+                }
+            } else if (isTeacher && loggedTeacherId != null) {
+                try (PreparedStatement psT = conn.prepareStatement(
+                        "SELECT teacherName FROM TEACHER WHERE teacherID = ?")) {
+                    psT.setInt(1, loggedTeacherId);
+                    try (ResultSet rsT = psT.executeQuery()) {
+                        if (rsT.next() && rsT.getString("teacherName") != null) {
+                            teacherDisplayName = rsT.getString("teacherName");
                         }
                     }
                 }
             }
 
-            try (PreparedStatement psC = conn.prepareStatement("SELECT classID, className FROM CLASS ORDER BY classID ASC");
-                 ResultSet rsC = psC.executeQuery()) {
-                while (rsC.next()) {
-                    classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+            // Tarik pilihan kelas mengikut role
+            if (isTeacher && loggedTeacherId != null) {
+                try (PreparedStatement psC = conn.prepareStatement(
+                        "SELECT classID, className FROM CLASS WHERE teacherID = ? ORDER BY classID ASC")) {
+                    psC.setInt(1, loggedTeacherId);
+                    try (ResultSet rsC = psC.executeQuery()) {
+                        while (rsC.next()) {
+                            classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                        }
+                    }
+                }
+            } else if (isParent && loggedParentId != null) {
+                try (PreparedStatement psC = conn.prepareStatement(
+                        "SELECT DISTINCT c.classID, c.className FROM CLASS c INNER JOIN STUDENT s ON s.classID = c.classID WHERE s.parentID = ? ORDER BY c.classID ASC")) {
+                    psC.setInt(1, loggedParentId);
+                    try (ResultSet rsC = psC.executeQuery()) {
+                        while (rsC.next()) {
+                            classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                        }
+                    }
+                }
+            } else {
+                try (PreparedStatement psC = conn.prepareStatement(
+                        "SELECT classID, className FROM CLASS ORDER BY classID ASC");
+                     ResultSet rsC = psC.executeQuery()) {
+                    while (rsC.next()) {
+                        classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                    }
                 }
             }
 
+            // Tarik semua murid yang dibenarkan untuk role ini
             String sql;
             if (isParent && loggedParentId != null) {
                 sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
@@ -113,7 +162,7 @@
             } else if (isTeacher && loggedTeacherId != null) {
                 sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                       "FROM STUDENT s INNER JOIN CLASS c ON s.classID = c.classID " +
-                      "WHERE c.teacherID = ? ORDER BY s.studentID ASC";
+                      "WHERE c.teacherID = ? ORDER BY c.classID ASC, s.studentID ASC";
             } else {
                 sql = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                       "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
@@ -140,7 +189,7 @@
                         String resolvedClass = (clsName != null && !clsName.trim().isEmpty())
                                 ? clsName.trim() : "Kindergarten 5B";
                         studentClassNames.put(sid, resolvedClass);
-                        dropdownStudents.add(st);
+                        allAccessibleStudents.add(st);
                     }
                 }
             }
@@ -149,33 +198,76 @@
         e.printStackTrace();
     }
 
-    if (!dropdownStudents.isEmpty()) {
-        if (reqStudentId != -1) {
-            for (Student st : dropdownStudents) {
-                if (st.getStudentID() == reqStudentId) {
-                    activeStudent = st;
-                    break;
-                }
+    // Fallback jika DB kosong
+    if (allAccessibleStudents.isEmpty()) {
+        Student dummy = new Student();
+        dummy.setStudentID(301);
+        dummy.setStudentName("Leo Vance");
+        dummy.setStudentAge(5);
+        dummy.setClassID(2);
+        studentClassNames.put(dummy.getStudentID(), "Kindergarten 5B");
+        allAccessibleStudents.add(dummy);
+        if (classOptionsMap.isEmpty()) {
+            classOptionsMap.put(2, "Kindergarten 5B");
+        }
+    }
+
+    // Tentukan kelas aktif (selectedClassId)
+    int selectedClassId = reqClassId;
+    if (selectedClassId == -1 && reqStudentId != -1) {
+        for (Student st : allAccessibleStudents) {
+            if (st.getStudentID() == reqStudentId) {
+                selectedClassId = st.getClassID();
+                break;
             }
         }
-        if (activeStudent == null) {
-            activeStudent = dropdownStudents.get(0);
+    }
+    if (selectedClassId == -1 || !classOptionsMap.containsKey(selectedClassId)) {
+        if (!classOptionsMap.isEmpty()) {
+            selectedClassId = classOptionsMap.keySet().iterator().next();
+        } else {
+            selectedClassId = allAccessibleStudents.get(0).getClassID();
         }
     }
 
-    if (activeStudent == null) {
-        activeStudent = new Student();
-        activeStudent.setStudentID(301);
-        activeStudent.setStudentName("Leo Vance");
-        activeStudent.setStudentAge(5);
-        activeStudent.setClassID(2);
-        studentClassNames.put(activeStudent.getStudentID(), "Kindergarten 5B");
-        dropdownStudents.add(activeStudent);
+    // Tapis senarai murid mengikut kelas yang dipilih (dropdownStudents)
+    List<Student> dropdownStudents = new ArrayList<>();
+    for (Student st : allAccessibleStudents) {
+        if (st.getClassID() == selectedClassId) {
+            dropdownStudents.add(st);
+        }
+    }
+    if (dropdownStudents.isEmpty()) {
+        dropdownStudents.addAll(allAccessibleStudents);
     }
 
-    String activeClassName = studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 5B");
+    // Tentukan murid aktif dalam kelas yang dipilih
+    if (reqStudentId != -1) {
+        for (Student st : dropdownStudents) {
+            if (st.getStudentID() == reqStudentId) {
+                activeStudent = st;
+                break;
+            }
+        }
+    }
+    if (activeStudent == null) {
+        activeStudent = dropdownStudents.get(0);
+    }
 
-    // 3. Tarik rekod pentaksiran sebenar dari Oracle dan himpunkan mengikut tarikh (1 baris = 3 domain)
+    int currentIdx = 0;
+    for (int i = 0; i < dropdownStudents.size(); i++) {
+        if (dropdownStudents.get(i).getStudentID() == activeStudent.getStudentID()) {
+            currentIdx = i;
+            break;
+        }
+    }
+
+    String activeClassName = classOptionsMap.getOrDefault(
+            selectedClassId,
+            studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 5B")
+    );
+
+    // 3. Tarik rekod pentaksiran sebenar dari Oracle dan himpunkan mengikut tarikh
     LearningProgressDAO lpDao = new LearningProgressDAO();
     List<LearningProgress> studentProgressList = new ArrayList<>();
     try {
@@ -254,7 +346,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning Progress Manager - Keedsflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css?v=3">
 </head>
 <body>
 
@@ -272,90 +364,149 @@
         <div class="app-content-body">
             <div class="nb-container">
 
-                <!-- CARD 2: INTERACTIVE CONSOLE HEADER WITH DROPDOWN -->
-                <div class="lp-banner-wrapper" id="lpBannerWrapper">
-                    <button type="button" class="lp-banner-btn" onclick="toggleLpDropdown()">
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-
-                                <span style="font-size: 0.8rem; font-weight: 700; color: #64748B;">
-                                    Class: <%= activeClassName %> · Student ID: #<%= activeStudent.getStudentID() %>
-                                </span>
+                <!-- CARD 1: CLASS & STUDENT SELECTOR -->
+                <div class="selector-card">
+                    <div class="selector-header">
+                        <div class="selector-title-wrap">
+                            <div class="selector-icon-box">
+                                <%= IconUtil.icon("Users", "icon-md") %>
                             </div>
-                            <h2 style="margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px;">
-                                Learning Progress: <%= activeStudent.getStudentName() %>
-                            </h2>
-                            <p style="margin: 6px 0 0 0; color: #64748B; font-size: 0.88rem; font-weight: 600; max-width: 650px;">
-                                <% if (isParent) { %>
-                                    Track your child's reading, writing, and early counting developmental milestones and educator observations.
-                                <% } else if (isAdmin) { %>
-                                    Review and manage kindergarten student learning progress logs and official developmental assessment reports.
-                                <% } else { %>
-                                    Evaluate reading, writing, and early counting milestones in real time. Log observations, calibrate domain benchmarks, and generate progress reports.
-                                <% } %>
-                            </p>
+                            <div>
+                                <h2 class="selector-heading">
+                                    <%= isParent ? "Child Selector" : "Class & Student Selector" %>
+                                </h2>
+                                <p class="selector-sub">
+                                    <%= isParent
+                                        ? "Pilih nama anak berdaftar anda untuk melihat laporan perkembangan pembelajaran."
+                                        : "Pilih kelas dan nama murid untuk melihat atau merekod perkembangan pembelajaran." %>
+                                </p>
+                            </div>
                         </div>
+                    </div>
 
-                        <div class="lp-chevron-circle" title="<%= isParent ? "Pilih anak berdaftar" : "Pilih murid" %>">
-                            <%= IconUtil.icon("ChevronDown", "icon-md") %>
-                        </div>
-                    </button>
+                    <hr class="selector-divider">
 
-                    <!-- DROPDOWN SENARAI ANAK / MURID -->
-                    <div class="lp-dropdown-menu" id="lpDropdownMenu">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px 4px;">
-                            <p style="font-size: 11px; font-weight: 900; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">
-                                <%= isParent ? "PILIH ANAK BERDAFTAR" : "PILIH MURID" %> (<span id="lpVisibleCount"><%= dropdownStudents.size() %></span>)
-                            </p>
+                    <!-- GUNA ProgressServlet SUPAYA TIADA RALAT 404 -->
+                    <form id="selectorForm" action="${pageContext.request.contextPath}/ProgressServlet" method="GET"
+                          class="selector-grid <%= isParent ? "single-col" : "" %>">
 
-                            <% if (isAdmin && classOptionsMap.size() > 1) { %>
-                                <div class="lp-class-tabs">
-                                    <button type="button" class="lp-class-tab active" data-filter-class="ALL" onclick="filterDropdownByClass(this)">
-                                        All Classes (<%= dropdownStudents.size() %>)
-                                    </button>
-                                    <% for (Map.Entry<Integer, String> cEntry : classOptionsMap.entrySet()) {
-                                        String cName = cEntry.getValue();
-                                        int countInClass = 0;
-                                        for (Student sItem : dropdownStudents) {
-                                            if (cName.equalsIgnoreCase(studentClassNames.get(sItem.getStudentID()))) countInClass++;
-                                        }
-                                    %>
-                                        <button type="button" class="lp-class-tab" data-filter-class="<%= cName %>" onclick="filterDropdownByClass(this)">
-                                            <%= cName %> (<%= countInClass %>)
-                                        </button>
-                                    <% } %>
+                        <% if (!isParent) { %>
+                            <!-- DROPDOWN 1: PILIH KELAS -->
+                            <div class="selector-box">
+                                <div class="box-icon purple">
+                                    <%= IconUtil.icon("BookOpen", "icon-md") %>
                                 </div>
-                            <% } %>
-                        </div>
-
-                        <% for (Student st : dropdownStudents) {
-                            boolean isSelected = (st.getStudentID() == activeStudent.getStudentID());
-                            String stClassName = studentClassNames.getOrDefault(st.getStudentID(), "Kindergarten 5B");
-                        %>
-                            <a href="?studentId=<%= st.getStudentID() %>" 
-                               data-student-class="<%= stClassName %>"
-                               class="lp-child-option <%= isSelected ? "active" : "" %>">
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <span style="width: 38px; height: 38px; border-radius: 50%; background-color: <%= isSelected ? "#FFD02C" : "#FAF5EF" %>; border: 2px solid #2D3436; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                        <%= IconUtil.icon("User", "icon-sm") %>
-                                    </span>
-                                    <div>
-                                        <div style="font-size: 15px; font-weight: 900; color: #2D3436;">
-                                            <%= st.getStudentName() %>
-                                        </div>
-                                        <div style="font-size: 12px; font-weight: 600; color: #64748B;">
-                                            <%= stClassName %> · Umur: <%= st.getStudentAge() %> tahun · ID: #<%= st.getStudentID() %>
-                                        </div>
+                                <div class="box-content">
+                                    <label for="classSelect" class="lbl-purple">
+                                        <%= isTeacher ? "CLASS" : "SELECT CLASS" %>
+                                    </label>
+                                    <div class="select-wrap">
+                                        <select id="classSelect" name="classId" class="neo-select" onchange="handleClassChange()">
+                                            <% for (Map.Entry<Integer, String> cEntry : classOptionsMap.entrySet()) {
+                                                int cid = cEntry.getKey();
+                                                String cname = cEntry.getValue();
+                                            %>
+                                                <option value="<%= cid %>" <%= (cid == selectedClassId) ? "selected" : "" %>>
+                                                    <%= cname %>
+                                                </option>
+                                            <% } %>
+                                        </select>
+                                    </div>
+                                    <div style="margin-top: 8px;">
+                                        <% if (isTeacher) { %>
+                                            <span class="sel-badge sel-badge-purple" style="display: inline-block;">
+                                                GURU: <%= teacherDisplayName.toUpperCase() %>
+                                            </span>
+                                        <% } else if (isAdmin) { %>
+                                            <span class="sel-badge sel-badge-purple" style="display: inline-block;">
+                                                ADMIN ACCESS · <%= classOptionsMap.size() %> KELAS
+                                            </span>
+                                        <% } %>
                                     </div>
                                 </div>
+                            </div>
+                        <% } else { %>
+                            <input type="hidden" name="classId" value="<%= selectedClassId %>">
+                        <% } %>
 
-                                <% if (isSelected) { %>
-                                    <span style="width: 14px; height: 14px; border-radius: 50%; background-color: #2D3436; display: inline-block; flex-shrink: 0;"></span>
-                                <% } %>
+                        <!-- DROPDOWN 2: PILIH NAMA MURID -->
+                        <div class="selector-box">
+                            <div class="box-icon teal">
+                                <%= IconUtil.icon("User", "icon-md") %>
+                            </div>
+                            <div class="box-content">
+                                <label for="studentSelect" class="lbl-teal">
+                                    <%= isParent ? "CHILD NAME" : "STUDENT NAME" %>
+                                </label>
+
+                                <div class="select-wrap">
+                                    <select id="studentSelect" name="studentId" class="neo-select" onchange="document.getElementById('selectorForm').submit()">
+                                        <% for (Student st : dropdownStudents) { %>
+                                            <option value="<%= st.getStudentID() %>" <%= (st.getStudentID() == activeStudent.getStudentID()) ? "selected" : "" %>>
+                                                <%= st.getStudentName() %>
+                                            </option>
+                                        <% } %>
+                                    </select>
+                                </div>
+                                <div style="margin-top: 8px;">
+                                    <span class="sel-badge sel-badge-mint" style="display: inline-block;">
+                                        <%= dropdownStudents.size() %> <%= isParent ? "ANAK BERDAFTAR" : "MURID DALAM KELAS" %>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- CARD 2: HEADER MURID AKTIF -->
+                <div class="nb-card">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                            <span style="font-size: 0.82rem; font-weight: 700; color: #64748B;">
+                                Student ID: #<%= activeStudent.getStudentID() %>
+                            </span>
+                        </div>
+                        <h2 style="margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px;">
+                            <%= activeStudent.getStudentName() %>
+                        </h2>
+                        <p style="margin: 6px 0 0 0; color: #64748B; font-size: 0.88rem; font-weight: 600; max-width: 680px;">
+                            <% if (isParent) { %>
+                                Track your child's reading, writing, and early counting developmental milestones and educator observations.
+                            <% } else if (isAdmin) { %>
+                                Review and manage kindergarten student learning progress logs and official developmental assessment reports.
+                            <% } else { %>
+                                Evaluate reading, writing, and early counting milestones in real time. Log observations, calibrate domain benchmarks, and generate progress reports.
+                            <% } %>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- BAR TINDAKAN: BAWAH CARD 2 & ATAS CARD 3 (TEACHER ONLY) -->
+                <% if (isTeacher) { %>
+                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 14px; flex-wrap: wrap; margin: -6px 0;">
+                        <% if (hasWeeklyRecord) { %>
+                            <div class="weekly-status-pill">
+                                <%= IconUtil.icon("CalendarCheck", "icon-xs") %>
+                                <span>Rekod minggu ini telah diisi (<%= weeklyExistingDisplay %>)</span>
+                            </div>
+
+                            <button type="button"
+                                    onclick="openWeeklyLimitModal()"
+                                    class="nb-btn nb-btn-yellow"
+                                    style="padding: 10px 24px; font-size: 0.9rem; opacity: 0.78;">
+                                <%= IconUtil.icon("Plus", "icon-sm") %>
+                                <span>Create Progress</span>
+                            </button>
+                        <% } else { %>
+                            <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>" 
+                               class="nb-btn nb-btn-yellow" 
+                               style="padding: 10px 24px; font-size: 0.9rem;">
+                                <%= IconUtil.icon("Plus", "icon-sm") %>
+                                <span>Create Progress</span>
                             </a>
                         <% } %>
                     </div>
-                </div>
+                <% } %>
 
                 <!-- CARD 3: PROGRESS REPORT TABLE (CURRENT + STACKED PREVIOUS RECORDS) -->
                 <div class="nb-card">
@@ -363,7 +514,7 @@
                         <div>
                             <h3 style="margin: 0; font-size: 1.4rem; font-weight: 900;">Progress Report</h3>
                             <p style="margin: 2px 0 0 0; color: #64748B; font-size: 0.82rem; font-weight: 600;">
-                                Viewing record(s) for <%= activeStudent.getStudentName() %>
+                                Viewing record(s) for <%= activeStudent.getStudentName() %> (<%= allDates.size() %>)
                             </p>
                         </div>
                     </div>
@@ -373,7 +524,6 @@
                             Tiada rekod pentaksiran ditemui dalam pangkalan data untuk <%= activeStudent.getStudentName() %>.
                         </div>
                     <% } else {
-                        // 1. PAPARAN REKOD TERKINI (CURRENT RECORD - INDEKS 0)
                         String curDateKey = allDates.get(0);
                         LearningProgress curTargetRec = groupedReports.get(curDateKey).get(0);
 
@@ -482,7 +632,7 @@
 
                         <!-- KAD 2: SEMUA REKOD TERDAHULU BERTINDAN DALAM SATU JADUAL -->
                         <% if (allDates.size() > 1) { %>
-                            <div class="nb-table-card">
+                            <div class="nb-table-card" style="margin-bottom: 0;">
                                 <div class="table-section-banner table-section-banner-gray">
                                     <span style="display: inline-flex; align-items: center; gap: 6px;">
                                         <%= IconUtil.icon("History", "icon-sm") %>
@@ -592,33 +742,6 @@
                             </div>
                         <% } %>
                     <% } %>
-
-                    <!-- HANYA TEACHER boleh Create Progress -->
-                    <% if (isTeacher) { %>
-                        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px;">
-                            <% if (hasWeeklyRecord) { %>
-                                <div class="weekly-status-pill">
-                                    <%= IconUtil.icon("CalendarCheck", "icon-xs") %>
-                                    <span>Rekod minggu ini telah diisi (<%= weeklyExistingDisplay %>)</span>
-                                </div>
-
-                                <button type="button"
-                                        onclick="openWeeklyLimitModal()"
-                                        class="nb-btn nb-btn-yellow"
-                                        style="padding: 10px 24px; font-size: 0.9rem; opacity: 0.78;">
-                                    <%= IconUtil.icon("Plus", "icon-sm") %>
-                                    <span>Create Progress</span>
-                                </button>
-                            <% } else { %>
-                                <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>" 
-                                   class="nb-btn nb-btn-yellow" 
-                                   style="padding: 10px 24px; font-size: 0.9rem;">
-                                    <%= IconUtil.icon("Plus", "icon-sm") %>
-                                    <span>Create Progress</span>
-                                </a>
-                            <% } %>
-                        </div>
-                    <% } %>
                 </div>
 
             </div>
@@ -720,54 +843,27 @@
 <% } %>
 
 <script>
-    function toggleLpDropdown() {
-        const wrapper = document.getElementById('lpBannerWrapper');
-        const menu = document.getElementById('lpDropdownMenu');
-        if (wrapper && menu) {
-            wrapper.classList.toggle('open');
-            menu.classList.toggle('show');
+    function handleClassChange() {
+        const studentSelect = document.getElementById('studentSelect');
+        if (studentSelect) {
+            studentSelect.disabled = true;
         }
-    }
-
-    function filterDropdownByClass(btn) {
-        const selectedClass = btn.getAttribute('data-filter-class');
-        document.querySelectorAll('.lp-class-tab').forEach(t => t.classList.remove('active'));
-        btn.classList.add('active');
-
-        let visibleCount = 0;
-        document.querySelectorAll('.lp-child-option').forEach(opt => {
-            const stClass = opt.getAttribute('data-student-class');
-            if (selectedClass === 'ALL' || stClass === selectedClass) {
-                opt.style.display = 'flex';
-                visibleCount++;
-            } else {
-                opt.style.display = 'none';
-            }
-        });
-
-        const countEl = document.getElementById('lpVisibleCount');
-        if (countEl) countEl.textContent = visibleCount;
+        document.getElementById('selectorForm').submit();
     }
 
     function openWeeklyLimitModal() {
         const modal = document.getElementById('weeklyLimitModal');
-        if (modal) {
-            modal.classList.add('show');
-        }
+        if (modal) modal.classList.add('show');
     }
 
     function closeWeeklyLimitModal() {
         const modal = document.getElementById('weeklyLimitModal');
-        if (modal) {
-            modal.classList.remove('show');
-        }
+        if (modal) modal.classList.remove('show');
     }
 
     function closeDeleteModal() {
         const modal = document.getElementById('deleteConfirmModal');
-        if (modal) {
-            modal.classList.remove('show');
-        }
+        if (modal) modal.classList.remove('show');
     }
 
     document.addEventListener('click', function(event) {
@@ -779,12 +875,10 @@
                 const pidEl = document.getElementById('delModalProgressID');
                 const rdateEl = document.getElementById('delModalReportDate');
                 const snameEl = document.getElementById('delModalStudentName');
-                const sumEl = document.getElementById('delModalSummary');
 
                 if (pidEl) pidEl.value = delBtn.getAttribute('data-progress-id') || '';
                 if (rdateEl) rdateEl.value = delBtn.getAttribute('data-report-date') || '';
                 if (snameEl) snameEl.innerText = delBtn.getAttribute('data-student-name') || '';
-                if (sumEl) sumEl.innerText = delBtn.getAttribute('data-summary') || '';
 
                 modal.classList.add('show');
             }
@@ -801,13 +895,6 @@
         if (event.target.closest('#btnCancelDelete') || event.target === modalOverlay) {
             closeDeleteModal();
             return;
-        }
-
-        if (!event.target.closest('#lpBannerWrapper')) {
-            const wrapper = document.getElementById('lpBannerWrapper');
-            const menu = document.getElementById('lpDropdownMenu');
-            if (wrapper) wrapper.classList.remove('open');
-            if (menu) menu.classList.remove('show');
         }
     });
 

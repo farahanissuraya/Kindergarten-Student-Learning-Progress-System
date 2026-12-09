@@ -65,6 +65,16 @@ public class ProgressServlet extends HttpServlet {
             if (loggedTeacherId == null) loggedTeacherId = parseIntNullable(session.getAttribute("userId"));
         }
 
+        int classId = -1;
+        String reqClassId = request.getParameter("classId");
+        if (reqClassId == null || reqClassId.trim().isEmpty()) {
+            reqClassId = request.getParameter("classID");
+        }
+        Integer parsedReqClassId = parseIntNullable(reqClassId);
+        if (parsedReqClassId != null) {
+            classId = parsedReqClassId;
+        }
+
         int studentId = -1;
         String reqStudentId = request.getParameter("studentId");
         if (reqStudentId == null || reqStudentId.trim().isEmpty()) {
@@ -76,26 +86,23 @@ public class ProgressServlet extends HttpServlet {
         }
 
         Student currentStudent = new Student();
+        List<Student> allStudents = new ArrayList<>();
         List<Student> classStudents = new ArrayList<>();
         Map<Integer, String> studentClassNames = new LinkedHashMap<>();
         Map<Integer, String> classOptionsMap = new LinkedHashMap<>();
         
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
-                // 1. Jika Parent, pastikan parentID diperoleh
                 if ("Parent".equalsIgnoreCase(userRole) && loggedParentId == null && loggedParentEmail != null) {
                     String sqlFindParent = "SELECT parentID FROM PARENT WHERE LOWER(parentEmail) = LOWER(?)";
                     try (PreparedStatement ps = conn.prepareStatement(sqlFindParent)) {
                         ps.setString(1, loggedParentEmail);
                         try (ResultSet rs = ps.executeQuery()) {
-                            if (rs.next()) {
-                                loggedParentId = rs.getInt("parentID");
-                            }
+                            if (rs.next()) loggedParentId = rs.getInt("parentID");
                         }
                     }
                 }
 
-                // 2. Jika Teacher, pastikan teacherID diperoleh daripada sesi / emel / nama
                 if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId == null) {
                     if (loggedUserEmail != null && !loggedUserEmail.isEmpty()) {
                         try (PreparedStatement ps = conn.prepareStatement(
@@ -117,16 +124,28 @@ public class ProgressServlet extends HttpServlet {
                     }
                 }
 
-                // 3. Tarik senarai kelas untuk Admin filter tabs
-                String sqlClasses = "SELECT classID, className FROM CLASS ORDER BY classID ASC";
-                try (PreparedStatement psC = conn.prepareStatement(sqlClasses);
-                     ResultSet rsC = psC.executeQuery()) {
-                    while (rsC.next()) {
-                        classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                // Tarik senarai kelas mengikut role
+                if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId != null) {
+                    try (PreparedStatement psC = conn.prepareStatement(
+                            "SELECT classID, className FROM CLASS WHERE teacherID = ? ORDER BY classID ASC")) {
+                        psC.setInt(1, loggedTeacherId);
+                        try (ResultSet rsC = psC.executeQuery()) {
+                            while (rsC.next()) {
+                                classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                            }
+                        }
+                    }
+                } else {
+                    try (PreparedStatement psC = conn.prepareStatement(
+                            "SELECT classID, className FROM CLASS ORDER BY classID ASC");
+                         ResultSet rsC = psC.executeQuery()) {
+                        while (rsC.next()) {
+                            classOptionsMap.put(rsC.getInt("classID"), rsC.getString("className"));
+                        }
                     }
                 }
 
-                // 4. Tarik senarai murid mengikut peranan & disusun kemas mengikut kelas
+                // Tarik senarai murid mengikut peranan
                 String sqlStudents;
                 if ("Parent".equalsIgnoreCase(userRole) && loggedParentId != null) {
                     sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
@@ -135,7 +154,7 @@ public class ProgressServlet extends HttpServlet {
                 } else if ("Teacher".equalsIgnoreCase(userRole) && loggedTeacherId != null) {
                     sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                                   "FROM STUDENT s INNER JOIN CLASS c ON s.classID = c.classID " +
-                                  "WHERE c.teacherID = ? ORDER BY s.studentID ASC";
+                                  "WHERE c.teacherID = ? ORDER BY c.classID ASC, s.studentID ASC";
                 } else {
                     sqlStudents = "SELECT s.studentID, s.studentName, s.studentAge, s.parentID, s.classID, c.className " +
                                   "FROM STUDENT s LEFT JOIN CLASS c ON s.classID = c.classID " +
@@ -160,9 +179,32 @@ public class ProgressServlet extends HttpServlet {
 
                             String cname = rs.getString("className");
                             studentClassNames.put(sid, (cname != null && !cname.trim().isEmpty()) ? cname.trim() : "Kindergarten 5B");
-                            classStudents.add(st);
+                            allStudents.add(st);
                         }
                     }
+                }
+
+                // Tentukan classId aktif
+                if (classId == -1 && studentId != -1) {
+                    for (Student st : allStudents) {
+                        if (st.getStudentID() == studentId) {
+                            classId = st.getClassID();
+                            break;
+                        }
+                    }
+                }
+                if (classId == -1 && !classOptionsMap.isEmpty()) {
+                    classId = classOptionsMap.keySet().iterator().next();
+                }
+
+                // Tapis murid dalam kelas yang dipilih
+                for (Student st : allStudents) {
+                    if (st.getClassID() == classId) {
+                        classStudents.add(st);
+                    }
+                }
+                if (classStudents.isEmpty()) {
+                    classStudents.addAll(allStudents);
                 }
 
                 if (!classStudents.isEmpty()) {
@@ -201,6 +243,7 @@ public class ProgressServlet extends HttpServlet {
         }
 
         request.setAttribute("userRole", userRole);
+        request.setAttribute("selectedClassId", classId);
         request.setAttribute("student", currentStudent);
         request.setAttribute("classStudents", classStudents);
         request.setAttribute("studentClassNames", studentClassNames);

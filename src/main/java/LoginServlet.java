@@ -26,6 +26,20 @@ public class LoginServlet extends HttpServlet {
 
         request.setCharacterEncoding("UTF-8");
 
+        String action = request.getParameter("action");
+        if ("resetPassword".equals(action)) {
+            String resetEmail = request.getParameter("resetEmail");
+            String currentRole = request.getParameter("role");
+            if (currentRole == null || currentRole.isBlank()) currentRole = "Parent";
+
+            request.setAttribute("prevRole", currentRole);
+            request.setAttribute("successMessage",
+                    "Jika e-mel " + (resetEmail != null ? resetEmail.trim() : "") +
+                    " berdaftar, pautan set semula kata laluan telah dihantar.");
+            request.getRequestDispatcher("login.jsp").forward(request, response);
+            return;
+        }
+
         String role = request.getParameter("role");
         String email = request.getParameter("email");
         String password = request.getParameter("password");
@@ -120,7 +134,6 @@ public class LoginServlet extends HttpServlet {
                         String teacherEmail = rs.getString("teacherEmail");
                         String teacherPhoneNumber = rs.getString("teacherPhoneNumber");
 
-                        // Akaun Admin dikenal pasti melalui ID khas (cth. 101) atau awalan e-mel admin
                         boolean isAdmin = (teacherID == 101)
                                 || (teacherEmail != null && teacherEmail.trim().toLowerCase().startsWith("admin"));
 

@@ -1,0 +1,416 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.IconUtil"%>
+
+<%
+    String nextStaffCode = (String) request.getAttribute("nextStaffCode");
+    if (nextStaffCode == null) {
+        response.sendRedirect(request.getContextPath() + "/TeacherServlet?action=register");
+        return;
+    }
+    String adminBadgeText = (String) request.getAttribute("adminBadgeText");
+    if (adminBadgeText == null) {
+        adminBadgeText = "ADM-101 · Principal Ward";
+    }
+%>
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Guru - Keedsflix Centre</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/registerTeacher.css?">
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="app-sidebar-wrapper">
+        <% request.setAttribute("activeTab", "teacher"); %>
+        <jsp:include page="sidebar.jsp" />
+    </aside>
+
+    <main class="app-main-wrapper">
+        <div class="app-header-wrapper">
+            <jsp:include page="header.jsp" />
+        </div>
+
+        <div class="app-content-body">
+            <div class="reg-page-container">
+
+                <!-- PENGEPALA PORTAL PENDAFTARAN GURU + GARIS PUTUS-PUTUS -->
+                <div class="reg-top-bar">
+                    <div>
+                        <span class="reg-kicker-pill">PORTAL PENDAFTARAN GURU</span>
+                        <h1 class="reg-main-title">Daftar Guru</h1>
+                    </div>
+
+                    <a href="${pageContext.request.contextPath}/TeacherServlet" class="nb-pill-btn nb-btn-white">
+                        <span>&larr; Kembali ke senarai guru</span>
+                    </a>
+                </div>
+
+                <!-- PENUNJUK 2 LANGKAH (LANGKAH 2 DIKUNCI SEHINGGA LANGKAH 1 SELESAI) -->
+                <div class="reg-stepper-grid">
+                    <div class="reg-step-tab active" id="stepTab1" onclick="goToStep(1)">
+                        <span class="reg-step-circle" id="stepCircle1">1</span>
+                        <div>
+                            <div class="reg-step-title">Maklumat peribadi</div>
+                            <div class="reg-step-desc">Langkah 1: nama, hubungan dan alamat</div>
+                        </div>
+                    </div>
+
+                    <div class="reg-step-tab locked" id="stepTab2" onclick="tryGoToStep2()">
+                        <span class="reg-step-circle" id="stepCircle2">2</span>
+                        <div>
+                            <div class="reg-step-title">Akaun dan staf</div>
+                            <div class="reg-step-desc">Langkah 2: ID staf dan kata laluan</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BORANG UTAMA 2 LANGKAH -->
+                <form id="registerTeacherForm" action="${pageContext.request.contextPath}/TeacherServlet" method="POST" onsubmit="return validateStep2BeforeSubmit()">
+                    <input type="hidden" name="action" value="registerTeacher">
+
+                    <!-- ==================== LANGKAH 1: MAKLUMAT PERIBADI GURU ==================== -->
+                    <div class="reg-card" id="stepPanel1">
+                        <div class="reg-card-head">
+                            <div class="reg-card-title-row">
+                                <%= IconUtil.icon("Users", "icon-sm") %>
+                                <h2>Maklumat peribadi guru</h2>
+                            </div>
+                            <span class="reg-step-counter">Langkah 1 daripada 2</span>
+                        </div>
+                        <p class="reg-card-sub">Masukkan maklumat guru seperti dalam kad pengenalan. Semua medan wajib diisi.</p>
+
+                        <div class="reg-field-group">
+                            <label for="teacherName">
+                                <%= IconUtil.icon("User", "icon-xs") %> Nama penuh
+                            </label>
+                            <input type="text" id="teacherName" name="teacherName" class="reg-pill-input"
+                                   placeholder="cth. Nur Aina Binti Rahman" oninput="checkStep1Status()" required>
+                        </div>
+
+                        <div class="reg-grid-2">
+                            <div class="reg-field-group">
+                                <label for="teacherIC">
+                                    <%= IconUtil.icon("CreditCard", "icon-xs") %> No. kad pengenalan (IC)
+                                </label>
+                                <input type="text" id="teacherIC" name="teacherIC" class="reg-pill-input"
+                                       placeholder="cth. 900512-10-5678" oninput="checkStep1Status()" required>
+                                <div class="reg-field-hint">Contoh format: 900512-10-5678</div>
+                            </div>
+
+                            <div class="reg-field-group">
+                                <label for="teacherPhoneNumber">
+                                    <%= IconUtil.icon("Phone", "icon-xs") %> No. telefon
+                                </label>
+                                <input type="text" id="teacherPhoneNumber" name="teacherPhoneNumber" class="reg-pill-input"
+                                       placeholder="cth. 0123456789" oninput="checkStep1Status()" required>
+                                <div class="reg-field-hint">Nombor sahaja, tanpa jarak</div>
+                            </div>
+                        </div>
+
+                        <div class="reg-field-group">
+                            <label for="teacherEmail">
+                                <%= IconUtil.icon("Mail", "icon-xs") %> Alamat emel
+                            </label>
+                            <input type="email" id="teacherEmail" name="teacherEmail" class="reg-pill-input"
+                                   placeholder="cth. nuraina@example.com" oninput="checkStep1Status()" required>
+                            <div class="reg-field-hint">Emel ini juga digunakan untuk log masuk guru</div>
+                        </div>
+
+                        <div class="reg-field-group" style="margin-bottom: 0;">
+                            <label for="teacherAddress">
+                                <%= IconUtil.icon("MapPin", "icon-xs") %> Alamat
+                            </label>
+                            <input type="text" id="teacherAddress" name="teacherAddress" class="reg-pill-input"
+                                   placeholder="cth. No. 8, Jalan Melur, Taman Bukit Indah" oninput="checkStep1Status()" required>
+                        </div>
+
+                        <div class="reg-card-footer">
+                            <span class="reg-footer-note" id="step1ValidationMsg">Lengkapkan 5 medan di atas untuk ke langkah seterusnya.</span>
+                            <button type="button" id="btnNextStep" class="nb-pill-btn nb-btn-white" onclick="tryGoToStep2()" disabled>
+                                <span>Seterusnya &rarr;</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ==================== LANGKAH 2: AKAUN DAN STAF ==================== -->
+                    <div class="reg-card" id="stepPanel2" style="display: none;">
+                        <div class="reg-card-head">
+                            <div class="reg-card-title-row">
+                                <%= IconUtil.icon("KeyRound", "icon-sm") %>
+                                <h2>Akaun dan staf</h2>
+                            </div>
+                            <span class="reg-step-counter">Langkah 2 daripada 2</span>
+                        </div>
+                        <p class="reg-card-sub">Tetapkan ID staf dan kata laluan awal. Guru boleh menukar kata laluan selepas log masuk pertama.</p>
+
+                        <!-- KOTAK RINGKASAN LANGKAH 1 -->
+                        <div class="reg-summary-box">
+                            <div class="reg-summary-top">
+                                <span class="reg-summary-heading">Ringkasan langkah 1</span>
+                                <button type="button" class="reg-edit-pill" onclick="goToStep(1)">Ubah</button>
+                            </div>
+
+                            <div class="reg-summary-grid">
+                                <div>
+                                    <div class="reg-sum-label">NAMA</div>
+                                    <div class="reg-sum-val" id="sumName">-</div>
+                                </div>
+                                <div>
+                                    <div class="reg-sum-label">NO. IC</div>
+                                    <div class="reg-sum-val" id="sumIC">-</div>
+                                </div>
+                                <div>
+                                    <div class="reg-sum-label">TELEFON</div>
+                                    <div class="reg-sum-val" id="sumPhone">-</div>
+                                </div>
+                                <div>
+                                    <div class="reg-sum-label">EMEL</div>
+                                    <div class="reg-sum-val" id="sumEmail">-</div>
+                                </div>
+                                <div style="grid-column: 1 / -1;">
+                                    <div class="reg-sum-label">ALAMAT</div>
+                                    <div class="reg-sum-val" id="sumAddress">-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ID STAF -->
+                        <div class="reg-field-group">
+                            <label for="staffCode">
+                                <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID staf
+                            </label>
+                            <input type="text" id="staffCode" name="staffCode" class="reg-pill-input"
+                                   value="<%= nextStaffCode %>" readonly>
+                            <div class="reg-field-hint">ID pekerja yang diberi sekolah</div>
+                        </div>
+
+                        <!-- KATA LALUAN AWAL & SAHKAN KATA LALUAN -->
+                        <div class="reg-grid-2">
+                            <div class="reg-field-group">
+                                <label for="teacherPassword">
+                                    <%= IconUtil.icon("Lock", "icon-xs") %> Kata laluan awal
+                                </label>
+                                <div class="reg-pass-wrap">
+                                    <input type="password" id="teacherPassword" name="teacherPassword" class="reg-pill-input"
+                                           placeholder="Minimum 6 aksara" oninput="evaluatePassword()" required>
+                                    <button type="button" class="reg-eye-btn" onclick="togglePassVisibility('teacherPassword')" aria-label="Lihat kata laluan">
+                                        <%= IconUtil.icon("Eye", "icon-xs") %>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="reg-field-group">
+                                <label for="confirmPassword">
+                                    <%= IconUtil.icon("Lock", "icon-xs") %> Sahkan kata laluan
+                                </label>
+                                <div class="reg-pass-wrap">
+                                    <input type="password" id="confirmPassword" class="reg-pill-input"
+                                           placeholder="Ulang kata laluan" oninput="evaluatePassword()" required>
+                                    <button type="button" class="reg-eye-btn" onclick="togglePassVisibility('confirmPassword')" aria-label="Lihat kata laluan">
+                                        <%= IconUtil.icon("Eye", "icon-xs") %>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PENUNJUK KEKUATAN & PADANAN KATA LALUAN -->
+                        <div class="reg-pass-meter-row">
+                            <div class="reg-bars">
+                                <span class="reg-bar" id="pBar1"></span>
+                                <span class="reg-bar" id="pBar2"></span>
+                                <span class="reg-bar" id="pBar3"></span>
+                                <span class="reg-bar" id="pBar4"></span>
+                            </div>
+                            <span class="reg-strength-text" id="strengthLabel">Masukkan kata laluan awal.</span>
+                            <span class="reg-match-badge" id="matchBadge" style="display: none;">KATA LALUAN SEPADAN</span>
+                        </div>
+
+                        <!-- KOTAK PUTUS-PUTUS: DIJANA OLEH SISTEM -->
+                        <div class="reg-system-box">
+                            <div class="reg-system-kicker">DIJANA OLEH SISTEM</div>
+                            <div class="reg-grid-2">
+                                <div>
+                                    <label class="reg-sys-label">
+                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID guru
+                                    </label>
+                                    <div class="reg-sys-readonly">Dijana selepas disimpan</div>
+                                </div>
+                                <div>
+                                    <label class="reg-sys-label">
+                                        <%= IconUtil.icon("ShieldCheck", "icon-xs") %> Didaftarkan oleh (ID admin)
+                                    </label>
+                                    <div class="reg-sys-readonly"><%= adminBadgeText %></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="reg-card-footer">
+                            <button type="button" class="nb-pill-btn nb-btn-white" onclick="goToStep(1)">
+                                <span>&larr; Kembali</span>
+                            </button>
+
+                            <button type="submit" id="btnSubmitTeacher" class="nb-pill-btn nb-btn-yellow" disabled>
+                                <span>Daftar guru &#10003;</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    function isStep1Complete() {
+        const name = document.getElementById('teacherName').value.trim();
+        const ic = document.getElementById('teacherIC').value.trim();
+        const phone = document.getElementById('teacherPhoneNumber').value.trim();
+        const emailInput = document.getElementById('teacherEmail');
+        const email = emailInput.value.trim();
+        const address = document.getElementById('teacherAddress').value.trim();
+
+        return Boolean(name && ic && phone && email && emailInput.checkValidity() && address);
+    }
+
+    function checkStep1Status() {
+        const tab2 = document.getElementById('stepTab2');
+        const btnNext = document.getElementById('btnNextStep');
+        const msgEl = document.getElementById('step1ValidationMsg');
+        const ready = isStep1Complete();
+
+        btnNext.disabled = !ready;
+
+        if (ready) {
+            tab2.classList.remove('locked');
+            msgEl.textContent = 'Semua maklumat lengkap. Klik Seterusnya untuk ke Langkah 2.';
+            msgEl.style.color = '#059669';
+        } else {
+            tab2.classList.add('locked');
+            msgEl.textContent = 'Lengkapkan 5 medan di atas untuk ke langkah seterusnya.';
+            msgEl.style.color = '#64748B';
+        }
+    }
+
+    function tryGoToStep2() {
+        if (!isStep1Complete()) {
+            const msgEl = document.getElementById('step1ValidationMsg');
+            msgEl.textContent = 'Sila lengkapkan semua 5 medan di atas dengan sah sebelum ke Langkah 2.';
+            msgEl.style.color = '#DC2626';
+            return;
+        }
+
+        document.getElementById('sumName').textContent = document.getElementById('teacherName').value.trim();
+        document.getElementById('sumIC').textContent = document.getElementById('teacherIC').value.trim();
+        document.getElementById('sumPhone').textContent = document.getElementById('teacherPhoneNumber').value.trim();
+        document.getElementById('sumEmail').textContent = document.getElementById('teacherEmail').value.trim();
+        document.getElementById('sumAddress').textContent = document.getElementById('teacherAddress').value.trim();
+
+        goToStep(2);
+    }
+
+    function goToStep(step) {
+        const panel1 = document.getElementById('stepPanel1');
+        const panel2 = document.getElementById('stepPanel2');
+        const tab1 = document.getElementById('stepTab1');
+        const tab2 = document.getElementById('stepTab2');
+        const circle1 = document.getElementById('stepCircle1');
+        const circle2 = document.getElementById('stepCircle2');
+
+        if (step === 1) {
+            panel1.style.display = 'block';
+            panel2.style.display = 'none';
+
+            tab1.className = 'reg-step-tab active';
+            circle1.innerHTML = '1';
+
+            tab2.className = isStep1Complete() ? 'reg-step-tab' : 'reg-step-tab locked';
+            circle2.innerHTML = '2';
+        } else {
+            panel1.style.display = 'none';
+            panel2.style.display = 'block';
+
+            tab1.className = 'reg-step-tab done';
+            circle1.innerHTML = '&#10003;';
+
+            tab2.className = 'reg-step-tab active';
+            circle2.innerHTML = '2';
+        }
+    }
+
+    function togglePassVisibility(inputId) {
+        const input = document.getElementById(inputId);
+        input.type = (input.type === 'password') ? 'text' : 'password';
+    }
+
+    function evaluatePassword() {
+        const pass = document.getElementById('teacherPassword').value;
+        const confirm = document.getElementById('confirmPassword').value;
+        const btnSubmit = document.getElementById('btnSubmitTeacher');
+        const bars = [
+            document.getElementById('pBar1'),
+            document.getElementById('pBar2'),
+            document.getElementById('pBar3'),
+            document.getElementById('pBar4')
+        ];
+        const strengthLabel = document.getElementById('strengthLabel');
+        const matchBadge = document.getElementById('matchBadge');
+
+        let score = 0;
+        if (pass.length >= 6) score++;
+        if (pass.length >= 8) score++;
+        if (/[A-Z]/.test(pass) || /[0-9]/.test(pass)) score++;
+        if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+        const colors = ['#5EEAD4', '#FACC15', '#FACC15', '#34D399'];
+        bars.forEach((b, idx) => {
+            b.style.backgroundColor = idx < score ? colors[Math.min(score - 1, 3)] : '#FFFFFF';
+        });
+
+        if (pass.length === 0) {
+            strengthLabel.innerHTML = 'Masukkan kata laluan awal.';
+        } else if (score <= 1) {
+            strengthLabel.innerHTML = '<strong>Lemah.</strong> Gunakan sekurang-kurangnya 6 aksara.';
+        } else if (score <= 3) {
+            strengthLabel.innerHTML = '<strong>Sederhana.</strong> Tambah simbol untuk lebih kuat.';
+        } else {
+            strengthLabel.innerHTML = '<strong>Kuat.</strong> Kata laluan selamat.';
+        }
+
+        const isMatch = (pass.length >= 4 && pass === confirm);
+        btnSubmit.disabled = !isMatch;
+
+        if (confirm.length > 0) {
+            matchBadge.style.display = 'inline-flex';
+            if (pass === confirm) {
+                matchBadge.textContent = 'KATA LALUAN SEPADAN';
+                matchBadge.className = 'reg-match-badge match-ok';
+            } else {
+                matchBadge.textContent = 'TIDAK SEPADAN';
+                matchBadge.className = 'reg-match-badge match-err';
+            }
+        } else {
+            matchBadge.style.display = 'none';
+        }
+    }
+
+    function validateStep2BeforeSubmit() {
+        const pass = document.getElementById('teacherPassword').value;
+        const confirm = document.getElementById('confirmPassword').value;
+        if (pass.length < 4 || pass !== confirm) {
+            return false;
+        }
+        return true;
+    }
+
+    // Semak status awal semasa halaman dimuatkan
+    document.addEventListener('DOMContentLoaded', checkStep1Status);
+</script>
+
+<jsp:include page="icons.jsp" />
+</body>
+</html>

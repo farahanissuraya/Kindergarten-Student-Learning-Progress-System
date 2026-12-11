@@ -19,13 +19,13 @@
 
     String pName = (request.getAttribute("parentName") != null && !request.getAttribute("parentName").toString().isEmpty())
                    ? request.getAttribute("parentName").toString()
-                   : (session.getAttribute("parentName") != null ? session.getAttribute("parentName").toString() : "Parent");
+                   : (session.getAttribute("parentName") != null ? session.getAttribute("parentName").toString() : "Ibu Bapa");
     String tName = (request.getAttribute("teacherName") != null && !request.getAttribute("teacherName").toString().isEmpty())
                    ? request.getAttribute("teacherName").toString()
-                   : (session.getAttribute("teacherName") != null ? session.getAttribute("teacherName").toString() : "Teacher");
+                   : (session.getAttribute("teacherName") != null ? session.getAttribute("teacherName").toString() : "Guru");
 
     String activeChatPartner = isTeacherView ? pName : tName;
-    String activePartnerBadge = isTeacherView ? "Parent / Guardian" : "Teacher";
+    String activePartnerBadge = isTeacherView ? "Ibu Bapa / Penjaga" : "Guru";
 %>
 
 <!DOCTYPE html>
@@ -33,10 +33,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parent-Teacher Hub - Keedsflix Centre</title>
+    <title>Hab Ibu Bapa &amp; Guru - Keedsflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-	<link rel="stylesheet" href="${pageContext.request.contextPath}/css/chat.css">
-
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/chat.css">
 </head>
 <body>
 
@@ -55,14 +54,14 @@
         <div class="app-content-body">
             <div class="nb-hub-card">
 
-                <!-- TOP YELLOW HEADER -->
+                <!-- SEPANDUK ATAS KUNING -->
                 <div class="hub-top-banner">
                     <div style="display: flex; align-items: center; gap: 14px;">
                         <div class="hub-icon-box">
                             <%= IconUtil.icon("MessageCircle", "icon-md") %>
                         </div>
                         <div>
-                            <h2 style="font-size: 1.25rem; font-weight: 900; letter-spacing: -0.3px;">Parent-Teacher Hub</h2>
+                            <h2 style="font-size: 1.25rem; font-weight: 900; letter-spacing: -0.3px;">Hab Ibu Bapa &amp; Guru</h2>
                             <p style="font-size: 0.78rem; font-weight: 600; color: #334155;">
                                 Komunikasi langsung antara guru dan penjaga berkaitan pembelajaran murid
                             </p>
@@ -81,11 +80,11 @@
 
                 <div class="chat-workspace">
 
-                    <!-- LEFT CONTACTS SIDEBAR -->
+                    <!-- BAR SISI SENARAI KENALAN KIRI -->
                     <div class="chat-sidebar">
                         <div class="search-box-wrap">
                             <span class="search-icon"><%= IconUtil.icon("Search", "icon-sm") %></span>
-                            <input type="text" class="search-input" id="chatSearchInput" placeholder="Search chats..." onkeyup="filterContacts()">
+                            <input type="text" class="search-input" id="chatSearchInput" placeholder="Cari perbualan..." onkeyup="filterContacts()">
                         </div>
 
                         <div class="security-banner">
@@ -93,7 +92,7 @@
                                 <%= IconUtil.icon("ShieldCheck", "icon-sm") %>
                             </span>
                             <div>
-                                <strong style="color: #0F766E;">End-to-End Secure:</strong> All data is fully protected and adheres strictly to school privacy agreements.
+                                <strong style="color: #0F766E;">Keselamatan Hujung-ke-Hujung:</strong> Semua data dilindungi sepenuhnya dan mematuhi dasar privasi sekolah.
                             </div>
                         </div>
 
@@ -137,7 +136,7 @@
                                             </div>
                                             <div style="min-width: 0;">
                                                 <h4 style="font-size: 0.82rem; font-weight: 900;"><%= activeChatPartner %></h4>
-                                                <p style="font-size: 0.7rem; color: #64748B; font-weight: 700;">Active Now</p>
+                                                <p style="font-size: 0.7rem; color: #64748B; font-weight: 700;">Aktif Sekarang</p>
                                             </div>
                                         </div>
                                     </div>
@@ -147,10 +146,10 @@
                         </div>
                     </div>
 
-                    <!-- RIGHT CONVERSATION AREA -->
+                    <!-- RUANG PERBUALAN KANAN -->
                     <div class="chat-main">
 
-                        <!-- Active Chat Header -->
+                        <!-- Pengepala Perbualan Aktif -->
                         <div class="chat-header">
                             <div style="display: flex; align-items: center; gap: 12px;">
                                 <div style="width: 38px; height: 38px; background: var(--yellow-accent); border: 2px solid var(--border-dark); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
@@ -162,7 +161,7 @@
                                     </h4>
                                     <div style="font-size: 0.72rem; color: #10B981; font-weight: 800; display: flex; align-items: center; gap: 5px;">
                                         <span style="width: 7px; height: 7px; background: #10B981; border-radius: 50%; display: inline-block;"></span>
-                                        Online
+                                        Dalam Talian
                                     </div>
                                 </div>
                             </div>
@@ -170,23 +169,23 @@
                             <div class="header-tools">
                                 <span title="Audio"><%= IconUtil.icon("Volume2", "icon-sm") %></span>
                                 <span style="color: #CBD5E1;">|</span>
-                                <span title="Voice Call"><%= IconUtil.icon("Phone", "icon-sm") %></span>
-                                <span title="Video Call"><%= IconUtil.icon("Video", "icon-sm") %></span>
-                                <span title="More Options"><%= IconUtil.icon("MoreVertical", "icon-sm") %></span>
+                                <span title="Panggilan Suara"><%= IconUtil.icon("Phone", "icon-sm") %></span>
+                                <span title="Panggilan Video"><%= IconUtil.icon("Video", "icon-sm") %></span>
+                                <span title="Pilihan Lain"><%= IconUtil.icon("MoreVertical", "icon-sm") %></span>
                             </div>
                         </div>
 
-                        <!-- Sub-Header Strip -->
+                        <!-- Jalur Sub-Pengepala -->
                         <div class="sim-banner">
                             <span style="color: #6D28D9; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;">
-                                <%= IconUtil.icon("Sparkles", "icon-xs") %> Direct messaging with <%= activeChatPartner %>!
+                                <%= IconUtil.icon("Sparkles", "icon-xs") %> Mesej terus bersama <%= activeChatPartner %>!
                             </span>
                             <span style="color: #64748B; font-weight: 600;">
-                                Select quick templates below to ask questions!
+                                Pilih templat pantas di bawah untuk bertanya soalan!
                             </span>
                         </div>
 
-                        <!-- MESSAGE STREAM -->
+                        <!-- ALIRAN MESEJ -->
                         <div class="msg-stream" id="msgStream">
                             <%
                                 SimpleDateFormat timeFmt = new SimpleDateFormat("hh:mm a");
@@ -195,7 +194,7 @@
                                     for (Chat chat : chatHistory) {
                                         String msgRole = (chat.getSenderRole() != null) ? chat.getSenderRole() : "Parent";
                                         boolean isOwn = msgRole.equalsIgnoreCase(currentRole);
-                                        String displaySender = "parent".equalsIgnoreCase(msgRole) ? pName : (tName + " (Teacher)");
+                                        String displaySender = "parent".equalsIgnoreCase(msgRole) ? pName : (tName + " (Guru)");
                                         String formattedTime = (chat.getSentDateTime() != null) ? timeFmt.format(chat.getSentDateTime()) : "";
                             %>
                                         <div class="msg-group <%= isOwn ? "own" : "other" %>">
@@ -224,32 +223,32 @@
                             %>
                         </div>
 
-                        <!-- QUICK TEMPLATES -->
+                        <!-- TEMPLAT MESEJ PANTAS -->
                         <div class="quick-templates-bar">
                             <% if (isTeacherView) { %>
                                 <button type="button" class="template-pill" onclick="setQuickMsg('Selamat sejahtera, anak anda menunjukkan peningkatan yang sangat baik dalam kelas hari ini!')">
                                     <%= IconUtil.icon("Star", "icon-xs") %> Kongsi Pencapaian Murid
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Sila semak modul Learning Progress untuk laporan pentaksiran mingguan terkini.')">
+                                <button type="button" class="template-pill" onclick="setQuickMsg('Sila semak modul Kemajuan Pembelajaran untuk laporan pentaksiran mingguan terkini.')">
                                     <%= IconUtil.icon("BarChart3", "icon-xs") %> Maklum Laporan Mingguan
                                 </button>
                                 <button type="button" class="template-pill" onclick="setQuickMsg('Terima kasih atas kerjasama pihak ibu bapa dalam memantau latihan di rumah.')">
                                     <%= IconUtil.icon("HeartHandshake", "icon-xs") %> Penghargaan Penjaga
                                 </button>
                             <% } else { %>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Ask about Math progress: How is my child doing in counting activities this week?')">
-                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> Ask about Math progress
+                                <button type="button" class="template-pill" onclick="setQuickMsg('Tanya perkembangan Matematik: Bagaimanakah prestasi anak saya dalam aktiviti mengira minggu ini?')">
+                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> Tanya perkembangan Matematik
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Ask about Pencil Grip: Has there been improvement in tripod grip during writing?')">
-                                    <%= IconUtil.icon("PenTool", "icon-xs") %> Ask about Pencil Grip
+                                <button type="button" class="template-pill" onclick="setQuickMsg('Tanya cara pegang pensel: Adakah terdapat peningkatan pada cara pegangan tripod semasa menulis?')">
+                                    <%= IconUtil.icon("PenTool", "icon-xs") %> Tanya cara pegang pensel
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Thank you teacher for the detailed update and guidance!')">
-                                    <%= IconUtil.icon("Heart", "icon-xs") %> Send Encouragement
+                                <button type="button" class="template-pill" onclick="setQuickMsg('Terima kasih cikgu atas maklum balas dan bimbingan yang terperinci!')">
+                                    <%= IconUtil.icon("Heart", "icon-xs") %> Hantar Penghargaan
                                 </button>
                             <% } %>
                         </div>
 
-                        <!-- BOTTOM FORM -->
+                        <!-- BORANG INPUT BAWAH -->
                         <form action="${pageContext.request.contextPath}/ChatServlet" method="POST" class="chat-input-form">
                             <input type="hidden" name="parentID" value="<%= activeParentID %>">
                             <input type="hidden" name="teacherID" value="<%= activeTeacherID %>">
@@ -257,11 +256,11 @@
 
                             <div class="input-action-icons">
                                 <span title="Emoji"><%= IconUtil.icon("Smile", "icon-md") %></span>
-                                <span title="Attach File"><%= IconUtil.icon("Paperclip", "icon-md") %></span>
+                                <span title="Lampirkan Fail"><%= IconUtil.icon("Paperclip", "icon-md") %></span>
                             </div>
 
                             <input type="text" name="messageContent" id="messageInput" class="chat-text-input" 
-                                   placeholder="Type a message as <%= isTeacherView ? "Teacher" : "Parent" %>..." required autocomplete="off">
+                                   placeholder="Taip mesej sebagai <%= isTeacherView ? "Guru" : "Ibu Bapa" %>..." required autocomplete="off">
                             
                             <button type="submit" class="send-icon-btn" title="Hantar Mesej">
                                 <%= IconUtil.icon("Send", "icon-md") %>

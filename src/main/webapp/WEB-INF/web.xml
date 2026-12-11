@@ -44,5 +44,14 @@
         <servlet-name>ProgressServlet</servlet-name>
         <url-pattern>/ProgressServlet</url-pattern>
     </servlet-mapping>
+    
+    <servlet>
+    <servlet-name>TeacherServlet</servlet-name>
+    <servlet-class>TeacherServlet</servlet-class>
+</servlet>
+<servlet-mapping>
+    <servlet-name>TeacherServlet</servlet-name>
+    <url-pattern>/TeacherServlet</url-pattern>
+</servlet-mapping>
 
 </web-app>

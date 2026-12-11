@@ -18,6 +18,13 @@
         userRole = "Teacher";
     }
 
+    String roleMalay = "Guru";
+    if ("Admin".equalsIgnoreCase(userRole)) {
+        roleMalay = "Pentadbir";
+    } else if ("Parent".equalsIgnoreCase(userRole)) {
+        roleMalay = "Ibu Bapa";
+    }
+
     boolean canCreate = "Teacher".equalsIgnoreCase(userRole);
     boolean canUpdate = "Teacher".equalsIgnoreCase(userRole);
     boolean canDelete = "Admin".equalsIgnoreCase(userRole);
@@ -48,12 +55,20 @@
 
     String editExistingAtt = (editNews != null && editNews.getNewsAttachment() != null)
             ? editNews.getNewsAttachment().trim() : "";
+
+    String initialCatRaw = (editNews != null && editNews.getNewsCategory() != null) ? editNews.getNewsCategory() : "Academic Focus";
+    String initialCatMalay = "Fokus Akademik";
+    if ("Alert".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Amaran";
+    else if ("Announcement".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Pengumuman";
+    else if ("Event".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Acara";
+    else if ("Holiday".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Cuti";
+    else if ("Nutrition".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Pemakanan";
 %>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 <head>
     <meta charset="UTF-8">
-    <title>Keedflix Centre - News &amp; Bulletins</title>
+    <title>Keedflix Centre - Berita &amp; Buletin</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/news.css?v=6">
 </head>
@@ -74,9 +89,9 @@
                 <div class="container">
                     
                     <% if (isEditorMode) { %>
-                        <!-- ================= DEDICATED FULL-PAGE EDITOR ================= -->
+                        <!-- ================= PENYUNTING HALAMAN PENUH ================= -->
                         
-                        <!-- 1. Header Bar -->
+                        <!-- 1. Bar Pengepala -->
                         <div class="neo-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px 28px;">
                             <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                                 <a href="NewsServlet" class="btn-neo" style="background: #FFF; border-radius: 16px;">
@@ -86,18 +101,18 @@
                                 <div style="height: 24px; width: 2px; background: #CBD5E1;"></div>
                                 <div>
                                     <div style="display: flex; gap: 8px; margin-bottom: 4px;">
-                                        <span class="badge badge-academic">Keedflix Bulletin</span>
-                                        <span id="previewCatBadge" class="badge badge-academic"><%= (editNews != null) ? editNews.getNewsCategory() : "Academic Focus" %></span>
+                                        <span class="badge badge-academic">Buletin Keedflix</span>
+                                        <span id="previewCatBadge" class="badge badge-academic"><%= initialCatMalay %></span>
                                     </div>
                                     <h1 style="font-size: 1.5rem; font-weight: 900; margin: 0;"><%= (editNews != null) ? "Kemaskini Buletin Mingguan" : "Cipta Buletin Mingguan Baharu" %></h1>
                                 </div>
                             </div>
                             <div style="font-size: 0.85rem; font-weight: 800; color: #64748B;">
-                                Penerbit: <span style="color: #2D3436;">Peranan Anda</span> (<%= userRole %>)
+                                Penerbit: <span style="color: #2D3436;">Peranan Anda</span> (<%= roleMalay %>)
                             </div>
                         </div>
 
-                        <!-- 2. Live Preview Card -->
+                        <!-- 2. Kad Pratonton Langsung -->
                         <div class="neo-card" style="background: #FFFDF7;">
                             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; margin-bottom: 20px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
@@ -105,33 +120,33 @@
                                         <%= IconUtil.icon("Eye", "icon-sm") %>
                                     </div>
                                     <div>
-                                        <h3 style="font-size: 1rem; font-weight: 900; margin: 0;">Pratonton Kad Buletin (Live Preview)</h3>
+                                        <h3 style="font-size: 1rem; font-weight: 900; margin: 0;">Pratonton Kad Buletin</h3>
                                         <p style="font-size: 0.75rem; color: #64748B; margin: 0;">Paparan sebenar bagaimana kad berita ini akan kelihatan kepada ibu bapa dan guru.</p>
                                     </div>
                                 </div>
-                                <span class="badge" style="background: #FFF; border-color: #2D3436;">News Card Preview</span>
+                                <span class="badge" style="background: #FFF; border-color: #2D3436;">Pratonton Kad Berita</span>
                             </div>
 
                             <div style="max-width: 700px; margin: 0 auto; background: #FFF; border: 2.5px solid #2D3436; border-radius: 20px; padding: 24px; box-shadow: 4px 4px 0px 0px #2D3436;">
                                 <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap;">
-                                    <span id="cardPrevCat" class="badge badge-academic"><%= (editNews != null) ? editNews.getNewsCategory() : "Academic Focus" %></span>
-                                    <span id="cardPrevAud" class="badge-aud">Audience: All</span>
+                                    <span id="cardPrevCat" class="badge badge-academic"><%= initialCatMalay %></span>
+                                    <span id="cardPrevAud" class="badge-aud">Sasaran: Semua</span>
                                     <span id="cardPrevAttBadge" class="badge" style="background: #F3E8FF; color: #7E22CE; border-color: #C084FC; display: none;">0 Lampiran</span>
                                 </div>
                                 <h3 id="cardPrevTitle" style="font-size: 1.2rem; font-weight: 900; margin: 0 0 10px 0; color: #2D3436;">Tajuk Buletin Mingguan Akan Dipaparkan Di Sini...</h3>
                                 <p id="cardPrevContent" style="font-size: 0.85rem; font-weight: 600; color: #4B5563; line-height: 1.5; margin: 0 0 16px 0; white-space: pre-line;">Kandungan berita mingguan, pengumuman kurikulum, makluman aktiviti pembelajaran, dan pesanan mesra untuk keluarga akan dipaparkan di bahagian ini secara langsung semasa anda menaip...</p>
                                 
-                                <!-- Live Attachment Chips Preview -->
+                                <!-- Pratonton Cip Lampiran Langsung -->
                                 <div id="cardPrevAttList" style="display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;"></div>
 
                                 <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1.5px solid #E2E8F0; padding-top: 12px; font-size: 0.78rem; font-weight: 700; color: #64748B;">
-                                    <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> Pendidik Keedflix (<%= userRole %>)</span>
+                                    <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> Pendidik Keedflix (<%= roleMalay %>)</span>
                                     <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <%= sdf.format(new java.util.Date()) %></span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 3. Form Sections -->
+                        <!-- 3. Bahagian Borang -->
                         <form action="NewsServlet" method="POST" enctype="multipart/form-data">
                             <input type="hidden" name="action" value="<%= (editNews != null) ? "update" : "add" %>">
                             <% if (editNews != null) { %>
@@ -139,7 +154,7 @@
                             <% } %>
                             <input type="hidden" id="existingAttachmentsInput" name="existingAttachments" value="<%= editExistingAtt %>">
 
-                            <!-- Section 1: Butiran Asas -->
+                            <!-- Bahagian 1: Butiran Asas -->
                             <div class="neo-card">
                                 <div style="display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; margin-bottom: 20px;">
                                     <div style="width: 32px; height: 32px; background: #FFD02C; border: 2px solid #2D3436; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
@@ -158,7 +173,7 @@
                                     </div>
                                     <input type="text" id="inputTitle" name="title" value="<%= (editNews != null) ? editNews.getNewsTitle() : "" %>" placeholder="Contoh: Minggu Penerokaan Fonik & Bacaan Suku Kata Berirama" required oninput="updatePreview()">
                                     
-                                    <!-- Quick Topic Chips -->
+                                    <!-- Cip Topik Pantas -->
                                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
                                         <span style="font-size: 11px; font-weight: 900; color: #64748B; align-self: center;">Cadangan Topik Pantas:</span>
                                         <button type="button" class="topic-chip" onclick="applyTopic('Minggu Penerokaan Fonik & Bacaan CVC Berirama', 'Academic Focus', 'Sepanjang minggu ini, murid-murid prasekolah akan mendalami kemahiran membunyikan vokal dan konsonan serta penggabungan perkataan mudah CVC.')">Minggu Penerokaan Fonik &amp; Bacaan CVC Berirama</button>
@@ -167,42 +182,42 @@
                                     </div>
                                 </div>
 
-                                <!-- Category Selection Grid -->
+                                <!-- Grid Pemilihan Kategori -->
                                 <div class="form-group">
-                                    <label>Pilih Kategori Buletin (Bulletin Category)</label>
+                                    <label>Pilih Kategori Buletin</label>
                                     <input type="hidden" id="selectedCategoryInput" name="category" value="<%= (editNews != null) ? editNews.getNewsCategory() : "Academic Focus" %>">
                                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 8px;">
                                         <% String currentCat = editNews != null ? editNews.getNewsCategory() : "Academic Focus"; %>
-                                        <div class="cat-select-card <%= "Alert".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Alert', this)">
+                                        <div class="cat-select-card <%= "Alert".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Alert" onclick="setCategory('Alert', 'Amaran', this)">
                                             <%= IconUtil.icon("AlertTriangle", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Alert</span>
+                                            <span style="font-size: 0.8rem;">Amaran</span>
                                         </div>
-                                        <div class="cat-select-card <%= "Academic Focus".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Academic Focus', this)">
+                                        <div class="cat-select-card <%= "Academic Focus".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Academic Focus" onclick="setCategory('Academic Focus', 'Fokus Akademik', this)">
                                             <%= IconUtil.icon("BookOpen", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Academic Focus</span>
+                                            <span style="font-size: 0.8rem;">Fokus Akademik</span>
                                         </div>
-                                        <div class="cat-select-card <%= "Announcement".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Announcement', this)">
+                                        <div class="cat-select-card <%= "Announcement".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Announcement" onclick="setCategory('Announcement', 'Pengumuman', this)">
                                             <%= IconUtil.icon("Bell", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Announcement</span>
+                                            <span style="font-size: 0.8rem;">Pengumuman</span>
                                         </div>
-                                        <div class="cat-select-card <%= "Event".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Event', this)">
+                                        <div class="cat-select-card <%= "Event".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Event" onclick="setCategory('Event', 'Acara', this)">
                                             <%= IconUtil.icon("PartyPopper", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Event</span>
+                                            <span style="font-size: 0.8rem;">Acara</span>
                                         </div>
-                                        <div class="cat-select-card <%= "Holiday".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Holiday', this)">
+                                        <div class="cat-select-card <%= "Holiday".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Holiday" onclick="setCategory('Holiday', 'Cuti', this)">
                                             <%= IconUtil.icon("Palmtree", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Holiday</span>
+                                            <span style="font-size: 0.8rem;">Cuti</span>
                                         </div>
-                                        <div class="cat-select-card <%= "Nutrition".equalsIgnoreCase(currentCat) ? "selected" : "" %>" onclick="setCategory('Nutrition', this)">
+                                        <div class="cat-select-card <%= "Nutrition".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Nutrition" onclick="setCategory('Nutrition', 'Pemakanan', this)">
                                             <%= IconUtil.icon("Apple", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Nutrition</span>
+                                            <span style="font-size: 0.8rem;">Pemakanan</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Target Audience Grid -->
+                                <!-- Grid Sasaran Pembaca -->
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label>Sasaran Pembaca (Target Audience)</label>
+                                    <label>Sasaran Pembaca</label>
                                     <input type="hidden" id="selectedAudienceInput" name="targetAudience" value="<%= (editNews != null) ? editNews.getTargetAudience() : "All" %>">
                                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 8px;">
                                         <% String currentAud = editNews != null ? editNews.getTargetAudience() : "All"; %>
@@ -222,7 +237,7 @@
                                 </div>
                             </div>
 
-                            <!-- Section 2: Kandungan Mesej & Lampiran -->
+                            <!-- Bahagian 2: Kandungan Mesej & Lampiran -->
                             <div class="neo-card" style="margin-top: 24px;">
                                 <div style="display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px; margin-bottom: 20px;">
                                     <div style="width: 32px; height: 32px; background: #7BE495; border: 2px solid #2D3436; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
@@ -236,19 +251,19 @@
 
                                 <div class="form-group">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <label style="margin: 0;">Teks Kandungan Buletin (Bulletin Message)</label>
+                                        <label style="margin: 0;">Teks Kandungan Buletin</label>
                                         <span id="charCount" style="font-size: 0.75rem; color: #64748B; font-family: monospace; font-weight: 800;">0 aksara</span>
                                     </div>
                                     <textarea id="inputContent" name="content" rows="6" placeholder="Terangkan secara terperinci mengenai aktiviti mingguan, objektif pembelajaran, tarikh penting, atau pesanan praktikal untuk ibu bapa..." required oninput="updatePreview()"><%= (editNews != null) ? editNews.getNewsContent() : "" %></textarea>
                                 </div>
 
-                                <!-- Lampiran Gambar & Dokumen (Centered Dashed Dropzone) -->
+                                <!-- Lampiran Gambar & Dokumen -->
                                 <div class="att-box-wrapper">
                                     <div class="att-centered-content">
                                         <div class="att-icon-square">
                                             <%= IconUtil.icon("Image", "icon-md") %>
                                         </div>
-                                        <div class="att-title">Lampiran Gambar &amp; Dokumen (Attachments)</div>
+                                        <div class="att-title">Lampiran Gambar &amp; Dokumen</div>
                                         <div class="att-sub">Muat naik gambar aktiviti atau fail rujukan (PDF/Dokumen). Maksimum 5 lampiran (Had 5MB setiap fail).</div>
 
                                         <label for="newsAttachmentInput" class="att-upload-btn" style="margin-top: 14px;">
@@ -266,14 +281,14 @@
                                     <div id="attPreviewGrid" class="att-preview-grid" style="display: none;"></div>
                                 </div>
 
-                                <!-- Pinned Toggle Box -->
+                                <!-- Kotak Semat Pengumuman -->
                                 <div style="border: 2.5px solid #2D3436; border-radius: 16px; padding: 16px; background: #FEFCE8; display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="togglePin()">
                                     <div style="display: flex; align-items: center; gap: 12px;">
                                         <div style="width: 36px; height: 36px; background: #FFD02C; border: 2px solid #2D3436; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
                                             <%= IconUtil.icon("Pin", "icon-md") %>
                                         </div>
                                         <div>
-                                            <div style="font-weight: 900; font-size: 0.9rem;">Sematkan Sebagai Pengumuman Utama (Pin Announcement)</div>
+                                            <div style="font-weight: 900; font-size: 0.9rem;">Sematkan Sebagai Pengumuman Utama</div>
                                             <div style="font-size: 0.75rem; color: #64748B;">Buletin yang disematkan akan sentiasa berada di kedudukan paling atas suapan dengan bingkai serlahan khas.</div>
                                         </div>
                                     </div>
@@ -281,7 +296,7 @@
                                 </div>
                             </div>
 
-                            <!-- Section 3: Submit Actions Bar -->
+                            <!-- Bahagian 3: Bar Tindakan Hantar -->
                             <div class="neo-card" style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px 28px;">
                                 <div style="font-size: 0.8rem; font-weight: 700; color: #64748B; display: inline-flex; align-items: center; gap: 8px;">
                                     <%= IconUtil.icon("Info", "icon-sm") %>
@@ -303,6 +318,12 @@
                             const MAX_ATT_BYTES = 5 * 1024 * 1024; // 5MB
                             let existingPaths = [];
                             let newSelectedFiles = [];
+
+                            const AUDIENCE_LABELS = {
+                                'All': 'Semua',
+                                'Parents': 'Ibu Bapa',
+                                'Teachers': 'Guru & Staf'
+                            };
 
                             (function initAttachments() {
                                 const rawExisting = document.getElementById('existingAttachmentsInput').value;
@@ -471,15 +492,15 @@
                                 document.getElementById('charCount').innerText = content.length + ' aksara';
                             }
 
-                            function setCategory(cat, element) {
-                                document.getElementById('selectedCategoryInput').value = cat;
+                            function setCategory(catValue, catLabel, element) {
+                                document.getElementById('selectedCategoryInput').value = catValue;
                                 document.querySelectorAll('.cat-select-card').forEach(el => el.classList.remove('selected'));
                                 element.classList.add('selected');
                                 
                                 const badge = document.getElementById('previewCatBadge');
                                 const cardBadge = document.getElementById('cardPrevCat');
-                                badge.innerText = cat;
-                                cardBadge.innerText = cat;
+                                badge.innerText = catLabel;
+                                cardBadge.innerText = catLabel;
                             }
 
                             function setAudience(aud, element) {
@@ -487,19 +508,17 @@
                                 document.querySelectorAll('.audience-card').forEach(el => el.classList.remove('selected'));
                                 element.classList.add('selected');
                                 
-                                document.getElementById('cardPrevAud').innerText = 'Audience: ' + aud;
+                                document.getElementById('cardPrevAud').innerText = 'Sasaran: ' + (AUDIENCE_LABELS[aud] || aud);
                             }
 
-                            function applyTopic(title, category, sampleText) {
+                            function applyTopic(title, categoryValue, sampleText) {
                                 document.getElementById('inputTitle').value = title;
                                 document.getElementById('inputContent').value = sampleText;
                                 
-                                const cards = document.querySelectorAll('.cat-select-card');
-                                cards.forEach(card => {
-                                    if(card.innerText.includes(category)) {
-                                        card.click();
-                                    }
-                                });
+                                const targetCard = document.querySelector('.cat-select-card[data-cat-value="' + categoryValue + '"]');
+                                if (targetCard) {
+                                    targetCard.click();
+                                }
                                 updatePreview();
                             }
 
@@ -513,48 +532,50 @@
                                     updatePreview();
                                     renderAttachmentPreviews();
                                     const initAud = document.getElementById('selectedAudienceInput').value;
-                                    document.getElementById('cardPrevAud').innerText = 'Audience: ' + initAud;
+                                    document.getElementById('cardPrevAud').innerText = 'Sasaran: ' + (AUDIENCE_LABELS[initAud] || initAud);
                                 }
                             }
                         </script>
 
                     <% } else { %>
-                        <!-- ================= STANDARD FEED VIEW ================= -->
+                        <!-- ================= PAPARAN SUAPAN STANDARD ================= -->
                         <div class="neo-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
                             <div style="display: flex; gap: 16px; align-items: center;">
                                 <div style="width: 54px; height: 54px; background: #FFD02C; border: 2.5px solid #2D3436; border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0px #2D3436;">
                                     <%= IconUtil.icon("Newspaper", "icon-lg") %>
                                 </div>
                                 <div>
-                                    <h2 style="font-size: 1.6rem; font-weight: 900; margin: 0 0 4px 0;">Keedflix News &amp; Bulletins</h2>
-                                    <p style="font-size: 0.85rem; font-weight: 600; color: #64748B; margin: 0;">Curriculum updates, reading &amp; counting activities. (Role: <strong><%= userRole %></strong>)</p>
+                                    <h2 style="font-size: 1.6rem; font-weight: 900; margin: 0 0 4px 0;">Berita &amp; Buletin Keedflix</h2>
+                                    <p style="font-size: 0.85rem; font-weight: 600; color: #64748B; margin: 0;">Kemas kini kurikulum, aktiviti membaca &amp; mengira. (Peranan: <strong><%= roleMalay %></strong>)</p>
                                 </div>
                             </div>
 
                             <% if (canCreate) { %>
                                 <a href="NewsServlet?mode=create" class="btn-neo btn-yellow">
                                     <%= IconUtil.icon("Plus", "icon-sm") %>
-                                    <span>Create News</span>
+                                    <span>Cipta Berita</span>
                                 </a>
                             <% } %>
                         </div>
 
-                        <!-- Category Filter Pills (Gaya Demo) -->
+                        <!-- Bar Penapis Kategori -->
                         <div class="filter-bar-row">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>
-                                <span>Category:</span>
+                                <span>Kategori:</span>
                             </span>
                             <% 
                                 String[] cats = {"All", "Alert", "Academic Focus", "Announcement", "Event", "Holiday", "Nutrition"};
-                                for (String cat : cats) {
+                                String[] catLabels = {"Semua", "Amaran", "Fokus Akademik", "Pengumuman", "Acara", "Cuti", "Pemakanan"};
+                                for (int i = 0; i < cats.length; i++) {
+                                    String cat = cats[i];
                                     boolean isActive = selectedCategory.equalsIgnoreCase(cat);
                             %>
-                                <a href="NewsServlet?category=<%= cat %>" class="filter-pill <%= isActive ? "active" : "" %>"><%= cat %></a>
+                                <a href="NewsServlet?category=<%= cat %>" class="filter-pill <%= isActive ? "active" : "" %>"><%= catLabels[i] %></a>
                             <% } %>
                         </div>
 
-                        <!-- News Cards Grid (2 Kolum Seperti Demo) -->
+                        <!-- Grid Kad Berita (2 Kolum) -->
                         <div class="news-feed-grid">
                             <% 
                                 boolean hasNews = false;
@@ -565,25 +586,36 @@
                                         hasNews = true;
 
                                         String catRaw = item.getNewsCategory() != null ? item.getNewsCategory() : "Academic Focus";
+                                        String catDisplay = "Fokus Akademik";
                                         String badgeClass = "badge-academic";
                                         String catIcon = "BookOpen";
 
                                         if ("Alert".equalsIgnoreCase(catRaw)) {
+                                            catDisplay = "Amaran";
                                             badgeClass = "badge-alert";
                                             catIcon = "AlertTriangle";
                                         } else if ("Announcement".equalsIgnoreCase(catRaw)) {
+                                            catDisplay = "Pengumuman";
                                             badgeClass = "badge-announcement";
                                             catIcon = "Bell";
                                         } else if ("Event".equalsIgnoreCase(catRaw)) {
+                                            catDisplay = "Acara";
                                             badgeClass = "badge-event";
                                             catIcon = "PartyPopper";
                                         } else if ("Holiday".equalsIgnoreCase(catRaw)) {
+                                            catDisplay = "Cuti";
                                             badgeClass = "badge-holiday";
                                             catIcon = "Palmtree";
                                         } else if ("Nutrition".equalsIgnoreCase(catRaw)) {
+                                            catDisplay = "Pemakanan";
                                             badgeClass = "badge-nutrition";
                                             catIcon = "Apple";
                                         }
+
+                                        String audRaw = item.getTargetAudience() != null ? item.getTargetAudience() : "All";
+                                        String audDisplay = "Semua";
+                                        if ("Parents".equalsIgnoreCase(audRaw)) audDisplay = "Ibu Bapa";
+                                        else if ("Teachers".equalsIgnoreCase(audRaw)) audDisplay = "Guru & Staf";
 
                                         String rawAtt = (item.getNewsAttachment() != null) ? item.getNewsAttachment().trim() : "";
                                         String[] attArray = rawAtt.isEmpty() ? new String[0] : rawAtt.split(",");
@@ -592,7 +624,8 @@
                                 <div class="feed-news-card news-card-clickable <%= item.isPinned() ? "is-pinned" : "" %>" 
                                      data-title="<%= item.getNewsTitle().replace("\"", "&quot;") %>"
                                      data-category="<%= catRaw %>"
-                                     data-audience="<%= item.getTargetAudience() != null ? item.getTargetAudience() : "All" %>"
+                                     data-category-label="<%= catDisplay %>"
+                                     data-audience="<%= audDisplay %>"
                                      data-content="<%= item.getNewsContent().replace("\"", "&quot;") %>"
                                      data-author="<%= teacherDisplay.replace("\"", "&quot;") %>"
                                      data-date="<%= item.getNewsDate() != null ? sdf.format(item.getNewsDate()) : "-" %>"
@@ -600,20 +633,20 @@
                                      data-attachments="<%= rawAtt.replace("\"", "&quot;") %>"
                                      onclick="openDetailModalFromCard(this)">
                                     <div>
-                                        <!-- Top Badges & Action Buttons Row -->
+                                        <!-- Baris Lencana Atas & Butang Tindakan -->
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 10px;">
                                             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                                                 <span class="badge <%= badgeClass %>">
                                                     <%= IconUtil.icon(catIcon, "icon-xs") %>
-                                                    <span><%= catRaw %></span>
+                                                    <span><%= catDisplay %></span>
                                                 </span>
                                                 <% if (item.isPinned()) { %>
                                                     <span class="badge badge-pinned">
                                                         <%= IconUtil.icon("Pin", "icon-xs") %>
-                                                        <span>PINNED</span>
+                                                        <span>DISEMATKAN</span>
                                                     </span>
                                                 <% } %>
-                                                <span class="badge-aud">Audience: <%= item.getTargetAudience() != null ? item.getTargetAudience() : "All" %></span>
+                                                <span class="badge-aud">Sasaran: <%= audDisplay %></span>
                                                 <% if (attArray.length > 0) { %>
                                                     <span class="badge badge-att-count">
                                                         <%= IconUtil.icon("Paperclip", "icon-xs") %>
@@ -622,7 +655,7 @@
                                                 <% } %>
                                             </div>
 
-                                            <!-- Butang Edit / Padam -->
+                                            <!-- Butang Sunting / Padam -->
                                             <% if (canUpdate || canDelete) { %>
                                                 <div style="display: flex; gap: 6px; flex-shrink: 0;" onclick="event.stopPropagation();">
                                                     <% if (canUpdate) { %>
@@ -634,7 +667,7 @@
                                                         <form action="NewsServlet" method="POST" style="margin: 0;">
                                                             <input type="hidden" name="action" value="delete">
                                                             <input type="hidden" name="newsID" value="<%= item.getNewsID() %>">
-                                                            <button type="submit" class="card-icon-btn card-icon-btn-danger" onclick="return confirm('Padam buletin ini?');" title="Padam">
+                                                            <button type="submit" class="card-icon-btn card-icon-btn-danger" onclick="return confirm('Adakah anda pasti mahu memadam buletin ini?');" title="Padam">
                                                                 <%= IconUtil.icon("Trash2", "icon-xs") %>
                                                             </button>
                                                         </form>
@@ -643,13 +676,13 @@
                                             <% } %>
                                         </div>
 
-                                        <!-- Title -->
+                                        <!-- Tajuk -->
                                         <h3 class="feed-card-title"><%= item.getNewsTitle() %></h3>
 
-                                        <!-- Content Excerpt -->
+                                        <!-- Petikan Kandungan -->
                                         <p class="feed-card-excerpt"><%= item.getNewsContent() %></p>
 
-                                        <!-- Attachment Chips (jika ada) -->
+                                        <!-- Cip Lampiran (jika ada) -->
                                         <% if (attArray.length > 0) { %>
                                             <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
                                                 <% for (String attPath : attArray) {
@@ -667,7 +700,7 @@
                                         <% } %>
                                     </div>
 
-                                    <!-- Card Footer -->
+                                    <!-- Pengaki Kad -->
                                     <div class="feed-card-footer">
                                         <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <%= teacherDisplay %></span>
                                         <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <%= item.getNewsDate() != null ? sdf.format(item.getNewsDate()) : "-" %></span>
@@ -693,16 +726,16 @@
         </main>
     </div>
 
-    <!-- MODAL DETAIL BULETIN (READ DETAIL POPUP) -->
+    <!-- MODAL BUTIRAN BULETIN -->
     <div id="newsDetailModal" class="modal-overlay" onclick="closeDetailModal(event)">
         <div class="modal-detail-card" onclick="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 12px;">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <span id="modalCatBadge" class="badge badge-academic">Category</span>
+                    <span id="modalCatBadge" class="badge badge-academic">Kategori</span>
                     <span id="modalPinBadge" class="badge badge-pinned" style="display: none;">
-                        <%= IconUtil.icon("Pin", "icon-xs") %> PINNED
+                        <%= IconUtil.icon("Pin", "icon-xs") %> DISEMATKAN
                     </span>
-                    <span id="modalAudBadge" class="badge-aud">Audience: All</span>
+                    <span id="modalAudBadge" class="badge-aud">Sasaran: Semua</span>
                 </div>
                 <button type="button" onclick="closeDetailModalDirect()" style="background: #FFFFFF; border: 2.5px solid #2D3436; border-radius: 12px; font-weight: 900; width: 36px; height: 36px; cursor: pointer; box-shadow: 2px 2px 0px #2D3436; display: flex; align-items: center; justify-content: center;">
                     <%= IconUtil.icon("X", "icon-sm") %>
@@ -715,7 +748,7 @@
                 <p id="modalContent" style="font-size: 0.95rem; font-weight: 600; color: #2D3436; line-height: 1.6; margin: 0; white-space: pre-line;"></p>
             </div>
 
-            <!-- Bahagian Lampiran di dalam Modal Detail -->
+            <!-- Bahagian Lampiran di dalam Modal Butiran -->
             <div id="modalAttachmentsSection" style="display: none; margin-bottom: 20px;">
                 <div style="font-size: 0.8rem; font-weight: 900; color: #2D3436; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                     <%= IconUtil.icon("Paperclip", "icon-xs") %>
@@ -725,24 +758,24 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1.5px solid #E2E8F0; padding-top: 14px; font-size: 0.8rem; font-weight: 700; color: #64748B;">
-                <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <span id="modalAuthor">Teacher Name</span></span>
-                <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <span id="modalDate">Date</span></span>
+                <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <span id="modalAuthor">Nama Guru</span></span>
+                <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <span id="modalDate">Tarikh</span></span>
             </div>
         </div>
     </div>
 
-    <!-- IMAGE LIGHTBOX VIEWER (ZOOM + LEFT/RIGHT GALLERY) -->
+    <!-- PEMAPAR GALERI GAMBAR (ZOOM + KIRI/KANAN) -->
     <div id="imageLightboxModal" class="lightbox-overlay" onclick="closeLightbox(event)">
         <div class="lightbox-topbar" onclick="event.stopPropagation();">
             <div class="lightbox-info">
                 <span id="lbCounter" class="lightbox-counter">1 / 1</span>
-                <span id="lbFilename" class="lightbox-filename">image.jpg</span>
+                <span id="lbFilename" class="lightbox-filename">gambar.jpg</span>
             </div>
             <div class="lightbox-controls">
-                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(-0.35)" title="Zoom Out">&minus;</button>
+                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(-0.35)" title="Zum Keluar">&minus;</button>
                 <span id="lbZoomLabel" class="lb-zoom-level">100%</span>
-                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(0.35)" title="Zoom In">+</button>
-                <button type="button" class="lb-ctrl-btn" onclick="resetLightboxZoom()" title="Reset Saiz">Reset</button>
+                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(0.35)" title="Zum Masuk">+</button>
+                <button type="button" class="lb-ctrl-btn" onclick="resetLightboxZoom()" title="Tetapkan Semula Saiz">Set Semula</button>
                 <button type="button" class="lb-ctrl-btn lb-close-btn" onclick="closeLightboxDirect()" title="Tutup">&times;</button>
             </div>
         </div>
@@ -750,7 +783,7 @@
         <button type="button" id="lbPrevBtn" class="lb-nav-btn lb-prev" onclick="event.stopPropagation(); navigateLightbox(-1);" title="Gambar Sebelumnya">&#8249;</button>
 
         <div class="lightbox-stage" onclick="event.stopPropagation();">
-            <img id="lbImage" src="" alt="Preview" class="lightbox-img" onclick="toggleLightboxQuickZoom()">
+            <img id="lbImage" src="" alt="Pratonton" class="lightbox-img" onclick="toggleLightboxQuickZoom()">
         </div>
 
         <button type="button" id="lbNextBtn" class="lb-nav-btn lb-next" onclick="event.stopPropagation(); navigateLightbox(1);" title="Gambar Seterusnya">&#8250;</button>
@@ -765,7 +798,8 @@
         function openDetailModalFromCard(cardEl) {
             const title = cardEl.getAttribute('data-title') || '';
             const category = cardEl.getAttribute('data-category') || 'Academic Focus';
-            const audience = cardEl.getAttribute('data-audience') || 'All';
+            const categoryLabel = cardEl.getAttribute('data-category-label') || 'Fokus Akademik';
+            const audience = cardEl.getAttribute('data-audience') || 'Semua';
             const content = cardEl.getAttribute('data-content') || '';
             const author = cardEl.getAttribute('data-author') || '';
             const date = cardEl.getAttribute('data-date') || '';
@@ -776,10 +810,10 @@
             document.getElementById('modalContent').innerText = content;
             document.getElementById('modalAuthor').innerText = author;
             document.getElementById('modalDate').innerText = date;
-            document.getElementById('modalAudBadge').innerText = 'Audience: ' + audience;
+            document.getElementById('modalAudBadge').innerText = 'Sasaran: ' + audience;
 
             const catBadge = document.getElementById('modalCatBadge');
-            catBadge.innerText = category;
+            catBadge.innerText = categoryLabel;
             catBadge.className = 'badge';
             const catLower = category.toLowerCase();
             if (catLower === 'alert') {

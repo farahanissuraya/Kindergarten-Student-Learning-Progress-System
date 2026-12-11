@@ -10,6 +10,7 @@
 <%@ page import="java.time.*"%>
 <%@ page import="java.time.format.DateTimeFormatter"%>
 <%@ page import="java.time.temporal.TemporalAdjusters"%>
+<%@ page import="java.net.URLEncoder"%>
 
 <%
     // 1. Semak Role & Maklumat Pengguna daripada Session
@@ -254,14 +255,6 @@
         activeStudent = dropdownStudents.get(0);
     }
 
-    int currentIdx = 0;
-    for (int i = 0; i < dropdownStudents.size(); i++) {
-        if (dropdownStudents.get(i).getStudentID() == activeStudent.getStudentID()) {
-            currentIdx = i;
-            break;
-        }
-    }
-
     String activeClassName = classOptionsMap.getOrDefault(
             selectedClassId,
             studentClassNames.getOrDefault(activeStudent.getStudentID(), "Kindergarten 5B")
@@ -288,7 +281,7 @@
 
     List<String> allDates = new ArrayList<>(groupedReports.keySet());
 
-    // 4. Semak sama ada minggu semasa (Isnin - Ahad) sudah mempunyai rekod pentaksiran
+    // 4. Semak rekod minggu semasa (Isnin - Ahad) bagi SELURUH KELAS & murid aktif
     String[] malayMonths = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
                             "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
     String[] malayDays = {"", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"};
@@ -308,6 +301,39 @@
                           + " – "
                           + weekEnd.getDayOfMonth() + " " + malayMonths[weekEnd.getMonthValue() - 1] + " " + weekEnd.getYear();
 
+    // Semakan peringkat KELAS (mewakili seluruh kelas di penjuru kanan atas)
+    String classWeeklyExistingDisplay = "";
+    int classAssessedPupilsCount = 0;
+
+    if (isTeacher) {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            if (conn != null) {
+                String sqlClassWeek =
+                    "SELECT COUNT(DISTINCT lp.studentID) AS assessedCnt, MAX(lp.progressDate) AS latestDate " +
+                    "FROM LEARNINGPROGRESS lp " +
+                    "INNER JOIN STUDENT s ON lp.studentID = s.studentID " +
+                    "WHERE s.classID = ? AND lp.progressDate BETWEEN ? AND ?";
+                try (PreparedStatement psCw = conn.prepareStatement(sqlClassWeek)) {
+                    psCw.setInt(1, selectedClassId);
+                    psCw.setDate(2, java.sql.Date.valueOf(weekStart));
+                    psCw.setDate(3, java.sql.Date.valueOf(weekEnd));
+                    try (ResultSet rsCw = psCw.executeQuery()) {
+                        if (rsCw.next()) {
+                            classAssessedPupilsCount = rsCw.getInt("assessedCnt");
+                            java.sql.Date d = rsCw.getDate("latestDate");
+                            if (d != null) {
+                                classWeeklyExistingDisplay = d.toLocalDate().format(dmyFormatter);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Semakan peringkat MURID AKTIF (untuk modal & pautan edit rekod minggu ini)
     String weeklyExistingDate = null;
     String weeklyExistingDisplay = "";
     String weeklyExistingMalay = "";
@@ -336,7 +362,12 @@
             break;
         }
     }
-    boolean hasWeeklyRecord = (weeklyExistingDate != null);
+
+    boolean hasClassWeeklyRecord = (classAssessedPupilsCount > 0 || weeklyExistingDate != null);
+    String topBadgeDateDisplay = !classWeeklyExistingDisplay.isEmpty() ? classWeeklyExistingDisplay : weeklyExistingDisplay;
+    boolean hasStudentWeeklyRecord = (weeklyExistingDate != null);
+    String createProgressClassUrl = request.getContextPath() + "/createProgress.jsp?className=" +
+            URLEncoder.encode(activeClassName, "UTF-8") + "&studentId=" + activeStudent.getStudentID();
 %>
 
 <!DOCTYPE html>
@@ -344,9 +375,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Learning Progress Manager - Keedsflix Centre</title>
+    <title>Pengurusan Kemajuan Pembelajaran - Keedsflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css?v=3">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css?v=5">
 </head>
 <body>
 
@@ -364,29 +395,62 @@
         <div class="app-content-body">
             <div class="nb-container">
 
-                <!-- CARD 1: CLASS & STUDENT SELECTOR -->
+                <!-- KAD 1: PILIHAN KELAS & MURID -->
                 <div class="selector-card">
                     <div class="selector-header">
                         <div class="selector-title-wrap">
                             <div class="selector-icon-box">
                                 <%= IconUtil.icon("Users", "icon-md") %>
                             </div>
-                            <div>
+                            <div class="selector-title-text">
                                 <h2 class="selector-heading">
-                                    <%= isParent ? "Child Selector" : "Class & Student Selector" %>
+                                    <%= isParent ? "Pilihan Anak" : "Pilihan Kelas & Murid" %>
                                 </h2>
                                 <p class="selector-sub">
                                     <%= isParent
-                                        ? "Pilih nama anak berdaftar anda untuk melihat laporan perkembangan pembelajaran."
-                                        : "Pilih kelas dan nama murid untuk melihat atau merekod perkembangan pembelajaran." %>
+                                        ? "Pilih nama anak berdaftar untuk melihat laporan perkembangan."
+                                        : "Pilih kelas dan murid untuk melihat atau merekod perkembangan." %>
                                 </p>
                             </div>
                         </div>
+
+                        <!-- PENJURU KANAN ATAS: STATUS REKOD MINGGU & BUTANG REKOD BARU -->
+                        <% if (isTeacher) { %>
+                            <div class="selector-top-actions">
+                                <% if (hasClassWeeklyRecord) { %>
+                                    <div class="weekly-status-pill" title="<%= classAssessedPupilsCount %> daripada <%= dropdownStudents.size() %> murid telah dinilai minggu ini">
+                                        <%= IconUtil.icon("CalendarCheck", "icon-xs") %>
+                                        <span>Diisi (<%= topBadgeDateDisplay %>)</span>
+                                    </div>
+
+                                    <% if (hasStudentWeeklyRecord) { %>
+                                        <button type="button"
+                                                onclick="openWeeklyLimitModal()"
+                                                class="nb-btn nb-btn-yellow selector-create-btn">
+                                            <%= IconUtil.icon("Plus", "icon-sm") %>
+                                            <span>Rekod Kemajuan</span>
+                                        </button>
+                                    <% } else { %>
+                                        <a href="<%= createProgressClassUrl %>"
+                                           class="nb-btn nb-btn-yellow selector-create-btn">
+                                            <%= IconUtil.icon("Plus", "icon-sm") %>
+                                            <span>Rekod Kemajuan</span>
+                                        </a>
+                                    <% } %>
+                                <% } else { %>
+                                    <a href="<%= createProgressClassUrl %>"
+                                       class="nb-btn nb-btn-yellow selector-create-btn">
+                                        <%= IconUtil.icon("Plus", "icon-sm") %>
+                                        <span>Rekod Kemajuan</span>
+                                    </a>
+                                <% } %>
+                            </div>
+                        <% } %>
                     </div>
 
                     <hr class="selector-divider">
 
-                    <!-- GUNA ProgressServlet SUPAYA TIADA RALAT 404 -->
+                    <!-- BORANG PILIHAN KELAS & MURID -->
                     <form id="selectorForm" action="${pageContext.request.contextPath}/ProgressServlet" method="GET"
                           class="selector-grid <%= isParent ? "single-col" : "" %>">
 
@@ -398,7 +462,7 @@
                                 </div>
                                 <div class="box-content">
                                     <label for="classSelect" class="lbl-purple">
-                                        <%= isTeacher ? "CLASS" : "SELECT CLASS" %>
+                                        <%= isTeacher ? "KELAS" : "PILIH KELAS" %>
                                     </label>
                                     <div class="select-wrap">
                                         <select id="classSelect" name="classId" class="neo-select" onchange="handleClassChange()">
@@ -412,14 +476,17 @@
                                             <% } %>
                                         </select>
                                     </div>
-                                    <div style="margin-top: 8px;">
+                                    <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
                                         <% if (isTeacher) { %>
                                             <span class="sel-badge sel-badge-purple" style="display: inline-block;">
                                                 GURU: <%= teacherDisplayName.toUpperCase() %>
                                             </span>
+                                            <span class="sel-badge sel-badge-mint" style="display: inline-block;">
+                                                <%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> DINILAI MINGGU INI
+                                            </span>
                                         <% } else if (isAdmin) { %>
                                             <span class="sel-badge sel-badge-purple" style="display: inline-block;">
-                                                ADMIN ACCESS · <%= classOptionsMap.size() %> KELAS
+                                                AKSES ADMIN · <%= classOptionsMap.size() %> KELAS
                                             </span>
                                         <% } %>
                                     </div>
@@ -436,7 +503,7 @@
                             </div>
                             <div class="box-content">
                                 <label for="studentSelect" class="lbl-teal">
-                                    <%= isParent ? "CHILD NAME" : "STUDENT NAME" %>
+                                    <%= isParent ? "NAMA ANAK" : "NAMA MURID" %>
                                 </label>
 
                                 <div class="select-wrap">
@@ -458,63 +525,36 @@
                     </form>
                 </div>
 
-                <!-- CARD 2: HEADER MURID AKTIF -->
+                <!-- KAD 2: MAKLUMAT MURID AKTIF -->
                 <div class="nb-card">
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
                             <span style="font-size: 0.82rem; font-weight: 700; color: #64748B;">
-                                Student ID: #<%= activeStudent.getStudentID() %>
+                                ID Murid: #<%= activeStudent.getStudentID() %>
                             </span>
                         </div>
                         <h2 style="margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px;">
                             <%= activeStudent.getStudentName() %>
                         </h2>
-                        <p style="margin: 6px 0 0 0; color: #64748B; font-size: 0.88rem; font-weight: 600; max-width: 680px;">
+                        <p style="margin: 6px 0 0 0; color: #64748B; font-size: 0.88rem; font-weight: 600; max-width: 1080px;">
                             <% if (isParent) { %>
-                                Track your child's reading, writing, and early counting developmental milestones and educator observations.
+                                Pantau pencapaian perkembangan membaca, menulis, dan mengira awal anak anda serta catatan pemerhatian guru.
                             <% } else if (isAdmin) { %>
-                                Review and manage kindergarten student learning progress logs and official developmental assessment reports.
+                                Semak dan urus log kemajuan pembelajaran murid tadika serta laporan pentaksiran perkembangan rasmi.
                             <% } else { %>
-                                Evaluate reading, writing, and early counting milestones in real time. Log observations, calibrate domain benchmarks, and generate progress reports.
+                                Nilai pencapaian membaca, menulis, dan mengira awal secara masa nyata. Rekod pemerhatian, selaraskan penanda aras domain, dan jana laporan kemajuan.
                             <% } %>
                         </p>
                     </div>
                 </div>
 
-                <!-- BAR TINDAKAN: BAWAH CARD 2 & ATAS CARD 3 (TEACHER ONLY) -->
-                <% if (isTeacher) { %>
-                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 14px; flex-wrap: wrap; margin: -6px 0;">
-                        <% if (hasWeeklyRecord) { %>
-                            <div class="weekly-status-pill">
-                                <%= IconUtil.icon("CalendarCheck", "icon-xs") %>
-                                <span>Rekod minggu ini telah diisi (<%= weeklyExistingDisplay %>)</span>
-                            </div>
-
-                            <button type="button"
-                                    onclick="openWeeklyLimitModal()"
-                                    class="nb-btn nb-btn-yellow"
-                                    style="padding: 10px 24px; font-size: 0.9rem; opacity: 0.78;">
-                                <%= IconUtil.icon("Plus", "icon-sm") %>
-                                <span>Create Progress</span>
-                            </button>
-                        <% } else { %>
-                            <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>" 
-                               class="nb-btn nb-btn-yellow" 
-                               style="padding: 10px 24px; font-size: 0.9rem;">
-                                <%= IconUtil.icon("Plus", "icon-sm") %>
-                                <span>Create Progress</span>
-                            </a>
-                        <% } %>
-                    </div>
-                <% } %>
-
-                <!-- CARD 3: PROGRESS REPORT TABLE (CURRENT + STACKED PREVIOUS RECORDS) -->
+                <!-- KAD 3: JADUAL LAPORAN KEMAJUAN (REKOD TERKINI + REKOD TERDAHULU) -->
                 <div class="nb-card">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
                         <div>
-                            <h3 style="margin: 0; font-size: 1.4rem; font-weight: 900;">Progress Report</h3>
+                            <h3 style="margin: 0; font-size: 1.4rem; font-weight: 900;">Laporan Kemajuan</h3>
                             <p style="margin: 2px 0 0 0; color: #64748B; font-size: 0.82rem; font-weight: 600;">
-                                Viewing record(s) for <%= activeStudent.getStudentName() %> (<%= allDates.size() %>)
+                                Memaparkan <%= allDates.size() %> rekod untuk <%= activeStudent.getStudentName() %>
                             </p>
                         </div>
                     </div>
@@ -546,12 +586,12 @@
                         int curTargetPct = (int) Math.round(curTargetRec.getProgressPercentage());
                         String curSummaryText = "Rekod " + curDisplayDate + " • Purata " + curTargetPct + "%";
                     %>
-                        <!-- KAD 1: REKOD TERKINI -->
+                        <!-- JADUAL 1: REKOD TERKINI -->
                         <div class="nb-table-card">
                             <div class="table-section-banner">
                                 <span style="display: inline-flex; align-items: center; gap: 6px;">
                                     <%= IconUtil.icon("Sparkles", "icon-sm") %>
-                                    REKOD TERKINI (CURRENT RECORD)
+                                    REKOD TERKINI
                                 </span>
                                 <span class="nb-badge-mint" style="font-size: 10px;">
                                     Tarikh Aktif: <%= curDisplayDate %>
@@ -561,9 +601,9 @@
                             <table class="nb-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 20%;">Date</th>
-                                        <th style="width: 62%;">Content</th>
-                                        <th style="width: 18%; text-align: center;">Action</th>
+                                        <th style="width: 20%;">Tarikh</th>
+                                        <th style="width: 62%;">Kandungan</th>
+                                        <th style="width: 18%; text-align: center;">Tindakan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -573,7 +613,7 @@
                                             <div style="font-size: 0.78rem; font-weight: 700; color: #64748B; margin-top: 2px;"><%= curMalayDate %></div>
                                             <div style="margin-top: 8px;">
                                                 <span class="nb-badge-mint" style="font-size: 9px; padding: 2px 8px;">
-                                                    <%= IconUtil.icon("Star", "icon-xs") %> CURRENT RECORD
+                                                    <%= IconUtil.icon("Star", "icon-xs") %> REKOD SEMASA
                                                 </span>
                                             </div>
                                         </td>
@@ -581,15 +621,15 @@
                                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                                                 <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
                                                     <%= IconUtil.icon("BookOpen", "icon-xs") %>
-                                                    Reading (Skala <%= curTargetRec.getReadingRating() %>/5 · <%= curTargetRec.getReadingRating() * 20 %>%)
+                                                    Membaca (Skala <%= curTargetRec.getReadingRating() %>/5 · <%= curTargetRec.getReadingRating() * 20 %>%)
                                                 </span>
                                                 <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
                                                     <%= IconUtil.icon("PenTool", "icon-xs") %>
-                                                    Writing (Skala <%= curTargetRec.getWritingRating() %>/5 · <%= curTargetRec.getWritingRating() * 20 %>%)
+                                                    Menulis (Skala <%= curTargetRec.getWritingRating() %>/5 · <%= curTargetRec.getWritingRating() * 20 %>%)
                                                 </span>
                                                 <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
                                                     <%= IconUtil.icon("BarChart3", "icon-xs") %>
-                                                    Counting (Skala <%= curTargetRec.getCountingRating() %>/5 · <%= curTargetRec.getCountingRating() * 20 %>%)
+                                                    Mengira (Skala <%= curTargetRec.getCountingRating() %>/5 · <%= curTargetRec.getCountingRating() * 20 %>%)
                                                 </span>
                                             </div>
                                             <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
@@ -601,14 +641,14 @@
                                                 <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= curDateKey %>"
                                                    class="nb-btn nb-btn-yellow"
                                                    style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                    <%= IconUtil.icon("Eye", "icon-xs") %> View
+                                                    <%= IconUtil.icon("Eye", "icon-xs") %> Lihat
                                                 </a>
 
                                                 <% if (isTeacher) { %>
                                                     <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= curDateKey %>"
                                                        class="nb-btn"
                                                        style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                        <%= IconUtil.icon("Edit2", "icon-xs") %> Edit
+                                                        <%= IconUtil.icon("Edit2", "icon-xs") %> Sunting
                                                     </a>
                                                 <% } %>
 
@@ -630,13 +670,13 @@
                             </table>
                         </div>
 
-                        <!-- KAD 2: SEMUA REKOD TERDAHULU BERTINDAN DALAM SATU JADUAL -->
+                        <!-- JADUAL 2: SEMUA REKOD TERDAHULU BERTINDAN DALAM SATU JADUAL -->
                         <% if (allDates.size() > 1) { %>
                             <div class="nb-table-card" style="margin-bottom: 0;">
                                 <div class="table-section-banner table-section-banner-gray">
                                     <span style="display: inline-flex; align-items: center; gap: 6px;">
                                         <%= IconUtil.icon("History", "icon-sm") %>
-                                        REKOD TERDAHULU (PREVIOUS RECORD)
+                                        REKOD TERDAHULU
                                     </span>
                                     <span class="nb-badge-gray" style="font-size: 10px;">
                                         <%= allDates.size() - 1 %> Rekod Arkib
@@ -646,9 +686,9 @@
                                 <table class="nb-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 20%;">Date</th>
-                                            <th style="width: 62%;">Content</th>
-                                            <th style="width: 18%; text-align: center;">Action</th>
+                                            <th style="width: 20%;">Tarikh</th>
+                                            <th style="width: 62%;">Kandungan</th>
+                                            <th style="width: 18%; text-align: center;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -683,7 +723,7 @@
                                                     <div style="font-size: 0.78rem; font-weight: 700; color: #64748B; margin-top: 2px;"><%= malayDate %></div>
                                                     <div style="margin-top: 8px;">
                                                         <span class="nb-badge-gray" style="font-size: 9px; padding: 2px 8px;">
-                                                            <%= IconUtil.icon("Clock", "icon-xs") %> ARCHIVE
+                                                            <%= IconUtil.icon("Clock", "icon-xs") %> ARKIB
                                                         </span>
                                                     </div>
                                                 </td>
@@ -691,15 +731,15 @@
                                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                                                         <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
                                                             <%= IconUtil.icon("BookOpen", "icon-xs") %>
-                                                            Reading (Skala <%= rowTargetRec.getReadingRating() %>/5 · <%= rowTargetRec.getReadingRating() * 20 %>%)
+                                                            Membaca (Skala <%= rowTargetRec.getReadingRating() %>/5 · <%= rowTargetRec.getReadingRating() * 20 %>%)
                                                         </span>
                                                         <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
                                                             <%= IconUtil.icon("PenTool", "icon-xs") %>
-                                                            Writing (Skala <%= rowTargetRec.getWritingRating() %>/5 · <%= rowTargetRec.getWritingRating() * 20 %>%)
+                                                            Menulis (Skala <%= rowTargetRec.getWritingRating() %>/5 · <%= rowTargetRec.getWritingRating() * 20 %>%)
                                                         </span>
                                                         <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
                                                             <%= IconUtil.icon("BarChart3", "icon-xs") %>
-                                                            Counting (Skala <%= rowTargetRec.getCountingRating() %>/5 · <%= rowTargetRec.getCountingRating() * 20 %>%)
+                                                            Mengira (Skala <%= rowTargetRec.getCountingRating() %>/5 · <%= rowTargetRec.getCountingRating() * 20 %>%)
                                                         </span>
                                                     </div>
                                                     <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
@@ -711,14 +751,14 @@
                                                         <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= dateKey %>"
                                                            class="nb-btn nb-btn-yellow"
                                                            style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                            <%= IconUtil.icon("Eye", "icon-xs") %> View
+                                                            <%= IconUtil.icon("Eye", "icon-xs") %> Lihat
                                                         </a>
 
                                                         <% if (isTeacher) { %>
                                                             <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= dateKey %>"
                                                                class="nb-btn"
                                                                style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                                <%= IconUtil.icon("Edit2", "icon-xs") %> Edit
+                                                                <%= IconUtil.icon("Edit2", "icon-xs") %> Sunting
                                                             </a>
                                                         <% } %>
 
@@ -749,8 +789,8 @@
     </main>
 </div>
 
-<!-- MODAL AMARAN HAD PENTAKSIRAN 1 KALI SEMINGGU (TEACHER) -->
-<% if (isTeacher && hasWeeklyRecord) { %>
+<!-- MODAL AMARAN HAD PENTAKSIRAN 1 KALI SEMINGGU (GURU) -->
+<% if (isTeacher && hasStudentWeeklyRecord) { %>
 <div class="wk-modal-overlay" id="weeklyLimitModal">
     <div class="wk-modal-card">
         <div class="wk-modal-top">
@@ -770,7 +810,7 @@
         </div>
 
         <p class="wk-desc">
-            Pentaksiran kemajuan murid ditetapkan hanya <strong>sekali setiap minggu</strong>. Murid <strong><%= activeStudent.getStudentName() %></strong> sudah mempunyai rekod pentaksiran bagi minggu semasa.
+            Pentaksiran kemajuan kelas <strong><%= activeClassName %></strong> sudah direkodkan bagi minggu semasa (<strong><%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> murid</strong>). Murid aktif <strong><%= activeStudent.getStudentName() %></strong> juga sudah mempunyai rekod bagi minggu ini.
         </p>
 
         <div class="wk-info-box">
@@ -785,10 +825,10 @@
         </div>
 
         <p class="wk-sub-note">
-            Anda boleh menyemak laporan minggu ini atau mengemaskini rekod sedia ada tanpa mencipta rekod baharu pada minggu yang sama.
+            Anda boleh menyemak laporan minggu ini, mengemaskini rekod sedia ada, atau teruskan ke borang kelas jika terdapat murid yang belum dinilai.
         </p>
 
-        <div class="wk-actions">
+        <div class="wk-actions-three">
             <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= weeklyExistingDate %>"
                class="wk-btn-action wk-btn-white">
                 <%= IconUtil.icon("Eye", "icon-xs") %>
@@ -796,16 +836,22 @@
             </a>
 
             <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= weeklyExistingDate %>"
-               class="wk-btn-action wk-btn-yellow">
+               class="wk-btn-action wk-btn-white">
                 <%= IconUtil.icon("Edit2", "icon-xs") %>
-                <span>Edit Rekod Minggu Ini</span>
+                <span>Sunting Rekod</span>
+            </a>
+
+            <a href="<%= createProgressClassUrl %>"
+               class="wk-btn-action wk-btn-yellow">
+                <%= IconUtil.icon("Users", "icon-xs") %>
+                <span>Borang Kelas</span>
             </a>
         </div>
     </div>
 </div>
 <% } %>
 
-<!-- CUSTOM DELETE CONFIRMATION MODAL (ADMIN ONLY) -->
+<!-- MODAL PENGESAHAN PADAM REKOD (ADMIN SAHAJA) -->
 <% if (isAdmin) { %>
 <div class="del-modal-overlay" id="deleteConfirmModal">
     <div class="del-modal-box">
@@ -815,10 +861,10 @@
             </div>
             <div>
                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 900; color: #1E293B;">
-                    Delete Evaluation Record?
+                    Padam Rekod Penilaian?
                 </h3>
                 <p style="margin: 3px 0 0 0; font-size: 0.78rem; font-weight: 600; color: #64748B;">
-                    This action will remove the record from <span id="delModalStudentName"><%= activeStudent.getStudentName() %></span>'s file.
+                    Tindakan ini akan memadam rekod daripada fail <span id="delModalStudentName"><%= activeStudent.getStudentName() %></span>.
                 </p>
             </div>
         </div>
@@ -831,10 +877,10 @@
 
             <div class="del-modal-actions">
                 <button type="button" class="btn-modal-cancel" id="btnCancelDelete">
-                    Cancel
+                    Batal
                 </button>
                 <button type="submit" class="btn-modal-confirm">
-                    Confirm Delete
+                    Sahkan Padam
                 </button>
             </div>
         </form>

@@ -49,7 +49,6 @@
                     <!-- Banner -->
                     <div class="directory-banner">
                         <div>
-                            <span class="banner-badge">Administrator Console</span>
                             <h1 class="banner-title">Student Directory &amp; Profiles</h1>
                             <p class="banner-subtitle">Centralized Oracle database registry for Keedflix Centre cohorts</p>
                         </div>
@@ -58,50 +57,6 @@
                                 <%= IconUtil.icon("UserPlus", "icon-sm") %>
                                 <span>Enroll New Student</span>
                             </button>
-                        </div>
-                    </div>
-
-                    <!-- Quick Stats -->
-                    <div class="stats-grid">
-                        <div class="stat-card">
-                            <div class="stat-icon" style="background-color: #FFD02C;">
-                                <%= IconUtil.icon("Users", "icon-md") %>
-                            </div>
-                            <div>
-                                <p class="stat-lbl">Enrolled Students</p>
-                                <p class="stat-val"><%= totalStudentsCount != null ? totalStudentsCount : 0 %> Children</p>
-                            </div>
-                        </div>
-
-                        <div class="stat-card">
-                            <div class="stat-icon" style="background-color: #D1F7E8;">
-                                <%= IconUtil.icon("Trophy", "icon-md") %>
-                            </div>
-                            <div>
-                                <p class="stat-lbl">Cohort Avg Progress</p>
-                                <p class="stat-val"><%= cohortAvgProgress != null ? cohortAvgProgress : 0.0 %>%</p>
-                            </div>
-                        </div>
-
-                        <div class="stat-card">
-                            <div class="stat-icon" style="background-color: #EDE9FE;">
-                                <%= IconUtil.icon("BookOpen", "icon-md") %>
-                            </div>
-                            <div>
-                                <p class="stat-lbl">Active Cohorts</p>
-                                <p class="stat-val"><%= classMap != null ? classMap.size() : 3 %> Kelas Aktif</p>
-                                <p class="stat-sub">4, 5 &amp; 6 Tahun &bull; 1 Guru / Kelas</p>
-                            </div>
-                        </div>
-
-                        <div class="stat-card">
-                            <div class="stat-icon" style="background-color: #FFE3E3;">
-                                <%= IconUtil.icon("ClipboardList", "icon-md") %>
-                            </div>
-                            <div>
-                                <p class="stat-lbl">Progress Logs</p>
-                                <p class="stat-val"><%= totalLogsCount != null ? totalLogsCount : 0 %> Logged</p>
-                            </div>
                         </div>
                     </div>
 

@@ -1,5 +1,6 @@
 package dao;
 
+import bean.Class;
 import bean.Teacher;
 import util.DatabaseConnection;
 
@@ -15,13 +16,12 @@ public class TeacherDAO {
 
     public boolean addTeacher(Teacher teacher) throws Exception {
         String sqlStaff = "INSERT INTO STAFF (staffID, staffRole) VALUES (?, 'Teacher')";
-        String sqlTeacher = "INSERT INTO TEACHER (teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, teacherIC, teacherAddress, adminID) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sqlTeacher = "INSERT INTO TEACHER (teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID) " +
+                            "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
 
-            // Jika teacherID belum ditetapkan, jana ID baharu berdasarkan STAFF / TEACHER
             int newId = teacher.getTeacherID();
             if (newId <= 0) {
                 String sqlNextId = "SELECT GREATEST(NVL((SELECT MAX(staffID) FROM STAFF), 0), NVL((SELECT MAX(teacherID) FROM TEACHER), 0)) + 1 AS nextId FROM DUAL";
@@ -37,23 +37,19 @@ public class TeacherDAO {
             try (PreparedStatement psStaff = conn.prepareStatement(sqlStaff);
                  PreparedStatement pstmt = conn.prepareStatement(sqlTeacher)) {
 
-                // 1. Masukkan ke jadual induk STAFF dahulu
                 psStaff.setInt(1, newId);
                 psStaff.executeUpdate();
 
-                // 2. Masukkan ke jadual TEACHER
                 pstmt.setInt(1, newId);
                 pstmt.setString(2, teacher.getTeacherName());
                 pstmt.setString(3, teacher.getTeacherEmail());
                 pstmt.setString(4, teacher.getTeacherPassword());
                 pstmt.setString(5, teacher.getTeacherPhoneNumber());
-                pstmt.setString(6, teacher.getTeacherIC());
-                pstmt.setString(7, teacher.getTeacherAddress());
 
                 if (teacher.getAdminID() != null && teacher.getAdminID() > 0) {
-                    pstmt.setInt(8, teacher.getAdminID());
+                    pstmt.setInt(6, teacher.getAdminID());
                 } else {
-                    pstmt.setNull(8, Types.INTEGER);
+                    pstmt.setNull(6, Types.INTEGER);
                 }
 
                 int rows = pstmt.executeUpdate();
@@ -71,7 +67,7 @@ public class TeacherDAO {
     }
 
     public Teacher getTeacherById(int teacherID) throws Exception {
-        String sql = "SELECT * FROM TEACHER WHERE teacherID = ?";
+        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID FROM TEACHER WHERE teacherID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -84,8 +80,6 @@ public class TeacherDAO {
                     teacher.setTeacherEmail(rs.getString("teacherEmail"));
                     teacher.setTeacherPassword(rs.getString("teacherPassword"));
                     teacher.setTeacherPhoneNumber(rs.getString("teacherPhoneNumber"));
-                    teacher.setTeacherIC(rs.getString("teacherIC"));
-                    teacher.setTeacherAddress(rs.getString("teacherAddress"));
                     int adminID = rs.getInt("adminID");
                     teacher.setAdminID(rs.wasNull() ? null : adminID);
                     return teacher;
@@ -99,7 +93,7 @@ public class TeacherDAO {
 
     public List<Teacher> getAllTeachers() throws Exception {
         List<Teacher> list = new ArrayList<>();
-        String sql = "SELECT * FROM TEACHER ORDER BY teacherID ASC";
+        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID FROM TEACHER ORDER BY teacherID ASC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
@@ -111,8 +105,6 @@ public class TeacherDAO {
                 teacher.setTeacherEmail(rs.getString("teacherEmail"));
                 teacher.setTeacherPassword(rs.getString("teacherPassword"));
                 teacher.setTeacherPhoneNumber(rs.getString("teacherPhoneNumber"));
-                teacher.setTeacherIC(rs.getString("teacherIC"));
-                teacher.setTeacherAddress(rs.getString("teacherAddress"));
                 int adminID = rs.getInt("adminID");
                 teacher.setAdminID(rs.wasNull() ? null : adminID);
                 list.add(teacher);
@@ -125,8 +117,7 @@ public class TeacherDAO {
 
     public boolean updateTeacher(Teacher teacher) throws Exception {
         String sql = "UPDATE TEACHER SET teacherName = ?, teacherEmail = ?, teacherPassword = ?, " +
-                     "teacherPhoneNumber = ?, teacherIC = ?, teacherAddress = ?, adminID = ? " +
-                     "WHERE teacherID = ?";
+                     "teacherPhoneNumber = ?, adminID = ? WHERE teacherID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -134,15 +125,13 @@ public class TeacherDAO {
             pstmt.setString(2, teacher.getTeacherEmail());
             pstmt.setString(3, teacher.getTeacherPassword());
             pstmt.setString(4, teacher.getTeacherPhoneNumber());
-            pstmt.setString(5, teacher.getTeacherIC());
-            pstmt.setString(6, teacher.getTeacherAddress());
 
             if (teacher.getAdminID() != null && teacher.getAdminID() > 0) {
-                pstmt.setInt(7, teacher.getAdminID());
+                pstmt.setInt(5, teacher.getAdminID());
             } else {
-                pstmt.setNull(7, Types.INTEGER);
+                pstmt.setNull(5, Types.INTEGER);
             }
-            pstmt.setInt(8, teacher.getTeacherID());
+            pstmt.setInt(6, teacher.getTeacherID());
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -151,13 +140,32 @@ public class TeacherDAO {
         return false;
     }
 
+    public boolean resetTeacherPassword(int teacherID, String newPassword) throws Exception {
+        String sql = "UPDATE TEACHER SET teacherPassword = ? WHERE teacherID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, newPassword);
+            pstmt.setInt(2, teacherID);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public boolean deleteTeacher(int teacherID) throws Exception {
+        String sqlUnassignClass = "UPDATE CLASS SET TEACHERID = NULL WHERE TEACHERID = ?";
         String sqlTeacher = "DELETE FROM TEACHER WHERE teacherID = ?";
         String sqlStaff = "DELETE FROM STAFF WHERE staffID = ?";
+
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement psTeacher = conn.prepareStatement(sqlTeacher);
+            try (PreparedStatement psClass = conn.prepareStatement(sqlUnassignClass);
+                 PreparedStatement psTeacher = conn.prepareStatement(sqlTeacher);
                  PreparedStatement psStaff = conn.prepareStatement(sqlStaff)) {
+
+                psClass.setInt(1, teacherID);
+                psClass.executeUpdate();
 
                 psTeacher.setInt(1, teacherID);
                 int rows = psTeacher.executeUpdate();
@@ -177,17 +185,46 @@ public class TeacherDAO {
         return false;
     }
 
-    public int getTeacherCount() {
-        String sql = "SELECT COUNT(*) FROM TEACHER";
+    public List<bean.Class> getAllClasses() {
+        List<bean.Class> classList = new ArrayList<>();
+        String sql = "SELECT CLASSID, CLASSNAME, ACADEMICYEAR, TEACHERID FROM CLASS ORDER BY CLASSNAME ASC";
+
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-            if (rs.next()) {
-                return rs.getInt(1);
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                bean.Class c = new bean.Class();
+                c.setClassID(rs.getInt("CLASSID"));
+                c.setClassName(rs.getString("CLASSNAME"));
+                c.setAcademicYear(rs.getInt("ACADEMICYEAR"));
+                c.setTeacherID(rs.getInt("TEACHERID"));
+                classList.add(c);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return classList;
+    }
+
+    public int getStudentCountByClass(int classID) {
+        String sql = "SELECT COUNT(*) FROM STUDENT WHERE CLASSID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, classID);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
         return 0;
     }
+
+	public int getTeacherCount() {
+		// TODO Auto-generated method stub
+		return 0;
+	}
 }

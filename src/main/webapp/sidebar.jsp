@@ -127,8 +127,22 @@
                 <%= IconUtil.icon("Users", "icon-sm") %>
                 <span>Student Directory</span>
             </a>
+
+            <!-- Guru -->
+            <a href="${pageContext.request.contextPath}/TeacherServlet" 
+               class="nav-btn <%= "teacher".equals(activeTab) || "guru".equals(activeTab) ? "btn-active" : "" %>">
+                <%= IconUtil.icon("GraduationCap", "icon-sm") %>
+                <span>Guru</span>
+            </a>
+            
+            <!-- Class -->
+            <a href="${pageContext.request.contextPath}/ClassServlet" 
+               class="nav-btn <%= "class".equals(activeTab) || "kelas".equals(activeTab) ? "btn-active" : "" %>">
+                <%= IconUtil.icon("Monitor", "icon-sm") %>
+                <span>Kelas</span>
+            </a>
         
-            <!--  News -->
+            <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>
@@ -150,7 +164,7 @@
                 <span>Learning Progress</span>
             </a>
         
-            <!--  News -->
+            <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>
@@ -179,7 +193,7 @@
                 <span>Learning Progress</span>
             </a>
         
-            <!--  News -->
+            <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>

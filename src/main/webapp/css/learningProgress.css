@@ -27,7 +27,7 @@ body, html {
     background-color: #FFFFFF;
     border: 3px solid #2D3436;
     border-radius: 28px;
-    padding: 22px 26px;
+    padding: 20px 26px 22px;
     box-shadow: 4px 4px 0px 0px #2D3436;
 }
 
@@ -35,14 +35,32 @@ body, html {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
+    gap: 16px;
+    flex-wrap: nowrap;
 }
 
 .selector-title-wrap {
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
+}
+
+.selector-title-text {
+    min-width: 0;
+}
+
+.selector-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.selector-create-btn {
+    padding: 8px 18px;
+    font-size: 0.82rem;
+    white-space: nowrap;
 }
 
 .selector-icon-box {
@@ -61,14 +79,14 @@ body, html {
 
 .selector-heading {
     margin: 0 0 2px 0;
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     font-weight: 900;
     color: #2D3436;
 }
 
 .selector-sub {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: #64748B;
 }
@@ -103,7 +121,7 @@ body, html {
 .selector-divider {
     border: 0;
     border-top: 2px dashed #CBD5E1;
-    margin: 16px 0;
+    margin: 14px 0 16px;
 }
 
 .selector-grid {
@@ -116,7 +134,11 @@ body, html {
     grid-template-columns: 1fr;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
+    .selector-header {
+        flex-wrap: wrap;
+    }
+
     .selector-grid {
         grid-template-columns: 1fr;
     }
@@ -422,14 +444,15 @@ body, html {
 .weekly-status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     background-color: #FEF3C7;
     border: 2px solid #F59E0B;
     color: #78350F;
-    padding: 8px 16px;
+    padding: 7px 14px;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 800;
+    white-space: nowrap;
     box-shadow: 0 2px 0 rgba(245, 158, 11, 0.25);
 }
 
@@ -462,7 +485,7 @@ body, html {
     border-radius: 26px;
     box-shadow: 7px 7px 0px 0px #2D3436;
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
     padding: 24px 26px;
     position: relative;
 }
@@ -577,14 +600,16 @@ body, html {
     margin: 0 0 20px 0;
 }
 
-.wk-actions {
+.wk-actions,
+.wk-actions-three {
     display: grid;
-    grid-template-columns: 1fr 1.25fr;
-    gap: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
 }
 
-@media (max-width: 480px) {
-    .wk-actions {
+@media (max-width: 540px) {
+    .wk-actions,
+    .wk-actions-three {
         grid-template-columns: 1fr;
     }
 }
@@ -594,11 +619,11 @@ body, html {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 11px 16px;
+    padding: 11px 14px;
     border-radius: 14px;
     border: 2.5px solid #2D3436;
     box-shadow: 3px 3px 0px 0px #2D3436;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 900;
     text-decoration: none;
     color: #2D3436;

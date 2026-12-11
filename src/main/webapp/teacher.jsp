@@ -29,7 +29,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pengurusan Guru - Keedsflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacher.css?v=6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacher.css?v=7">
 </head>
 <body>
 
@@ -144,12 +144,20 @@
                                         <% } %>
                                     </div>
 
+                                    <!-- Lajur Tindakan: Lihat profil | Edit | Padam -->
                                     <div class="row-actions-inline">
                                         <a href="${pageContext.request.contextPath}/TeacherServlet?action=view&id=<%= tid %>"
                                            class="row-action-pill">Lihat profil</a>
 
                                         <a href="${pageContext.request.contextPath}/TeacherServlet?action=edit&id=<%= tid %>"
                                            class="row-action-pill">Edit</a>
+
+                                        <button type="button"
+                                                class="row-action-pill row-action-danger"
+                                                onclick="openDeleteModal('<%= tid %>', '<%= tName.replace("'", "\\'") %>', '<%= staffCode %>')"
+                                                title="Padam guru">
+                                            Padam
+                                        </button>
                                     </div>
                                 </div>
                             <% } %>
@@ -167,6 +175,55 @@
         </div>
     </main>
 </div>
+
+<!-- MODAL PENGESAHAN PADAM GURU -->
+<div class="nb-modal-overlay" id="deleteTeacherModal" onclick="closeModalOnBackdrop(event, 'deleteTeacherModal')">
+    <div class="nb-modal-card" onclick="event.stopPropagation();">
+        <div class="nb-modal-head">
+            <h3>Sahkan Pemadaman Guru</h3>
+            <button type="button" class="nb-modal-close" onclick="closeModal('deleteTeacherModal')">&times;</button>
+        </div>
+
+        <p style="font-size: 0.86rem; font-weight: 600; color: #334155; line-height: 1.5; margin: 0 0 16px 0;">
+            Adakah anda pasti mahu memadam rekod <strong id="delTeacherLabel" style="color: #1E293B;"></strong>?
+            Sebarang kelas yang dikendalikan akan dinyahpautkan secara automatik dan tindakan ini tidak boleh dibatalkan.
+        </p>
+
+        <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">
+            <input type="hidden" name="action" value="deleteTeacher">
+            <input type="hidden" id="delTeacherID" name="teacherID" value="">
+
+            <div class="nb-modal-footer">
+                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('deleteTeacherModal')">Batal</button>
+                <button type="submit" class="nb-pill-btn nb-btn-coral">Ya, Padam Guru</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openDeleteModal(tid, name, staffCode) {
+        document.getElementById('delTeacherID').value = tid;
+        document.getElementById('delTeacherLabel').textContent = name + ' (' + staffCode + ')';
+        document.getElementById('deleteTeacherModal').classList.add('show');
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('show');
+    }
+
+    function closeModalOnBackdrop(event, modalId) {
+        if (event.target.id === modalId) {
+            closeModal(modalId);
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeModal('deleteTeacherModal');
+        }
+    });
+</script>
 
 <jsp:include page="icons.jsp" />
 </body>

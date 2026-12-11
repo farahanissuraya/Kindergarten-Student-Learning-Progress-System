@@ -9,7 +9,6 @@ body {
     color: #2D3436;
 }
 
-/* Susun Atur Utama */
 .app-layout {
     display: flex;
     min-height: 100vh;
@@ -17,9 +16,7 @@ body {
     background-color: #FAF6F0;
 }
 
-.app-sidebar-wrapper {
-    flex-shrink: 0;
-}
+.app-sidebar-wrapper { flex-shrink: 0; }
 
 .app-main-wrapper {
     flex: 1;
@@ -34,7 +31,7 @@ body {
 }
 
 .teacher-page-container {
-    max-width: 1220px;
+    max-width: 1260px;
     margin: 0 auto;
 }
 
@@ -104,8 +101,6 @@ body {
 
 .nb-btn-coral { background-color: #FF8598; }
 .nb-btn-coral:hover { background-color: #FF7086; }
-.nb-btn-yellow { background-color: #FFD02C; }
-.nb-btn-yellow:hover { background-color: #F7C314; }
 .nb-btn-white { background-color: #FFFFFF; }
 .nb-btn-white:hover { background-color: #FAF6F0; }
 
@@ -167,7 +162,7 @@ body {
 /* Grid 6 Lajur */
 .teacher-grid-head {
     display: grid;
-    grid-template-columns: 1.45fr 0.85fr 1.65fr 1.05fr 1.35fr 1.3fr;
+    grid-template-columns: 1.4fr 0.8fr 1.6fr 1fr 1.3fr 1.75fr;
     gap: 12px;
     padding: 0 20px 10px 20px;
     font-size: 0.7rem;
@@ -185,7 +180,7 @@ body {
 
 .teacher-row-item {
     display: grid;
-    grid-template-columns: 1.45fr 0.85fr 1.65fr 1.05fr 1.35fr 1.3fr;
+    grid-template-columns: 1.4fr 0.8fr 1.6fr 1fr 1.3fr 1.75fr;
     gap: 12px;
     align-items: center;
     padding: 14px 20px;
@@ -273,11 +268,11 @@ body {
     color: #78350F;
 }
 
-/* Butang Tindakan Bersebelahan (Lihat profil | Edit) */
+/* Butang Tindakan Bersebelahan (Lihat profil | Edit | Padam) */
 .row-actions-inline {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex-wrap: nowrap;
 }
 
@@ -285,12 +280,12 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 7px 14px;
+    padding: 6px 12px;
     background-color: #FFFFFF;
     border: 2px solid #2D3436;
     border-radius: 999px;
     font-family: inherit;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 800;
     color: #2D3436;
     text-decoration: none;
@@ -306,6 +301,16 @@ body {
     box-shadow: 3px 3px 0px #2D3436;
 }
 
+.row-action-danger {
+    background-color: #FFE4E6;
+    color: #9F1239;
+}
+
+.row-action-danger:hover {
+    background-color: #FF8598;
+    color: #2D3436;
+}
+
 .teacher-card-footer-note {
     margin-top: 18px;
     font-size: 0.82rem;
@@ -318,9 +323,7 @@ body {
     font-weight: 800;
 }
 
-/* =========================================================
-   MODAL NEOBRUTALISM (LIHAT PROFIL & EDIT GURU)
-   ========================================================= */
+/* Modal Pengesahan Padam */
 .nb-modal-overlay {
     display: none;
     position: fixed;
@@ -342,7 +345,7 @@ body {
     border: 3px solid #2D3436;
     border-radius: 22px;
     width: 100%;
-    max-width: 480px;
+    max-width: 460px;
     padding: 24px;
     box-shadow: 7px 7px 0px #2D3436;
 }
@@ -376,97 +379,6 @@ body {
     place-items: center;
 }
 
-/* Kad Profil dalam Modal Lihat Profil */
-.profile-hero-box {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
-    background-color: #FFFFFF;
-    border: 2px solid #2D3436;
-    border-radius: 16px;
-    margin-bottom: 14px;
-}
-
-.profile-hero-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2.5px solid #2D3436;
-    background-color: #FFD02C;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    font-weight: 900;
-    color: #1E293B;
-    flex-shrink: 0;
-}
-
-.profile-detail-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 14px 16px;
-    background-color: #FFFFFF;
-    border: 2px solid #2D3436;
-    border-radius: 16px;
-}
-
-.profile-detail-label {
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #64748B;
-    margin-bottom: 3px;
-}
-
-.profile-detail-val {
-    font-size: 0.85rem;
-    font-weight: 800;
-    color: #1E293B;
-    word-break: break-word;
-}
-
-/* Borang Edit Guru */
-.nb-form-group {
-    margin-bottom: 13px;
-}
-
-.nb-form-group label {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 800;
-    margin-bottom: 5px;
-    color: #1E293B;
-}
-
-.nb-input {
-    width: 100%;
-    height: 42px;
-    padding: 0 14px;
-    border: 2px solid #2D3436;
-    border-radius: 12px;
-    background-color: #FFFFFF;
-    font-family: inherit;
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: #1E293B;
-    box-sizing: border-box;
-}
-
-.nb-input:focus {
-    outline: none;
-    background-color: #FFFBE6;
-    box-shadow: 3px 3px 0px #2D3436;
-}
-
-.nb-input[readonly] {
-    background-color: #F1F5F9;
-    color: #64748B;
-}
-
 .nb-modal-footer {
     display: flex;
     justify-content: flex-end;
@@ -474,7 +386,7 @@ body {
     margin-top: 18px;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1140px) {
     .teacher-grid-head { display: none; }
     .teacher-row-item { grid-template-columns: 1fr; gap: 10px; }
     .row-actions-inline { flex-wrap: wrap; }

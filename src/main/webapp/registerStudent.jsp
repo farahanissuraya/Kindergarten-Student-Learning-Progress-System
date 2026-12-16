@@ -4,6 +4,17 @@
 <%@ page import="java.util.LinkedHashMap"%>
 <%@ page import="bean.Parent"%>
 <%@ page import="util.IconUtil"%>
+<%@ page import="dao.ClassDAO"%>
+
+<%!
+    // info = [classID, className, teacherName, bilangan murid]
+    private int pupilsOf(String[] info) {
+        try { return Integer.parseInt(info[3]); } catch (Exception e) { return 0; }
+    }
+    private boolean isFull(String[] info) {
+        return pupilsOf(info) >= ClassDAO.MAX_STUDENTS;
+    }
+%>
 
 <%
     List<Parent> existingParents = (List<Parent>) request.getAttribute("existingParents");
@@ -23,7 +34,18 @@
         ageCohortMap.put(6, new String[]{"3", "Kindergarten 6C", "Ahmad Razak"});
     }
 
-    String[] defaultCohort = ageCohortMap.getOrDefault(5, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
+    // Pilihan asal ialah 5 tahun. Jika kelas itu penuh, guna umur lain yang masih ada tempat.
+    int defaultAge = 5;
+    boolean allFull = true;
+    for (int a : new int[]{5, 4, 6}) {
+        if (ageCohortMap.containsKey(a) && !isFull(ageCohortMap.get(a))) {
+            defaultAge = a;
+            allFull = false;
+            break;
+        }
+    }
+    String errorMessage = (String) request.getAttribute("errorMessage");
+    String[] defaultCohort = ageCohortMap.getOrDefault(defaultAge, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
     int parentCount = existingParents.size();
 %>
 
@@ -33,7 +55,7 @@
     <meta charset="UTF-8">
     <title>Keedflix Centre - Register Student</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/registerStudent.css?v=2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/registerStudent.css?v=3">
 </head>
 <body>
 
@@ -83,9 +105,9 @@
                     </div>
 
                     <!-- ERROR MESSAGE -->
-                    <div id="error-msg" class="error-box">
+                    <div id="error-msg" class="error-box" <%= errorMessage != null ? "style=\"display: flex;\"" : "" %>>
                         <%= IconUtil.icon("AlertCircle", "icon-sm") %>
-                        <span id="error-text">Sila isikan semua maklumat yang wajib.</span>
+                        <span id="error-text"><%= errorMessage != null ? errorMessage : "Sila isikan semua maklumat yang wajib." %></span>
                     </div>
 
                     <!-- MAIN FORM (POST ke Servlet) -->
@@ -294,7 +316,8 @@
                                             int[] ages = {4, 5, 6};
                                             for (int a : ages) {
                                                 String[] info = ageCohortMap.getOrDefault(a, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
-                                                boolean isDefault = (a == 5);
+                                                boolean isDefault = (a == defaultAge) && !allFull;
+                                                boolean full = isFull(info);
                                         %>
                                             <button type="button"
                                                     class="age-btn <%= isDefault ? "active" : "" %>"
@@ -302,12 +325,15 @@
                                                     data-class-id="<%= info[0] %>"
                                                     data-class-name="<%= info[1] %>"
                                                     data-teacher-name="<%= info[2] %>"
+                                                    data-pupils="<%= pupilsOf(info) %>"
+                                                    <%= full ? "disabled" : "" %>
                                                     onclick="selectStudentAge(this)">
                                                 <%= a %> Tahun
+                                                <% if (full) { %><span class="age-full">PENUH</span><% } %>
                                             </button>
                                         <% } %>
                                     </div>
-                                    <input type="hidden" name="studentAge" id="studentAge" value="5">
+                                    <input type="hidden" name="studentAge" id="studentAge" value="<%= defaultAge %>">
                                 </div>
 
                                 <div>
@@ -319,10 +345,13 @@
                                     <div class="class-locked-card">
                                         <div>
                                             <div id="autoClassDisplay" class="class-locked-title">
-                                                <%= defaultCohort[1] %> (5 Tahun)
+                                                <%= defaultCohort[1] %> (<%= defaultAge %> Tahun)
                                             </div>
                                             <div id="autoTeacherDisplay" class="class-locked-teacher">
                                                 Teacher: <%= defaultCohort[2] %>
+                                            </div>
+                                            <div id="autoSeatDisplay" class="class-seat">
+                                                <%= pupilsOf(defaultCohort) %> / <%= ClassDAO.MAX_STUDENTS %> murid
                                             </div>
                                         </div>
                                         <span class="class-lock-icon" title="Ditetapkan secara automatik mengikut umur">
@@ -337,6 +366,10 @@
                                     <input type="hidden" name="studentClassId" id="studentClassId" value="<%= defaultCohort[0] %>">
                                 </div>
                             </div>
+
+                            <% if (allFull) { %>
+                                <p class="all-full-note">Semua kelas sudah penuh. Minta admin tambah kelas baharu di menu Kelas.</p>
+                            <% } %>
 
                             <!-- Kotak Linked Parent (Muncul di Langkah 2 jika memilih penjaga sedia ada) -->
                             <div id="linkedParentBox" class="linked-parent-box">
@@ -366,7 +399,7 @@
 							            <%= IconUtil.icon("RotateCcw", "icon-sm") %>
 							            <span>Reset</span>
 							        </button>
-							        <button type="submit" class="btn-neo btn-mint">
+							        <button type="submit" class="btn-neo btn-mint" <%= allFull ? "disabled" : "" %>>
 							            <%= IconUtil.icon("CheckCircle", "icon-sm") %>
 							            <span>Confirm</span>
 							        </button>
@@ -397,6 +430,7 @@
 
             document.getElementById('autoClassDisplay').textContent = className + ' (' + age + ' Tahun)';
             document.getElementById('autoTeacherDisplay').textContent = 'Teacher: ' + teacherName;
+            document.getElementById('autoSeatDisplay').textContent = btn.getAttribute('data-pupils') + ' / <%= ClassDAO.MAX_STUDENTS %> murid';
         }
 
         function filterParentDropdown() {
@@ -568,8 +602,8 @@
             document.getElementById('studentIc').value = '';
             document.getElementById('studentGender').selectedIndex = 0;
 
-            // Kembalikan pilihan umur kepada 5 Tahun (default)
-            const defaultBtn = document.querySelector('.age-btn[data-age="5"]');
+            // Kembalikan pilihan umur kepada pilihan asal
+            const defaultBtn = document.querySelector('.age-btn[data-age="<%= defaultAge %>"]:not(:disabled)');
             if (defaultBtn) {
                 selectStudentAge(defaultBtn);
             }

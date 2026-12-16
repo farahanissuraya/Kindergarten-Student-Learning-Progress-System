@@ -1,223 +1,141 @@
+
 import bean.LearningProgress;
-import bean.Student;
 import dao.LearningProgressDAO;
-import dao.StudentDAO;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.util.List;
 
+/**
+ * Simpan Penilaian Mingguan 3M dari jadual satu halaman (createProgress.jsp).
+ *
+ * Parameter yang dihantar oleh borang:
+ *   progressDate                     tarikh (yyyy-MM-dd)
+ *   readingTopic / writingTopic / countingTopic   tajuk yang dikongsi
+ *   studentIDs                       senarai ID murid yang hadir, contoh "301,302,305"
+ *   read_{id} / write_{id} / count_{id}           skala 1-5 bagi setiap murid
+ *   readComment_{id} / writeComment_{id} / countComment_{id}   komen (pilihan)
+ *   home_{id}                        aktiviti di rumah khas untuk murid (pilihan)
+ *   defaultHome                      aktiviti di rumah untuk seluruh kelas (pilihan)
+ *   editProgressID_{id}              jika ada, rekod lama dikemas kini (bukan tambah baharu)
+ */
 @WebServlet("/createProgress")
 public class CreateProgressServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        try {
-            StudentDAO studentDAO = new StudentDAO();
-            List<Student> students = studentDAO.getAllStudents();
-            request.setAttribute("students", students);
-
-            String studentIdParam = request.getParameter("studentId");
-            if (studentIdParam != null && !studentIdParam.isEmpty()) {
-                request.setAttribute("targetStudentId", Integer.parseInt(studentIdParam));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         request.getRequestDispatcher("createProgress.jsp").forward(request, response);
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
 
-        String submissionMode = request.getParameter("submissionMode");
-        if ("batch".equalsIgnoreCase(submissionMode)) {
-            handleBatchSubmission(request, response);
+        String idsRaw = request.getParameter("studentIDs");
+        if (idsRaw == null || idsRaw.trim().isEmpty()) {
+            request.setAttribute("errorMessage", "Tiada murid dipilih untuk disimpan.");
+            doGet(request, response);
             return;
         }
 
-        try {
-            LearningProgressDAO dao = new LearningProgressDAO();
-            int studentID = Integer.parseInt(request.getParameter("studentID"));
-            String rawDate = request.getParameter("progressDate"); // Format HTML: yyyy-MM-dd
-            String progressDate = formatToOracleDate(rawDate);      // Ditukar kepada: dd-MM-yyyy
-            String homeRecommendation = request.getParameter("homeRecommendation");
-            String editProgressIDStr = request.getParameter("editProgressID");
-            String editReportDate = request.getParameter("editReportDate");
+        String readingTopic = clean(request.getParameter("readingTopic"));
+        String writingTopic = clean(request.getParameter("writingTopic"));
+        String countingTopic = clean(request.getParameter("countingTopic"));
+        if (readingTopic.isEmpty() || writingTopic.isEmpty() || countingTopic.isEmpty()) {
+            request.setAttribute("errorMessage", "Sila isi tajuk Membaca, Menulis dan Mengira.");
+            doGet(request, response);
+            return;
+        }
 
-            int teacherID = resolveTeacherID(request);
+        // Tiada lagi nilai lalai: setiap murid mesti dinilai oleh cikgu bagi ketiga-tiga bidang
+        int notRated = 0;
+        for (String part : idsRaw.split(",")) {
+            String sidStr = part.trim();
+            if (sidStr.isEmpty()) continue;
+            if (parseScale(request.getParameter("read_" + sidStr)) == 0
+                    || parseScale(request.getParameter("write_" + sidStr)) == 0
+                    || parseScale(request.getParameter("count_" + sidStr)) == 0) {
+                notRated++;
+            }
+        }
+        if (notRated > 0) {
+            request.setAttribute("errorMessage", notRated + " murid belum lengkap dinilai. "
+                    + "Pilih satu nombor bagi Membaca, Menulis dan Mengira untuk setiap murid yang hadir.");
+            doGet(request, response);
+            return;
+        }
 
-            // Ambil input ketiga-tiga domain (1 rekod lengkap = Reading + Writing + Counting)
-            String readingTopic = request.getParameter("readingTopic");
-            int readingRating = parseScale(request.getParameter("readingRating"));
-            String readingComment = request.getParameter("readingComment");
+        String progressDate = formatToOracleDate(request.getParameter("progressDate"));
+        String defaultHome = clean(request.getParameter("defaultHome"));
+        int teacherID = resolveTeacherID(request);
 
-            String writingTopic = request.getParameter("writingTopic");
-            int writingRating = parseScale(request.getParameter("writingRating"));
-            String writingComment = request.getParameter("writingComment");
+        LearningProgressDAO dao = new LearningProgressDAO();
+        int saved = 0, failed = 0, firstStudentId = -1;
 
-            String countingTopic = request.getParameter("countingTopic");
-            int countingRating = parseScale(request.getParameter("countingRating"));
-            String countingComment = request.getParameter("countingComment");
+        for (String part : idsRaw.split(",")) {
+            String sidStr = part.trim();
+            if (sidStr.isEmpty()) continue;
+
+            int sid;
+            try {
+                sid = Integer.parseInt(sidStr);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (firstStudentId == -1) firstStudentId = sid;
+
+            String home = clean(request.getParameter("home_" + sid));
+            if (home.isEmpty()) home = defaultHome;
 
             LearningProgress lp = buildLearningProgress(
-                    studentID, teacherID, progressDate,
-                    readingTopic, readingRating, readingComment,
-                    writingTopic, writingRating, writingComment,
-                    countingTopic, countingRating, countingComment,
-                    homeRecommendation
-            );
+                    sid, teacherID, progressDate,
+                    readingTopic, parseScale(request.getParameter("read_" + sid)), clean(request.getParameter("readComment_" + sid)),
+                    writingTopic, parseScale(request.getParameter("write_" + sid)), clean(request.getParameter("writeComment_" + sid)),
+                    countingTopic, parseScale(request.getParameter("count_" + sid)), clean(request.getParameter("countComment_" + sid)),
+                    home);
 
-            // Tentukan sama ada UPDATE atau INSERT
-            int targetProgressID = 0;
-            if (editProgressIDStr != null && !editProgressIDStr.isEmpty()) {
-                try {
-                    targetProgressID = Integer.parseInt(editProgressIDStr);
-                } catch (NumberFormatException ignored) {}
-            }
-
-            if (targetProgressID <= 0 && editReportDate != null && !editReportDate.trim().isEmpty()) {
-                List<LearningProgress> existingList = dao.getRecordsByStudentAndDate(studentID, formatToOracleDate(editReportDate.trim()));
-                if (!existingList.isEmpty()) {
-                    targetProgressID = existingList.get(0).getProgressID();
+            try {
+                int editId = parseIntOrZero(request.getParameter("editProgressID_" + sid));
+                boolean ok;
+                if (editId > 0) {
+                    lp.setProgressID(editId);
+                    ok = dao.updateLearningProgress(lp);
+                } else {
+                    ok = dao.addLearningProgress(lp);
                 }
+                if (ok) saved++; else failed++;
+            } catch (Exception e) {
+                e.printStackTrace();
+                failed++;
             }
-
-            if (targetProgressID > 0) {
-                lp.setProgressID(targetProgressID);
-                dao.updateLearningProgress(lp);
-            } else {
-                dao.addLearningProgress(lp);
-            }
-
-            response.sendRedirect(request.getContextPath() + "/ProgressServlet?studentId=" + studentID);
-            return;
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("errorMessage", "Ralat simpan rekod: " + e.getMessage());
         }
 
-        doGet(request, response);
-    }
-
-    private void handleBatchSubmission(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        try {
-            LearningProgressDAO dao = new LearningProgressDAO();
-            int teacherID = resolveTeacherID(request);
-
-            String rawDate = request.getParameter("batchProgressDate");
-            String progressDate = formatToOracleDate(rawDate);
-
-            String readingTopic = request.getParameter("batchReadingTopic");
-            String writingTopic = request.getParameter("batchWritingTopic");
-            String countingTopic = request.getParameter("batchCountingTopic");
-
-            int firstRedirectStudentId = -1;
-
-            // 1. Simpan semua murid dalam senarai INCLUDE (Penilaian Seragam)
-            String includedIdsRaw = request.getParameter("includedStudentIDs");
-            if (includedIdsRaw != null && !includedIdsRaw.trim().isEmpty()) {
-                int incReadRating = parseScale(request.getParameter("incReadingRating"));
-                String incReadComment = request.getParameter("incReadingComment");
-
-                int incWriteRating = parseScale(request.getParameter("incWritingRating"));
-                String incWriteComment = request.getParameter("incWritingComment");
-
-                int incCountRating = parseScale(request.getParameter("incCountingRating"));
-                String incCountComment = request.getParameter("incCountingComment");
-
-                String incHomeRec = request.getParameter("incHomeRecommendation");
-
-                for (String sidStr : includedIdsRaw.split(",")) {
-                    String trimmed = sidStr.trim();
-                    if (trimmed.isEmpty()) continue;
-                    int sid = Integer.parseInt(trimmed);
-                    if (firstRedirectStudentId == -1) firstRedirectStudentId = sid;
-
-                    LearningProgress lp = buildLearningProgress(
-                            sid, teacherID, progressDate,
-                            readingTopic, incReadRating, incReadComment,
-                            writingTopic, incWriteRating, incWriteComment,
-                            countingTopic, incCountRating, incCountComment,
-                            incHomeRec
-                    );
-                    dao.addLearningProgress(lp);
-                }
-            }
-
-            // 2. Simpan semua murid dalam setiap Section EXCLUDE
-            int secCount = 0;
-            String secCountStr = request.getParameter("excludedSectionCount");
-            if (secCountStr != null && !secCountStr.trim().isEmpty()) {
-                try {
-                    secCount = Integer.parseInt(secCountStr.trim());
-                } catch (NumberFormatException ignored) {}
-            }
-
-            for (int i = 0; i < secCount; i++) {
-                String secIdsRaw = request.getParameter("secStudentIDs_" + i);
-                if (secIdsRaw == null || secIdsRaw.trim().isEmpty()) continue;
-
-                int secReadRating = parseScale(request.getParameter("secReadingRating_" + i));
-                String secReadComment = request.getParameter("secReadingComment_" + i);
-
-                int secWriteRating = parseScale(request.getParameter("secWritingRating_" + i));
-                String secWriteComment = request.getParameter("secWritingComment_" + i);
-
-                int secCountRating = parseScale(request.getParameter("secCountingRating_" + i));
-                String secCountComment = request.getParameter("secCountingComment_" + i);
-
-                String secHomeRec = request.getParameter("secHomeRecommendation_" + i);
-
-                for (String sidStr : secIdsRaw.split(",")) {
-                    String trimmed = sidStr.trim();
-                    if (trimmed.isEmpty()) continue;
-                    int sid = Integer.parseInt(trimmed);
-                    if (firstRedirectStudentId == -1) firstRedirectStudentId = sid;
-
-                    LearningProgress lp = buildLearningProgress(
-                            sid, teacherID, progressDate,
-                            readingTopic, secReadRating, secReadComment,
-                            writingTopic, secWriteRating, secWriteComment,
-                            countingTopic, secCountRating, secCountComment,
-                            secHomeRec
-                    );
-                    dao.addLearningProgress(lp);
-                }
-            }
-
-            if (firstRedirectStudentId > 0) {
-                response.sendRedirect(request.getContextPath() + "/ProgressServlet?studentId=" + firstRedirectStudentId);
-            } else {
-                response.sendRedirect(request.getContextPath() + "/ProgressServlet");
-            }
+        if (failed > 0) {
+            request.setAttribute("errorMessage",
+                    saved + " rekod disimpan, tetapi " + failed + " rekod gagal. Sila semak dan cuba lagi.");
+            doGet(request, response);
             return;
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("errorMessage", "Ralat simpan rekod kelas: " + e.getMessage());
         }
 
-        doGet(request, response);
+
+        String redirect = request.getContextPath() + "/ProgressServlet";
+        if (firstStudentId > 0) redirect += "?studentId=" + firstStudentId;
+        response.sendRedirect(redirect);
     }
+
+    // ------------------------------------------------------------------
 
     private int resolveTeacherID(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        int teacherID = 102;
         if (session != null && session.getAttribute("teacherID") != null) {
-            try {
-                teacherID = Integer.parseInt(session.getAttribute("teacherID").toString());
-            } catch (Exception ignored) {}
+            int id = parseIntOrZero(session.getAttribute("teacherID").toString());
+            if (id > 0) return id;
         }
-        return teacherID;
+        return 102; // guru lalai (sama seperti versi asal)
     }
 
     private LearningProgress buildLearningProgress(
@@ -235,17 +153,17 @@ public class CreateProgressServlet extends HttpServlet {
         lp.setTeacherID(teacherID);
         lp.setProgressDate(progressDate);
 
-        lp.setReadingTopic((readingTopic != null && !readingTopic.trim().isEmpty()) ? readingTopic.trim() : "Pentaksiran Reading");
+        lp.setReadingTopic(readingTopic);
         lp.setReadingRating(readingRating);
         lp.setReadingStatus(getStatusFromScale(readingRating));
         lp.setReadingComment(readingComment);
 
-        lp.setWritingTopic((writingTopic != null && !writingTopic.trim().isEmpty()) ? writingTopic.trim() : "Pentaksiran Writing");
+        lp.setWritingTopic(writingTopic);
         lp.setWritingRating(writingRating);
         lp.setWritingStatus(getStatusFromScale(writingRating));
         lp.setWritingComment(writingComment);
 
-        lp.setCountingTopic((countingTopic != null && !countingTopic.trim().isEmpty()) ? countingTopic.trim() : "Pentaksiran Counting");
+        lp.setCountingTopic(countingTopic);
         lp.setCountingRating(countingRating);
         lp.setCountingStatus(getStatusFromScale(countingRating));
         lp.setCountingComment(countingComment);
@@ -255,14 +173,22 @@ public class CreateProgressServlet extends HttpServlet {
         return lp;
     }
 
-    private int parseScale(String val) {
-        if (val == null || val.trim().isEmpty()) return 4;
+    private String clean(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private int parseIntOrZero(String s) {
         try {
-            int s = Integer.parseInt(val.trim());
-            return (s >= 1 && s <= 5) ? s : 4;
+            return (s == null || s.trim().isEmpty()) ? 0 : Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
-            return 4;
+            return 0;
         }
+    }
+
+    /** Skala 1 hingga 5. Pulangkan 0 jika cikgu belum pilih (tiada nilai lalai). */
+    private int parseScale(String val) {
+        int s = parseIntOrZero(val);
+        return (s >= 1 && s <= 5) ? s : 0;
     }
 
     private String formatToOracleDate(String dateStr) {

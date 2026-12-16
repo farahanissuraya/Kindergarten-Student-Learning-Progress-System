@@ -1,5 +1,6 @@
 import bean.Parent;
 import bean.Student;
+import dao.ClassDAO;
 import dao.ParentDAO;
 import dao.StudentDAO;
 import util.DatabaseConnection;
@@ -25,11 +26,13 @@ public class RegisterStudentServlet extends HttpServlet {
     
     private ParentDAO parentDAO;
     private StudentDAO studentDAO;
+    private ClassDAO classDAO;
 
     @Override
     public void init() {
         parentDAO = new ParentDAO();
         studentDAO = new StudentDAO();
+        classDAO = new ClassDAO();
     }
 
     @Override
@@ -39,11 +42,11 @@ public class RegisterStudentServlet extends HttpServlet {
         List<Parent> existingParents = new ArrayList<>();
         Map<Integer, String> parentChildrenMap = new HashMap<>();
 
-        // Pemetaan umur (4, 5, 6) -> [classID, className, teacherName]
+        // Pemetaan umur (4, 5, 6) -> [classID, className, teacherName, bilangan murid]
         Map<Integer, String[]> ageCohortMap = new LinkedHashMap<>();
-        ageCohortMap.put(4, new String[]{"1", "Kindergarten 4A", "Aina Mardhiah"});
-        ageCohortMap.put(5, new String[]{"2", "Kindergarten 5B", "Clara Davis"});
-        ageCohortMap.put(6, new String[]{"3", "Kindergarten 6C", "Ahmad Razak"});
+        ageCohortMap.put(4, new String[]{"1", "Kindergarten 4A", "Aina Mardhiah", "0"});
+        ageCohortMap.put(5, new String[]{"2", "Kindergarten 5B", "Clara Davis", "0"});
+        ageCohortMap.put(6, new String[]{"3", "Kindergarten 6C", "Ahmad Razak", "0"});
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
@@ -78,12 +81,14 @@ public class RegisterStudentServlet extends HttpServlet {
                 }
 
                 // Tarik maklumat kelas & guru sebenar dari Oracle DB
-                String sqlClasses = "SELECT c.classID, c.className, t.teacherName " +
+                String sqlClasses = "SELECT c.classID, c.className, t.teacherName, " +
+                                    "(SELECT COUNT(*) FROM STUDENT s WHERE s.classID = c.classID) AS pupils " +
                                     "FROM CLASS c " +
                                     "LEFT JOIN TEACHER t ON c.teacherID = t.teacherID " +
                                     "ORDER BY c.classID ASC";
                 try (PreparedStatement ps = conn.prepareStatement(sqlClasses);
                      ResultSet rs = ps.executeQuery()) {
+                    Map<Integer, Boolean> ageHasSpace = new HashMap<>();   // umur -> sudah jumpa kelas yang ada tempat
                     while (rs.next()) {
                         int cid = rs.getInt("classID");
                         String cname = rs.getString("className");
@@ -99,7 +104,12 @@ public class RegisterStudentServlet extends HttpServlet {
                         else if (cid == 3) mappedAge = 6;
 
                         if (mappedAge > 0 && cname != null) {
-                            ageCohortMap.put(mappedAge, new String[]{String.valueOf(cid), cname, tname});
+                            // Jika ada beberapa kelas untuk umur yang sama, guna kelas pertama yang belum penuh
+                            if (!ageHasSpace.getOrDefault(mappedAge, false)) {
+                                int pupils = rs.getInt("pupils");
+                                ageCohortMap.put(mappedAge, new String[]{String.valueOf(cid), cname, tname, String.valueOf(pupils)});
+                                ageHasSpace.put(mappedAge, pupils < ClassDAO.MAX_STUDENTS);
+                            }
                         }
                     }
                 }
@@ -118,6 +128,28 @@ public class RegisterStudentServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         try {
+            // Semak had kelas DAHULU, supaya data penjaga tidak tersimpan jika kelas sudah penuh
+            String studentAgeStr = request.getParameter("studentAge");
+            String studentClass = request.getParameter("studentClass");
+            String studentClassIdStr = request.getParameter("studentClassId");
+            int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr.trim()) : 5;
+            int classId = 0;
+            if (studentClassIdStr != null && !studentClassIdStr.trim().isEmpty()) {
+                try {
+                    classId = Integer.parseInt(studentClassIdStr.trim());
+                } catch (NumberFormatException ignored) {}
+            }
+            if (classId <= 0) {
+                classId = resolveClassId(studentClass, age);
+            }
+
+            if (classDAO.isFull(classId)) {
+                request.setAttribute("errorMessage", "Kelas ini sudah penuh (" + ClassDAO.MAX_STUDENTS +
+                        " murid). Murid belum didaftarkan. Sila pilih umur lain atau minta admin tambah kelas baharu.");
+                doGet(request, response);
+                return;
+            }
+
             String existingParentIdStr = request.getParameter("existingParentId");
             int targetParentId = 0;
             boolean proceedToAddStudent = false;
@@ -158,24 +190,10 @@ public class RegisterStudentServlet extends HttpServlet {
             if (proceedToAddStudent) {
                 // 2. Simpan data murid baharu di bawah parentID & classID yang sepadan
                 String studentName = request.getParameter("studentName");
-                String studentAgeStr = request.getParameter("studentAge");
-                String studentClass = request.getParameter("studentClass");
-                String studentClassIdStr = request.getParameter("studentClassId");
                 String studentIC = request.getParameter("studentIc");
                 String studentGender = request.getParameter("studentGender");
 
-                int age = (studentAgeStr != null && !studentAgeStr.isEmpty()) ? Integer.parseInt(studentAgeStr.trim()) : 5;
                 int newStudentId = getNextId("STUDENT", "studentID");
-
-                int classId = 0;
-                if (studentClassIdStr != null && !studentClassIdStr.trim().isEmpty()) {
-                    try {
-                        classId = Integer.parseInt(studentClassIdStr.trim());
-                    } catch (NumberFormatException ignored) {}
-                }
-                if (classId <= 0) {
-                    classId = resolveClassId(studentClass, age);
-                }
 
                 Student student = new Student();
                 student.setStudentID(newStudentId);

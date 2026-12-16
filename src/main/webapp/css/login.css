@@ -222,7 +222,7 @@ input:focus {
 .go:hover { transform: translate(-1.5px, -1.5px); box-shadow: 5.5px 5.5px 0 var(--ink); background: #FFD94D; }
 .go:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
 .go:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.go[disabled] { cursor: progress; background: var(--pink); }
+.go[disabled] { cursor: progress; background: #80ED99; }
 
 .msg {
   display: flex; gap: 10px; align-items: center;

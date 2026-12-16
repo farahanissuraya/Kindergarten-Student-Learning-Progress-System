@@ -91,6 +91,9 @@
     }
 %>
 
+<%-- Ikon tab browser: blok huruf K --%>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23F2545B' stroke='%232D3436' stroke-width='4'/%3E%3Cpath d='M22 16v32M43 17 24 33l19 15' fill='none' stroke='%23fff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
 <!-- Inline styling for badge role colors -->
 <style>
     .platform-badge {

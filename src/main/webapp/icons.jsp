@@ -5,8 +5,28 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
+        // 1. Render semua ikon Lucide
         if (typeof lucide !== "undefined") {
             lucide.createIcons();
+        }
+
+        // 2. Animasi Staggered Entrance (Gaya Jitter App List) untuk semua halaman
+        const contentBody = document.querySelector(".app-content-body");
+        if (contentBody) {
+            const targets = contentBody.querySelectorAll(
+                ".selector-card, .nb-card, .nb-hub-card, .nb-table-card, .rd-domain-card, .rd-recommendation-card, .cp-savebar, .nb-table tbody tr, .cp-table tbody tr.cp-row, .contact-item"
+            );
+
+            let step = 0;
+            targets.forEach((el) => {
+                // Abaikan elemen tersembunyi (seperti modal atau baris nota tertutup)
+                if (el.offsetParent === null) return;
+
+                el.classList.add("kf-animate-item");
+                const delay = Math.min(step * 65, 650);
+                el.style.setProperty("--kf-delay", delay + "ms");
+                step++;
+            });
         }
     });
 </script>

@@ -184,3 +184,29 @@ select.neo-input { appearance: none; background-image: url('data:image/svg+xml;u
 
 /* Error Box */
 .error-box { background: #FFE3E3; border: 2.5px solid #2D3436; color: #D10000; padding: 12px 16px; border-radius: 12px; box-shadow: 3px 3px 0px 0px #2D3436; font-weight: 900; font-size: 0.85rem; display: none; align-items: center; gap: 8px; margin-bottom: 20px; }
+
+/* Had murid setiap kelas */
+.age-btn:disabled,
+.age-btn:disabled:hover {
+    background-color: #F1F5F9;
+    border-color: #CBD5E1;
+    color: #64748B;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+.age-full {
+    display: block;
+    width: fit-content;
+    margin: 4px auto 0;
+    padding: 1px 8px;
+    border: 1.5px solid #BE123C;
+    border-radius: 999px;
+    background: #FFE4E6;
+    color: #BE123C;
+    font-size: 0.65rem;
+    font-weight: 800;
+}
+.class-seat { margin-top: 4px; font-size: 0.78rem; font-weight: 700; color: #475569; }
+.all-full-note { margin-top: 12px; font-size: 0.85rem; font-weight: 700; color: #BE123C; }
+.btn-neo:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -1,16 +1,52 @@
 * { box-sizing: border-box; }
+* { box-sizing: border-box; }
 body, html {
     margin: 0; padding: 0;
+    height: 100%;
+    overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background-color: #FAF5EF;
     color: #2D3436;
 }
 
-.app-layout { display: flex; min-height: 100vh; width: 100%; }
-.app-sidebar-wrapper { width: 280px; flex-shrink: 0; background: #FFFFFF; border-right: 3px solid #2D3436; }
-.app-main-wrapper { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; background: #FAF5EF; }
-.app-header-wrapper { flex-shrink: 0; background: #FFFFFF; border-bottom: 3px solid #2D3436; }
-.app-content-body { flex-grow: 1; padding: 28px 36px; overflow-y: auto; }
+.app-layout {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+}
+
+.app-sidebar-wrapper {
+    width: 280px;
+    height: 100vh;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-right: 3px solid #2D3436;
+    overflow: hidden; /* Tukar dari auto ke hidden */
+}
+
+.app-main-wrapper {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+    overflow: hidden;
+    background: #FAF5EF;
+}
+
+.app-header-wrapper {
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-bottom: 3px solid #2D3436;
+    z-index: 10;
+}
+
+.app-content-body {
+    flex-grow: 1;
+    padding: 28px 36px;
+    overflow-y: auto;
+}
 
 .nb-container { max-width: 1150px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
 

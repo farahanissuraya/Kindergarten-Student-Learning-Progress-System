@@ -20,16 +20,7 @@ public class TeacherServlet extends HttpServlet {
             throws ServletException, IOException {
 
         HttpSession session = request.getSession(false);
-        String role = "";
-        if (session != null) {
-            if (session.getAttribute("role") != null) {
-                role = session.getAttribute("role").toString();
-            } else if (session.getAttribute("userRole") != null) {
-                role = session.getAttribute("userRole").toString();
-            }
-        }
-
-        if (!"Admin".equalsIgnoreCase(role) && !"Administrator".equalsIgnoreCase(role)) {
+        if (!isAdmin(session)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
@@ -61,7 +52,7 @@ public class TeacherServlet extends HttpServlet {
             try {
                 int teacherID = Integer.parseInt(request.getParameter("id"));
                 Teacher teacher = teacherDAO.getTeacherById(teacherID);
-                if (teacher == null) {
+                if (teacher == null || TeacherDAO.isAdminAccount(teacher)) {
                     response.sendRedirect(request.getContextPath() + "/TeacherServlet?error=notFound");
                     return;
                 }
@@ -96,7 +87,7 @@ public class TeacherServlet extends HttpServlet {
             try {
                 int teacherID = Integer.parseInt(request.getParameter("id"));
                 Teacher teacher = teacherDAO.getTeacherById(teacherID);
-                if (teacher == null) {
+                if (teacher == null || TeacherDAO.isAdminAccount(teacher)) {
                     response.sendRedirect(request.getContextPath() + "/TeacherServlet?error=notFound");
                     return;
                 }
@@ -116,7 +107,8 @@ public class TeacherServlet extends HttpServlet {
 
         // 4. PAPARAN LALAI: SENARAI GURU (teacher.jsp)
         try {
-            List<Teacher> teacherList = teacherDAO.getAllTeachers();
+            // Akaun admin tidak dipaparkan sebagai guru
+            List<Teacher> teacherList = teacherDAO.getRegularTeachers();
             List<bean.Class> classList = teacherDAO.getAllClasses();
 
             Map<Integer, bean.Class> teacherClassMap = new HashMap<>();
@@ -149,7 +141,27 @@ public class TeacherServlet extends HttpServlet {
 
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
+        if (!isAdmin(session)) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
         String action = request.getParameter("action");
+
+        // Akaun admin tidak boleh diubah, ditukar kata laluan atau dipadam dari halaman Guru
+        if ("updateTeacher".equals(action) || "resetPassword".equals(action) || "deleteTeacher".equals(action)) {
+            try {
+                Teacher target = teacherDAO.getTeacherById(Integer.parseInt(request.getParameter("teacherID")));
+                if (target == null || TeacherDAO.isAdminAccount(target)) {
+                    response.sendRedirect(request.getContextPath() + "/TeacherServlet?error=notFound");
+                    return;
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+                response.sendRedirect(request.getContextPath() + "/TeacherServlet?error=notFound");
+                return;
+            }
+        }
 
         if ("registerTeacher".equals(action)) {
             String name = request.getParameter("teacherName");
@@ -232,6 +244,13 @@ public class TeacherServlet extends HttpServlet {
         }
 
         response.sendRedirect(request.getContextPath() + "/TeacherServlet");
+    }
+
+    private boolean isAdmin(HttpSession session) {
+        if (session == null) return false;
+        Object role = session.getAttribute("role");
+        if (role == null) role = session.getAttribute("userRole");
+        return role != null && ("Admin".equalsIgnoreCase(role.toString()) || "Administrator".equalsIgnoreCase(role.toString()));
     }
 
     private Integer getSessionAdminId(HttpSession session) {

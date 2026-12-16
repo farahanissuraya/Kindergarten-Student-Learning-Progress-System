@@ -115,6 +115,21 @@ public class TeacherDAO {
         return list;
     }
 
+    /** Akaun admin juga disimpan dalam jadual TEACHER. Peraturan sama seperti LoginServlet. */
+    public static boolean isAdminAccount(Teacher t) {
+        String email = t.getTeacherEmail();
+        return t.getTeacherID() == 101 || (email != null && email.trim().toLowerCase().startsWith("admin"));
+    }
+
+    /** Guru biasa sahaja, tanpa akaun admin. */
+    public List<Teacher> getRegularTeachers() throws Exception {
+        List<Teacher> list = new ArrayList<>();
+        for (Teacher t : getAllTeachers()) {
+            if (!isAdminAccount(t)) list.add(t);
+        }
+        return list;
+    }
+
     public boolean updateTeacher(Teacher teacher) throws Exception {
         String sql = "UPDATE TEACHER SET teacherName = ?, teacherEmail = ?, teacherPassword = ?, " +
                      "teacherPhoneNumber = ?, adminID = ? WHERE teacherID = ?";
@@ -223,8 +238,13 @@ public class TeacherDAO {
         return 0;
     }
 
-	public int getTeacherCount() {
-		// TODO Auto-generated method stub
-		return 0;
-	}
+    /** Bilangan guru biasa (tanpa admin) untuk Papan Pemuka. */
+    public int getTeacherCount() {
+        try {
+            return getRegularTeachers().size();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
 }

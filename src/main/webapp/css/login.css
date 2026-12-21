@@ -67,7 +67,8 @@ img { max-width: 100%; }
   font: 700 clamp(24px, 2.8vw, 34px)/1 var(--font-logo);
 }
 
-.plane { left: 0; top: 30vh; width: 84px; animation: drift 44s linear infinite; animation-delay: -16s; }
+.plane { left: 0; top: 30vh; width: 84px; animation: drift 44s linear infinite; }
+.plane.back { top: 68vh; width: 72px; animation: driftBack 52s linear infinite; }
 .sq {
   fill: none;
   stroke: var(--c);
@@ -92,6 +93,7 @@ img { max-width: 100%; }
 @keyframes bob { from { transform: translateY(-8px) rotate(calc(var(--r, 6deg) * -1)); } to { transform: translateY(8px) rotate(var(--r, 6deg)); } }
 @keyframes pop { from { transform: scale(.88) rotate(calc(var(--r, 10deg) * -1)); } to { transform: scale(1.1) rotate(var(--r, 10deg)); } }
 @keyframes drift { from { transform: translate(-140px, 0) rotate(8deg); } 50% { transform: translate(50vw, -34px) rotate(-4deg); } to { transform: translate(calc(100vw + 40px), 10px) rotate(6deg); } }
+@keyframes driftBack { from { transform: translate(calc(100vw + 40px), 0) rotate(-8deg); } 50% { transform: translate(50vw, -34px) rotate(4deg); } to { transform: translate(-140px, 10px) rotate(-6deg); } }
 
 /* ---------- Reben Bawah ---------- */
 .ticker {
@@ -329,4 +331,5 @@ input:focus {
   .scene *, .scene *::before, .scene *::after, .lt, .card { animation: none !important; transition: none !important; }
   .st { transform: none; }
   .plane { left: 20vw; }
+  .plane.back { left: 75vw; }
 }

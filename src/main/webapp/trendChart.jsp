@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%
     double[] readingData = (double[]) request.getAttribute("readingData");
     double[] writingData = (double[]) request.getAttribute("writingData");
@@ -61,11 +62,11 @@
 %>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trend Chart</title>
+    <title><%= Lang.t(request, "Trend Chart", "Carta Trend") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/trendChart.css">
 </head>
 <body>
@@ -78,21 +79,21 @@
                     <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
                     <polyline points="17 6 23 6 23 12"></polyline>
                 </svg>
-                <span>Weekly Growth Trajectory</span>
+                <span><%= Lang.t(request, "Weekly Growth Trajectory", "Perkembangan Setiap Minggu") %></span>
             </div>
 
             <div class="legend-group">
                 <div class="legend-item">
                     <span class="legend-dot" style="background-color: #6C5CE7;"></span>
-                    <span>Reading</span>
+                    <span><%= Lang.t(request, "Reading", "Membaca") %></span>
                 </div>
                 <div class="legend-item">
                     <span class="legend-dot" style="background-color: #FF6B6B;"></span>
-                    <span>Writing</span>
+                    <span><%= Lang.t(request, "Writing", "Menulis") %></span>
                 </div>
                 <div class="legend-item">
                     <span class="legend-dot" style="background-color: #FF9F43;"></span>
-                    <span>Counting</span>
+                    <span><%= Lang.t(request, "Counting", "Mengira") %></span>
                 </div>
             </div>
         </div>
@@ -164,15 +165,15 @@
                        String wkLabel = checkpoints[i] + " (" + weekDates[i] + ")";
                 %>
                     <circle cx="<%= xR %>" cy="<%= yrReading %>" r="4.2" fill="#6C5CE7" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Reading & Phonics', '<%= wkLabel %>', '<%= readingData[i] %>')"
+                            onmousemove="showTooltip(event, '<%= Lang.t(request, "Reading & Phonics", "Membaca & Fonik") %>', '<%= wkLabel %>', '<%= readingData[i] %>')"
                             onmouseout="hideTooltip()" />
 
                     <circle cx="<%= xW %>" cy="<%= yrWriting %>" r="4.2" fill="#FF6B6B" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Writing & Penmanship', '<%= wkLabel %>', '<%= writingData[i] %>')"
+                            onmousemove="showTooltip(event, '<%= Lang.t(request, "Writing & Penmanship", "Menulis & Tulisan Tangan") %>', '<%= wkLabel %>', '<%= writingData[i] %>')"
                             onmouseout="hideTooltip()" />
 
                     <circle cx="<%= xC %>" cy="<%= yrCounting %>" r="4.2" fill="#FF9F43" stroke="#2D3436" stroke-width="1.5" class="data-dot"
-                            onmousemove="showTooltip(event, 'Counting & Numbers', '<%= wkLabel %>', '<%= countingData[i] %>')"
+                            onmousemove="showTooltip(event, '<%= Lang.t(request, "Counting & Numbers", "Mengira & Nombor") %>', '<%= wkLabel %>', '<%= countingData[i] %>')"
                             onmouseout="hideTooltip()" />
                 <% } %>
 
@@ -184,7 +185,7 @@
                     <span id="tt-cp"></span>
                     <span class="tt-series" id="tt-series"></span>
                 </div>
-                <div class="tt-score">Rating: Skala <span id="tt-value"></span> / 5</div>
+                <div class="tt-score"><%= Lang.t(request, "Rating: Scale", "Penilaian: Skala") %> <span id="tt-value"></span> / 5</div>
             </div>
         </div>
     </div>

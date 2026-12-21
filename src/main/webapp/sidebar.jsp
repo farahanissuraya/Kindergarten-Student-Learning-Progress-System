@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="util.IconUtil"%>
 
 <%
@@ -99,7 +100,7 @@
     <!-- Logo Header -->
     <div class="sidebar-logo-container">
         <img src="${pageContext.request.contextPath}/images/logo_A2_blok_2baris.png" 
-             alt="Keedsflix Logo" 
+             alt="Keedflix Logo" 
              class="logo-img" />
     </div>
 
@@ -111,42 +112,42 @@
             <a href="${pageContext.request.contextPath}/adminDashboard" 
                class="nav-btn <%= "dashboard".equals(activeTab) || "overview".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("LayoutGrid", "icon-sm") %>
-                <span>Dashboard</span>
+                <span><%= Lang.t(request, "Dashboard", "Papan Pemuka") %></span>
             </a>
         
             <!-- Learning Progress -->
             <a href="${pageContext.request.contextPath}/ProgressServlet" 
                class="nav-btn <%= "progress".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("TrendingUp", "icon-sm") %>
-                <span>Learning Progress</span>
+                <span><%= Lang.t(request, "Learning Progress", "Perkembangan") %></span>
             </a>
         
             <!-- Student Directory -->
             <a href="${pageContext.request.contextPath}/StudentDirectoryServlet" 
                class="nav-btn <%= "directory".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Users", "icon-sm") %>
-                <span>Student Directory</span>
+                <span><%= Lang.t(request, "Student Directory", "Senarai Murid") %></span>
             </a>
 
             <!-- Guru -->
             <a href="${pageContext.request.contextPath}/TeacherServlet" 
                class="nav-btn <%= "teacher".equals(activeTab) || "guru".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("GraduationCap", "icon-sm") %>
-                <span>Guru</span>
+                <span><%= Lang.t(request, "Teachers", "Guru") %></span>
             </a>
             
             <!-- Class -->
             <a href="${pageContext.request.contextPath}/ClassServlet" 
                class="nav-btn <%= "class".equals(activeTab) || "kelas".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Monitor", "icon-sm") %>
-                <span>Kelas</span>
+                <span><%= Lang.t(request, "Classes", "Kelas") %></span>
             </a>
         
             <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>
-                <span>News</span>
+                <span><%= Lang.t(request, "News", "Berita") %></span>
             </a>
         
         <% } else if (isTeacher) { %>
@@ -154,28 +155,28 @@
             <a href="${pageContext.request.contextPath}/teacherDashboard" 
                class="nav-btn <%= "dashboard".equals(activeTab) || "overview".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("LayoutGrid", "icon-sm") %>
-                <span>Dashboard</span>
+                <span><%= Lang.t(request, "Dashboard", "Papan Pemuka") %></span>
             </a>
         
             <!-- Learning Progress -->
             <a href="${pageContext.request.contextPath}/ProgressServlet" 
                class="nav-btn <%= "progress".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("TrendingUp", "icon-sm") %>
-                <span>Learning Progress</span>
+                <span><%= Lang.t(request, "Learning Progress", "Perkembangan") %></span>
             </a>
         
             <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>
-                <span>News</span>
+                <span><%= Lang.t(request, "News", "Berita") %></span>
             </a>
         
             <!-- Direct Message -->
             <a href="${pageContext.request.contextPath}/ChatServlet" 
                class="nav-btn <%= "chat".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("MessageCircle", "icon-sm") %>
-                <span>Direct Message</span>
+                <span><%= Lang.t(request, "Direct Message", "Mesej") %></span>
             </a>
         
         <% } else { %>
@@ -183,28 +184,28 @@
             <a href="${pageContext.request.contextPath}/parentDashboard" 
                class="nav-btn <%= "dashboard".equals(activeTab) || "overview".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("LayoutGrid", "icon-sm") %>
-                <span>Dashboard</span>
+                <span><%= Lang.t(request, "Dashboard", "Papan Pemuka") %></span>
             </a>
         
             <!-- Learning Progress -->
             <a href="${pageContext.request.contextPath}/ProgressServlet" 
                class="nav-btn <%= "progress".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("TrendingUp", "icon-sm") %>
-                <span>Learning Progress</span>
+                <span><%= Lang.t(request, "Learning Progress", "Perkembangan") %></span>
             </a>
         
             <!-- News -->
             <a href="${pageContext.request.contextPath}/NewsServlet" 
                class="nav-btn <%= "news".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("Newspaper", "icon-sm") %>
-                <span>News</span>
+                <span><%= Lang.t(request, "News", "Berita") %></span>
             </a>
         
             <!-- Direct Message -->
             <a href="${pageContext.request.contextPath}/ChatServlet" 
                class="nav-btn <%= "chat".equals(activeTab) ? "btn-active" : "" %>">
                 <%= IconUtil.icon("MessageCircle", "icon-sm") %>
-                <span>Direct Message</span>
+                <span><%= Lang.t(request, "Direct Message", "Mesej") %></span>
             </a>
         <% } %>
         

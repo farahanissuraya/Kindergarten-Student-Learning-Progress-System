@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ page import="bean.Parent"%>
 <%@ page import="util.IconUtil"%>
@@ -7,11 +8,11 @@
 <%@ page import="java.util.*"%>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keedflix - Portal Ibu Bapa</title>
+    <title>Keedflix - <%= Lang.t(request, "Parent Portal", "Portal Ibu Bapa") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/parentDashboard.css">
 </head>
@@ -46,16 +47,16 @@
                                 </div>
                                 <div>
                                     <div class="banner-title-group">
-                                        <h1 class="banner-title">Selamat kembali, <strong>${parentName}</strong></h1>
+                                        <h1 class="banner-title"><%= Lang.t(request, "Welcome back,", "Selamat kembali,") %> <strong>${parentName}</strong></h1>
                                     </div>
                                     <p class="banner-subtitle">
-                                        Log masuk sebagai: ${parentTitle} &bull; Dipautkan dengan <strong>${currentStudent.name}</strong>
+                                        <%= Lang.t(request, "Logged in as: Guardian", "Log masuk sebagai: Penjaga") %> &bull; <%= Lang.t(request, "Linked to", "Dipautkan dengan") %> <strong>${currentStudent.name}</strong>
                                     </p>
                                 </div>
                             </div>
 
                             <div class="banner-right">
-                                <div class="banner-chevron" title="Tukar pilihan anak">
+                                <div class="banner-chevron" title="<%= Lang.t(request, "Change child", "Tukar pilihan anak") %>">
                                     <%= IconUtil.icon("ChevronDown", "icon-md") %>
                                 </div>
                             </div>
@@ -64,7 +65,7 @@
                         <!-- Dropdown Menu List (Senarai Anak Berdaftar Under Parent) -->
                         <div class="banner-child-menu" id="bannerChildMenu">
                             <p style="font-size: 11px; font-weight: 900; color: #636E72; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 4px;">
-                                PILIH ANAK BERDAFTAR (${not empty registeredChildren ? registeredChildren.size() : 1})
+                                <%= Lang.t(request, "CHOOSE YOUR CHILD", "PILIH ANAK BERDAFTAR") %> (${not empty registeredChildren ? registeredChildren.size() : 1})
                             </p>
                             
                             <c:choose>
@@ -80,11 +81,11 @@
                                                         <p style="font-size: 15px; font-weight: 900; margin: 0; color: #2D3436;">${child.name}</p>
                                                         <c:if test="${child.id == currentStudent.id}">
                                                             <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">
-                                                                Semasa
+                                                                <%= Lang.t(request, "Current", "Semasa") %>
                                                             </span>
                                                         </c:if>
                                                     </div>
-                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} &bull; Umur: ${child.age} Tahun</p>
+                                                    <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${child.className} &bull; <%= Lang.t(request, "Age:", "Umur:") %> ${child.age} <%= Lang.t(request, "Years", "Tahun") %></p>
                                                 </div>
                                             </div>
                                             <c:if test="${child.id == currentStudent.id}">
@@ -104,9 +105,9 @@
                                             <div>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
                                                     <p style="font-size: 15px; font-weight: 900; margin: 0; color: #2D3436;">${currentStudent.name}</p>
-                                                    <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;">Semasa</span>
+                                                    <span style="background: #FFD02C; color: #2D3436; border: 1.5px solid #2D3436; font-size: 10px; font-weight: 900; padding: 1px 8px; border-radius: 999px;"><%= Lang.t(request, "Current", "Semasa") %></span>
                                                 </div>
-                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} &bull; Umur: ${currentStudent.age} Tahun</p>
+                                                <p style="font-size: 12px; color: #636E72; margin: 2px 0 0 0; font-weight: 600;">${currentStudent.className} &bull; <%= Lang.t(request, "Age:", "Umur:") %> ${currentStudent.age} <%= Lang.t(request, "Years", "Tahun") %></p>
                                             </div>
                                         </div>
                                         <div style="background: #2D3436; color: white; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -122,46 +123,46 @@
                     <div class="metrics-grid">
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Skor Perkembangan</span>
+                                <span class="metric-label"><%= Lang.t(request, "Progress Score", "Skor Perkembangan") %></span>
                                 <div class="metric-icon-box bg-purple">
                                     <%= IconUtil.icon("Award", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${averageLevel}%</p>
-                            <p class="metric-sub">Purata penguasaan merentas 3 domain pembelajaran</p>
+                            <p class="metric-sub"><%= Lang.t(request, "Average mastery across the 3 learning areas", "Purata penguasaan merentas 3 domain pembelajaran") %></p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Bukti Bergambar</span>
+                                <span class="metric-label"><%= Lang.t(request, "Photo Evidence", "Bukti Bergambar") %></span>
                                 <div class="metric-icon-box bg-amber">
                                     <%= IconUtil.icon("Camera", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${photoProofsCount}</p>
-                            <p class="metric-sub">Foto aktiviti kelas yang disahkan oleh pendidik</p>
+                            <p class="metric-sub"><%= Lang.t(request, "Class activity photos verified by the teacher", "Foto aktiviti kelas yang disahkan oleh pendidik") %></p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Pencapaian Dicapai</span>
+                                <span class="metric-label"><%= Lang.t(request, "Milestones Achieved", "Pencapaian Dicapai") %></span>
                                 <div class="metric-icon-box bg-emerald">
                                     <%= IconUtil.icon("CheckCircle", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${completedMilestones}</p>
-                            <p class="metric-sub">Tahap perkembangan awal yang telah diperakui</p>
+                            <p class="metric-sub"><%= Lang.t(request, "Early development milestones confirmed", "Tahap perkembangan awal yang telah diperakui") %></p>
                         </div>
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-label">Sesi Akademik</span>
+                                <span class="metric-label"><%= Lang.t(request, "Academic Session", "Sesi Akademik") %></span>
                                 <div class="metric-icon-box bg-rose">
                                     <%= IconUtil.icon("Calendar", "icon-sm") %>
                                 </div>
                             </div>
                             <p class="metric-value">${academicCycle}</p>
-                            <p class="metric-sub">Portfolio rasmi penggal yang disahkan</p>
+                            <p class="metric-sub"><%= Lang.t(request, "Official verified term portfolio", "Portfolio rasmi penggal yang disahkan") %></p>
                         </div>
                     </div>
 
@@ -179,7 +180,7 @@
                         } catch (Exception ignored) {}
 
                         String pdChildName = (pageContext.getAttribute("elStudentName") != null && !pageContext.getAttribute("elStudentName").toString().isEmpty())
-                                           ? pageContext.getAttribute("elStudentName").toString() : "Murid";
+                                           ? pageContext.getAttribute("elStudentName").toString() : Lang.t(request, "Student", "Murid");
 
                         int pdChildAge = 5;
                         try {
@@ -221,19 +222,20 @@
 
                         // Sasaran KSPK mengikut umur (4 thn = Skala 3, 5 thn = Skala 4, 6 thn = Skala 5)
                         int targetScale = (pdChildAge <= 4) ? 3 : (pdChildAge == 5) ? 4 : 5;
-                        String targetDesc = (targetScale == 3) ? "Berkembang"
-                                          : (targetScale == 4) ? "Mahir"
-                                          : "Cemerlang";
+                        String targetDesc = (targetScale == 3) ? Lang.t(request, "Developing", "Berkembang")
+                                          : (targetScale == 4) ? Lang.t(request, "Proficient", "Mahir")
+                                          : Lang.t(request, "Mastered", "Cemerlang");
 
+                        String skala = Lang.t(request, "Scale", "Skala");
                         List<String> belowTargetDomains = new ArrayList<>();
                         if (pdReadScore < targetScale) {
-                            belowTargetDomains.add("Membaca (Skala " + pdReadScore + "/" + targetScale + ")");
+                            belowTargetDomains.add(Lang.t(request, "Reading", "Membaca") + " (" + skala + " " + pdReadScore + "/" + targetScale + ")");
                         }
                         if (pdWriteScore < targetScale) {
-                            belowTargetDomains.add("Menulis (Skala " + pdWriteScore + "/" + targetScale + ")");
+                            belowTargetDomains.add(Lang.t(request, "Writing", "Menulis") + " (" + skala + " " + pdWriteScore + "/" + targetScale + ")");
                         }
                         if (pdCountScore < targetScale) {
-                            belowTargetDomains.add("Mengira (Skala " + pdCountScore + "/" + targetScale + ")");
+                            belowTargetDomains.add(Lang.t(request, "Counting", "Mengira") + " (" + skala + " " + pdCountScore + "/" + targetScale + ")");
                         }
 
                         boolean isBelowTarget = !belowTargetDomains.isEmpty();
@@ -250,25 +252,25 @@
                                 <div class="pd-alert-header-row">
                                     <h3 class="pd-alert-title">
                                         <span><%= isBelowTarget ? "&#9888;&#65039;" : "&#9989;" %></span>
-                                        <span>Makluman: <%= pdChildName %> (Umur <%= pdChildAge %> Tahun)</span>
+                                        <span><%= Lang.t(request, "Notice:", "Makluman:") %> <%= pdChildName %> (<%= Lang.t(request, "Age", "Umur") %> <%= pdChildAge %><%= Lang.t(request, "", " Tahun") %>)</span>
                                     </h3>
 
                                     <% if (isBelowTarget) { %>
-                                        <span class="pd-badge-danger">DI BAWAH SASARAN UMUR</span>
+                                        <span class="pd-badge-danger"><%= Lang.t(request, "BELOW AGE TARGET", "DI BAWAH SASARAN UMUR") %></span>
                                     <% } else { %>
-                                        <span class="pd-badge-success">MENCAPAI SASARAN UMUR</span>
+                                        <span class="pd-badge-success"><%= Lang.t(request, "AGE TARGET MET", "MENCAPAI SASARAN UMUR") %></span>
                                     <% } %>
                                 </div>
 
                                 <% if (isBelowTarget) { %>
                                     <p class="pd-alert-desc">
-                                        Bagi murid berumur <strong><%= pdChildAge %> tahun</strong>, pencapaian disasarkan pada <strong>Skala <%= targetScale %></strong>.
-                                        Domain belum mencapai sasaran: <span class="pd-alert-domains"><%= belowDomainsText %></span>.
-                                        Notifikasi amaran telah dipanjangkan ke portal ibu bapa untuk latihan rumah bersama guru.
+                                        <%= Lang.t(request, "For children aged", "Bagi murid berumur") %> <strong><%= pdChildAge %> <%= Lang.t(request, "years", "tahun") %></strong>, <%= Lang.t(request, "the target is", "pencapaian disasarkan pada") %> <strong><%= skala %> <%= targetScale %></strong>.
+                                        <%= Lang.t(request, "Areas below target:", "Domain belum mencapai sasaran:") %> <span class="pd-alert-domains"><%= belowDomainsText %></span>.
+                                        <%= Lang.t(request, "An alert has been sent to the parent portal so you can practise at home with guidance from the teacher.", "Notifikasi amaran telah dipanjangkan ke portal ibu bapa untuk latihan rumah bersama guru.") %>
                                     </p>
                                 <% } else { %>
                                     <p class="pd-alert-desc">
-                                        Tahniah! Bagi murid berumur <strong><%= pdChildAge %> tahun</strong>, pencapaian kesemua domain teras (Membaca, Menulis &amp; Mengira) telah memenuhi atau melepasi sasaran <strong>Skala <%= targetScale %></strong>.
+                                        <%= Lang.t(request, "Well done! For children aged", "Tahniah! Bagi murid berumur") %> <strong><%= pdChildAge %> <%= Lang.t(request, "years", "tahun") %></strong>, <%= Lang.t(request, "all core areas (Reading, Writing &amp; Counting) have met or passed the target of", "pencapaian kesemua domain teras (Membaca, Menulis &amp; Mengira) telah memenuhi atau melepasi sasaran") %> <strong><%= skala %> <%= targetScale %></strong>.
                                     </p>
                                 <% } %>
                             </div>
@@ -286,7 +288,7 @@
                                     scrolling="no"
                                     allowtransparency="true"
                                     style="background: transparent; display: block;"
-                                    title="Carta Radar">
+                                    title="<%= Lang.t(request, "Radar chart", "Carta Radar") %>">
                             </iframe>
                         </div>
                         
@@ -299,7 +301,7 @@
                                     scrolling="no"
                                     allowtransparency="true"
                                     style="background: transparent; display: block;"
-                                    title="Carta Trend">
+                                    title="<%= Lang.t(request, "Trend chart", "Carta Trend") %>">
                             </iframe>
                         </div>
                     </div>
@@ -316,13 +318,13 @@
                                 <div>
                                     <h2 class="news-title">
                                         <span class="news-title-dot"></span>
-                                        <span>Berita &amp; Buletin Mingguan</span>
+                                        <span><%= Lang.t(request, "News &amp; Weekly Bulletins", "Berita &amp; Buletin Mingguan") %></span>
                                     </h2>
-                                    <p class="news-subtitle">Kemas kini kurikulum, aktiviti membaca &amp; mengira, serta acara tadika akan datang untuk keluarga</p>
+                                    <p class="news-subtitle"><%= Lang.t(request, "Curriculum updates, reading &amp; counting activities, and upcoming kindergarten events for families", "Kemas kini kurikulum, aktiviti membaca &amp; mengira, serta acara tadika akan datang untuk keluarga") %></p>
                                 </div>
                             </div>
                             <a href="${pageContext.request.contextPath}/NewsServlet" class="btn-view-portal">
-                                <span>Lihat Portal Berita Penuh</span>
+                                <span><%= Lang.t(request, "View All News", "Lihat Portal Berita Penuh") %></span>
                                 <%= IconUtil.icon("ArrowRight", "icon-sm") %>
                             </a>
                         </div>
@@ -331,13 +333,13 @@
                         <div class="news-filters">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>
-                                Kategori:
+                                <%= Lang.t(request, "Category:", "Kategori:") %>
                             </span>
-                            <button type="button" class="filter-btn active" onclick="filterNews('All', this)">Semua</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Academic Focus', this)">Fokus Akademik</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Announcement', this)">Pengumuman</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Event', this)">Acara</button>
-                            <button type="button" class="filter-btn" onclick="filterNews('Holiday', this)">Cuti</button>
+                            <button type="button" class="filter-btn active" onclick="filterNews('All', this)"><%= Lang.t(request, "All", "Semua") %></button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Academic Focus', this)"><%= Lang.t(request, "Academic Focus", "Fokus Akademik") %></button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Announcement', this)"><%= Lang.t(request, "Announcement", "Pengumuman") %></button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Event', this)"><%= Lang.t(request, "Event", "Acara") %></button>
+                            <button type="button" class="filter-btn" onclick="filterNews('Holiday', this)"><%= Lang.t(request, "Holiday", "Cuti") %></button>
                         </div>
 
                         <!-- Grid 3 Kad Berita Sebaris dari Oracle -->
@@ -346,6 +348,17 @@
                                 <c:when test="${not empty parentNewsList}">
                                     <c:forEach var="news" items="${parentNewsList}" varStatus="loop">
                                         <c:set var="tagClass" value="tag-academic" />
+                                        <c:set var="newsCategory" value="${news.category}" />
+                                        <%
+                                            // Hanya label paparan diterjemah. Nilai dalam Oracle tidak berubah.
+                                            String newsCategory = String.valueOf(pageContext.getAttribute("newsCategory"));
+                                            String categoryLabel = "Academic Focus".equals(newsCategory) ? Lang.t(request, "Academic Focus", "Fokus Akademik")
+                                                                 : "Announcement".equals(newsCategory) ? Lang.t(request, "Announcement", "Pengumuman")
+                                                                 : "Event".equals(newsCategory) ? Lang.t(request, "Event", "Acara")
+                                                                 : "Holiday".equals(newsCategory) ? Lang.t(request, "Holiday", "Cuti")
+                                                                 : "Alert".equals(newsCategory) ? Lang.t(request, "Alert", "Amaran")
+                                                                 : newsCategory;
+                                        %>
                                         <c:choose>
                                             <c:when test="${news.category == 'Alert'}">
                                                 <c:set var="tagClass" value="tag-alert" />
@@ -369,7 +382,7 @@
                                             <div>
                                                 <div class="nc-header">
                                                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                                        <span class="nc-tag ${tagClass}">${news.category}</span>
+                                                        <span class="nc-tag ${tagClass}"><%= categoryLabel %></span>
                                                         <c:if test="${news.attCount > 0}">
                                                             <span class="nc-att-badge">
                                                                 <%= IconUtil.icon("Paperclip", "icon-xs") %>
@@ -381,7 +394,7 @@
                                                     <c:if test="${news.pinned}">
                                                         <span class="nc-pinned">
                                                             <%= IconUtil.icon("Pin", "icon-xs") %>
-                                                            DISEMATKAN
+                                                            <%= Lang.t(request, "PINNED", "DISEMATKAN") %>
                                                         </span>
                                                     </c:if>
                                                 </div>
@@ -405,13 +418,13 @@
                                 </c:when>
                                 <c:otherwise>
                                     <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; border: 2px dashed #CBD5E1; border-radius: 18px; color: #636E72; font-weight: 700;">
-                                        Tiada buletin terkini daripada pihak tadika buat masa ini.
+                                        <%= Lang.t(request, "There are no bulletins from the kindergarten right now.", "Tiada buletin terkini daripada pihak tadika buat masa ini.") %>
                                     </div>
                                 </c:otherwise>
                             </c:choose>
 
                             <div id="emptyFilterState" style="display: none; grid-column: 1 / -1; text-align: center; padding: 32px 20px; border: 2px dashed #CBD5E1; border-radius: 18px; color: #636E72; font-weight: 700;">
-                                Tiada buletin dijumpai dalam kategori ini.
+                                <%= Lang.t(request, "No bulletins found in this category.", "Tiada buletin dijumpai dalam kategori ini.") %>
                             </div>
                         </div>
                     </div>

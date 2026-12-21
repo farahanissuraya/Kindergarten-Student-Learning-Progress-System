@@ -206,3 +206,42 @@
     background-color: #FFF5F5;
     color: #C53030;
 }
+
+/* Pilihan bahasa BM / EN */
+.lang-switch {
+    display: flex;
+    height: 42px;
+    padding: 3px;
+    gap: 2px;
+    background-color: #FFFFFF;
+    border: 2px solid #2B2D42;
+    border-radius: 999px;
+    box-shadow: 2px 2px 0px #2B2D42;
+}
+
+.lang-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: #2B2D42;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.lang-option:hover {
+    background-color: #F1F5F9;
+}
+
+.lang-option.is-on {
+    background-color: #80ED99;
+    cursor: default;
+}
+
+.lang-option:focus-visible {
+    outline: 3px solid #3B82F6;
+    outline-offset: 2px;
+}

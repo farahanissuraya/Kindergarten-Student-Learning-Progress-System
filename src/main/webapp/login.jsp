@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login.css?v=2">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login.css?">
 </head>
 <body>
 
@@ -131,6 +131,18 @@
         <svg viewBox="0 0 90 60">
           <path class="o" d="M4 28 L86 4 L56 56 L42 36Z" fill="#fff"/>
           <path d="M42 36 L86 4 L40 52Z" fill="#BFE3FF" stroke="#23272F" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <%-- Kapal terbang kedua: kanan ke kiri --%>
+    <div class="st plane back">
+      <div class="sv fl" style="--w:72px;--r:5deg;--d:4.6s;--dl:-1.5s">
+        <svg viewBox="0 0 90 60">
+          <g transform="matrix(-1 0 0 1 90 0)">
+            <path class="o" d="M4 28 L86 4 L56 56 L42 36Z" fill="#fff"/>
+            <path d="M42 36 L86 4 L40 52Z" fill="#FFC9D6" stroke="#23272F" stroke-width="3" stroke-linejoin="round"/>
+          </g>
         </svg>
       </div>
     </div>

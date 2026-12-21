@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Teacher"%>
 
 <%
@@ -30,7 +31,7 @@
 
     <div class="logout-modal-card" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title">
         <!-- Butang Tutup (X) -->
-        <button type="button" class="modal-close-btn" onclick="closeLogoutModal()" aria-label="Close dialog">
+        <button type="button" class="modal-close-btn" onclick="closeLogoutModal()" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M18 6L6 18M6 6l12 12"/>
             </svg>
@@ -46,19 +47,19 @@
                 </svg>
             </div>
             <div>
-                <h3 id="logout-dialog-title" class="modal-title">Sign Out of Platform?</h3>
-                <p class="modal-subtitle">End current active session in Keedflix Centre</p>
+                <h3 id="logout-dialog-title" class="modal-title"><%= Lang.t(request, "Sign Out of Platform?", "Log keluar daripada sistem?") %></h3>
+                <p class="modal-subtitle"><%= Lang.t(request, "End current active session in Keedflix Centre", "Tamatkan sesi anda di Keedflix Centre") %></p>
             </div>
         </div>
 
         <p class="modal-description">
-            Logged in as <span class="user-info-pill"><%= userName %> (<%= userRole %>)</span>. You will be redirected to the secure login screen.
+            <%= Lang.t(request, "Logged in as", "Log masuk sebagai") %> <span class="user-info-pill"><%= userName %> (<%= Lang.role(request, userRole) %>)</span>. <%= Lang.t(request, "You will be redirected to the secure login screen.", "Anda akan dibawa ke halaman log masuk.") %>
         </p>
 
         <!-- Butang Tindakan -->
         <div class="modal-actions">
             <button type="button" class="btn-cancel" onclick="closeLogoutModal()">
-                Cancel
+                <%= Lang.t(request, "Cancel", "Batal") %>
             </button>
             <a href="LogoutServlet" class="btn-confirm-logout" id="confirm-logout-btn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -66,7 +67,7 @@
                     <polyline points="16 17 21 12 16 7"></polyline>
                     <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-                <span>Confirm Sign Out</span>
+                <span><%= Lang.t(request, "Confirm Sign Out", "Ya, Log Keluar") %></span>
             </a>
         </div>
     </div>

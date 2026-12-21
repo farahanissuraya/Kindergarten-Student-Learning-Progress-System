@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="dao.ParentDAO"%>
 <%@ page import="dao.TeacherDAO"%>
 <%@ page import="bean.Parent"%>
@@ -70,20 +71,20 @@
 	 // =========================================================
     // DYNAMIC BADGE & COLORS
     // =========================================================
-    String platformBadge = "PARENT PLATFORM";
+    String platformBadge = Lang.t(request, "PARENT PLATFORM", "PLATFORM IBU BAPA");
     String platformSubtitle = "Family Connection Hub";
     String badgeColor = "#FFB3C6"; // Default Parent (Merah Jambu)
     String textColor = "#2D3436";
     String svgIcon = "<path d=\"M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z\"></path>";
 
     if ("Admin".equalsIgnoreCase(roleTB) || "Administrator".equalsIgnoreCase(roleTB)) {
-        platformBadge = "ADMIN PLATFORM";
+        platformBadge = Lang.t(request, "ADMIN PLATFORM", "PLATFORM PENTADBIR");
         platformSubtitle = "Central Administration & Governance";
         badgeColor = "#6C5CE7"; // Admin (Ungu)
         textColor = "#FFFFFF";
         svgIcon = "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"></path>";
     } else if ("Teacher".equalsIgnoreCase(roleTB)) {
-        platformBadge = "TEACHER PLATFORM";
+        platformBadge = Lang.t(request, "TEACHER PLATFORM", "PLATFORM GURU");
         platformSubtitle = "Classroom Progress & Portfolio";
         badgeColor = "#FFD02C"; // Teacher (Kuning)
         textColor = "#2D3436";
@@ -112,7 +113,7 @@
     .badge-admin svg { stroke: #FFFFFF; }
 </style>
 
-<link rel="stylesheet" type="text/css" href="css/header.css">
+<link rel="stylesheet" type="text/css" href="css/header.css?v=2">
 
 <header class="topbar-header">
 <!-- Left Side: Portal Badge & Subtitle -->
@@ -126,8 +127,16 @@
 	</div>
     <!-- Right Side: Notification & User Profile Dropdown -->
     <div class="header-right">
+        <!-- Pilihan bahasa: BM / EN -->
+        <div class="lang-switch" role="group" aria-label="<%= Lang.t(request, "Language", "Bahasa") %>">
+            <a href="${pageContext.request.contextPath}/LanguageServlet?lang=ms" title="Bahasa Melayu" lang="ms"
+               class="lang-option <%= Lang.isMalay(request) ? "is-on" : "" %>" <%= Lang.isMalay(request) ? "aria-current=\"true\"" : "" %>>BM</a>
+            <a href="${pageContext.request.contextPath}/LanguageServlet?lang=en" title="English" lang="en"
+               class="lang-option <%= Lang.isMalay(request) ? "" : "is-on" %>" <%= Lang.isMalay(request) ? "" : "aria-current=\"true\"" %>>EN</a>
+        </div>
+
         <!-- Notification Icon -->
-        <button class="icon-btn" title="Notifications">
+        <button class="icon-btn" title="<%= Lang.t(request, "Notifications", "Pemberitahuan") %>">
             <svg class="bell-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -141,7 +150,7 @@
             <div class="dropdown-menu">
                 <div class="dropdown-header">
                     <p class="user-name"><%= fullNameTB %></p>
-                    <p class="user-role"><%= roleTB %></p>
+                    <p class="user-role"><%= Lang.role(request, roleTB) %></p>
                 </div>
                 <div class="dropdown-body">
                     <a href="Profile" class="dropdown-item">
@@ -149,7 +158,7 @@
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                             <circle cx="12" cy="7" r="4"></circle>
                         </svg>
-                        <span>MY PROFILE</span>
+                        <span><%= Lang.t(request, "MY PROFILE", "PROFIL SAYA") %></span>
                     </a>
                     <a href="LogoutServlet" class="dropdown-item logout-item">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -157,13 +166,30 @@
                             <polyline points="16 17 21 12 16 7"></polyline>
                             <line x1="21" y1="12" x2="9" y2="12"></line>
                         </svg>
-                        <span>LOG OUT</span>
+                        <span><%= Lang.t(request, "LOG OUT", "LOG KELUAR") %></span>
                     </a>
                 </div>
             </div>
         </div>
 
 </header>
+
+<!-- Tukar bahasa memuat semula halaman: beri amaran jika borang belum disimpan -->
+<script>
+    (function () {
+        var unsaved = false;
+        document.addEventListener("input", function (e) {
+            var form = e.target.form;
+            if (form && form.method === "post") unsaved = true;
+        });
+        document.querySelectorAll(".lang-option").forEach(function (link) {
+            link.addEventListener("click", function (e) {
+                if (link.classList.contains("is-on")) { e.preventDefault(); return; }
+                if (unsaved && !confirm("<%= Lang.t(request, "Your changes are not saved yet and will be lost. Change language?", "Isian anda belum disimpan dan akan hilang. Tukar bahasa?") %>")) e.preventDefault();
+            });
+        });
+    })();
+</script>
 
 <!-- MENYERITKAN FAIL MODAL LOG OUT DI SINI -->
 <jsp:include page="logout.jsp" />

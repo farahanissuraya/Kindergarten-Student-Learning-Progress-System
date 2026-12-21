@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Student"%>
 <%@ page import="java.util.ArrayList"%>
 <%@ page import="java.util.HashMap"%>
@@ -112,11 +113,12 @@
 
     List gapDomains = new ArrayList();
     if (!isAdminMode) {
-        if (readingScale < targetScale) gapDomains.add("Reading (Skala " + readingScale + "/5)");
-        if (writingScale < targetScale) gapDomains.add("Writing (Skala " + writingScale + "/5)");
-        if (countingScale < targetScale) gapDomains.add("Counting (Skala " + countingScale + "/5)");
+        if (readingScale < targetScale) gapDomains.add(Lang.t(request, "Reading (Scale ", "Membaca (Skala ") + readingScale + "/5)");
+        if (writingScale < targetScale) gapDomains.add(Lang.t(request, "Writing (Scale ", "Menulis (Skala ") + writingScale + "/5)");
+        if (countingScale < targetScale) gapDomains.add(Lang.t(request, "Counting (Scale ", "Mengira (Skala ") + countingScale + "/5)");
     }
 
+    String skala = Lang.t(request, "Scale", "Skala");
     boolean hasGap = !gapDomains.isEmpty();
     int gapCount = gapDomains.size();
 
@@ -143,7 +145,7 @@
 %>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/radarChart.css?v=3">
@@ -163,17 +165,17 @@
                     <circle cx="12" cy="12" r="6"></circle>
                     <circle cx="12" cy="12" r="2"></circle>
                 </svg>
-                <span>Radar penguasaan 3 teras mengikut kelas</span>
+                <span><%= Lang.t(request, "Mastery of the 3 core areas by class", "Radar penguasaan 3 teras mengikut kelas") %></span>
             </div>
 
             <div>
-                <span class="week-pill-badge">MINGGU 1</span>
+                <span class="week-pill-badge"><%= Lang.t(request, "WEEK 1", "MINGGU 1") %></span>
             </div>
 
             <div class="admin-legend-row">
                 <button type="button" id="btnAdminTarget" class="series-btn active-admin-target" onclick="toggleAdminSeries('polyAdminTarget', 'btnAdminTarget', 'active-admin-target')">
                     <span style="font-weight: 900; color: #2D3436;">---</span>
-                    <span>Sasaran umur 5 tahun (Skala 4)</span>
+                    <span><%= Lang.t(request, "Age 5 target (Scale 4)", "Sasaran umur 5 tahun (Skala 4)") %></span>
                 </button>
 
                 <% for (int i = 0; i < radarSeries.size(); i++) {
@@ -188,7 +190,7 @@
                 %>
                     <button type="button" id="<%= btnId %>" class="series-btn active-admin-class" onclick="toggleAdminSeries('<%= polyId %>', '<%= btnId %>', 'active-admin-class')">
                         <span style="color: <%= sr.get("stroke") %>; font-size: 0.78rem;"><%= sym %></span>
-                        <span>Kelas <%= escHtml((String) sr.get("shortName")) %></span>
+                        <span><%= Lang.t(request, "Class", "Kelas") %> <%= escHtml((String) sr.get("shortName")) %></span>
                     </button>
                 <% } %>
             </div>
@@ -239,7 +241,7 @@
 
                 <!-- 1. Membaca (Atas) -->
                 <g>
-                    <text x="<%= cx %>" y="<%= cy - R - 22 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="middle">1. Membaca</text>
+                    <text x="<%= cx %>" y="<%= cy - R - 22 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="middle">1. <%= Lang.t(request, "Reading", "Membaca") %></text>
                     <text x="<%= cx %>" y="<%= cy - R - 8 %>" font-size="9.5" font-weight="800" fill="#6D28D9" text-anchor="middle">
                         <%= escHtml(String.join(" · ", readBreakdown)) %>
                     </text>
@@ -247,7 +249,7 @@
 
                 <!-- 2. Menulis (Bawah Kanan) -->
                 <g>
-                    <text x="<%= cx + (R + 16) * Math.cos(a1) %>" y="<%= cy + (R + 16) * Math.sin(a1) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="start">2. Menulis</text>
+                    <text x="<%= cx + (R + 16) * Math.cos(a1) %>" y="<%= cy + (R + 16) * Math.sin(a1) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="start">2. <%= Lang.t(request, "Writing", "Menulis") %></text>
                     <text x="<%= cx + (R + 16) * Math.cos(a1) %>" y="<%= cy + (R + 16) * Math.sin(a1) + 18 %>" font-size="9.5" font-weight="800" fill="#D97706" text-anchor="start">
                         <%= escHtml(String.join(" · ", writeBreakdown)) %>
                     </text>
@@ -255,7 +257,7 @@
 
                 <!-- 3. Mengira (Bawah Kiri) -->
                 <g>
-                    <text x="<%= cx + (R + 16) * Math.cos(a2) %>" y="<%= cy + (R + 16) * Math.sin(a2) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="end">3. Mengira</text>
+                    <text x="<%= cx + (R + 16) * Math.cos(a2) %>" y="<%= cy + (R + 16) * Math.sin(a2) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="end">3. <%= Lang.t(request, "Counting", "Mengira") %></text>
                     <text x="<%= cx + (R + 16) * Math.cos(a2) %>" y="<%= cy + (R + 16) * Math.sin(a2) + 18 %>" font-size="9.5" font-weight="800" fill="#0F766E" text-anchor="end">
                         <%= escHtml(String.join(" · ", countBreakdown)) %>
                     </text>
@@ -264,7 +266,7 @@
         </div>
 
         <div class="radar-admin-footnote">
-            Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.
+            <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of students assessed in Week 1.", "Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.") %>
         </div>
 
     <% } else { %>
@@ -278,24 +280,24 @@
                     <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
                 </svg>
                 <span style="font-weight: 900; font-size: 0.95rem; color: #2D3436;">
-                    Radar Penguasaan 3 Teras: Reading, Writing &amp; Counting
+                    <%= Lang.t(request, "Core Skills Radar: Reading, Writing &amp; Counting", "Radar Penguasaan 3 Teras: Membaca, Menulis &amp; Mengira") %>
                 </span>
             </div>
 
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <button type="button" id="btnTarget" class="series-btn active-target" onclick="toggleSeries('target')">
                     <span class="series-dot" style="background-color: #10B981;"></span>
-                    <span>Sasaran Umur <%= studentAge %>th (Skala <%= targetScale %>)</span>
+                    <span><%= Lang.t(request, "Age", "Sasaran Umur") %> <%= studentAge %><%= Lang.t(request, " Target", "th") %> (<%= skala %> <%= targetScale %>)</span>
                 </button>
 
                 <button type="button" id="btnClass" class="series-btn active-class" onclick="toggleSeries('class')">
                     <span class="series-dot" style="background-color: #7C3AED;"></span>
-                    <span>Purata Kelas</span>
+                    <span><%= Lang.t(request, "Class Average", "Purata Kelas") %></span>
                 </button>
 
                 <button type="button" id="btnStudent" class="series-btn active-student" onclick="toggleSeries('student')">
                     <span class="series-dot" style="background-color: #FF9F43;"></span>
-                    <span><%= studentName %> (Direkod)</span>
+                    <span><%= studentName %> (<%= Lang.t(request, "Recorded", "Direkod") %>)</span>
                 </button>
             </div>
         </div>
@@ -312,7 +314,7 @@
                     <g>
                         <polygon points="<%= rPts %>" fill="<%= (lvl % 4 == 0) ? "#FAFAFA" : "none" %>" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="<%= (lvl == 10) ? "none" : "3 3" %>" />
                         <text x="<%= cx + 6 %>" y="<%= cy - rL + 3 %>" font-size="9" fill="#64748B" font-weight="800">
-                            Skala <%= lvl / 2 %>
+                            <%= skala %> <%= lvl / 2 %>
                         </text>
                     </g>
                 <% } %>
@@ -330,21 +332,21 @@
                 <circle class="vertex-dot" cx="<%= xS2 %>" cy="<%= yS2 %>" r="5.5" fill="#FF9F43" stroke="#2D3436" stroke-width="2" />
 
                 <g>
-                    <text x="<%= cx %>" y="<%= cy - R - 20 %>" font-size="12" font-weight="900" fill="#4F46E5" text-anchor="middle">1. Reading</text>
+                    <text x="<%= cx %>" y="<%= cy - R - 20 %>" font-size="12" font-weight="900" fill="#4F46E5" text-anchor="middle">1. <%= Lang.t(request, "Reading", "Membaca") %></text>
                     <text x="<%= cx %>" y="<%= cy - R - 7 %>" font-size="10" font-weight="800" fill="<%= readingScale >= targetScale ? "#059669" : "#DC2626" %>" text-anchor="middle">
-                        Skala <%= readingScale %>/5 (<%= readingScale * 20 %>%)
+                        <%= skala %> <%= readingScale %>/5 (<%= readingScale * 20 %>%)
                     </text>
                 </g>
                 <g>
-                    <text x="<%= cx + (R + 18) * Math.cos(a1) %>" y="<%= cy + (R + 18) * Math.sin(a1) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="start">2. Writing</text>
+                    <text x="<%= cx + (R + 18) * Math.cos(a1) %>" y="<%= cy + (R + 18) * Math.sin(a1) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="start">2. <%= Lang.t(request, "Writing", "Menulis") %></text>
                     <text x="<%= cx + (R + 18) * Math.cos(a1) %>" y="<%= cy + (R + 18) * Math.sin(a1) + 17 %>" font-size="10" font-weight="800" fill="<%= writingScale >= targetScale ? "#059669" : "#DC2626" %>" text-anchor="start">
-                        Skala <%= writingScale %>/5 (<%= writingScale * 20 %>%)
+                        <%= skala %> <%= writingScale %>/5 (<%= writingScale * 20 %>%)
                     </text>
                 </g>
                 <g>
-                    <text x="<%= cx + (R + 18) * Math.cos(a2) %>" y="<%= cy + (R + 18) * Math.sin(a2) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="end">3. Counting</text>
+                    <text x="<%= cx + (R + 18) * Math.cos(a2) %>" y="<%= cy + (R + 18) * Math.sin(a2) + 4 %>" font-size="12" font-weight="900" fill="#2D3436" text-anchor="end">3. <%= Lang.t(request, "Counting", "Mengira") %></text>
                     <text x="<%= cx + (R + 18) * Math.cos(a2) %>" y="<%= cy + (R + 18) * Math.sin(a2) + 17 %>" font-size="10" font-weight="800" fill="<%= countingScale >= targetScale ? "#059669" : "#DC2626" %>" text-anchor="end">
-                        Skala <%= countingScale %>/5 (<%= countingScale * 20 %>%)
+                        <%= skala %> <%= countingScale %>/5 (<%= countingScale * 20 %>%)
                     </text>
                 </g>
             </svg>
@@ -367,15 +369,15 @@
                     <div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <strong style="color: #78350F; font-size: 0.76rem; text-transform: uppercase;">
-                                ALERT SASARAN UMUR <%= studentAge %> TAHUN
+                                <%= Lang.t(request, "AGE", "AMARAN SASARAN UMUR") %> <%= studentAge %> <%= Lang.t(request, "TARGET ALERT", "TAHUN") %>
                             </strong>
                             <span style="background: #FDE68A; color: #92400E; border: 1px solid #F59E0B; font-size: 0.65rem; font-weight: 900; padding: 1px 8px; border-radius: 999px;">
-                                Perlu Bimbingan (<%= gapCount %> Domain)
+                                <%= Lang.t(request, "Needs Support", "Perlu Bimbingan") %> (<%= gapCount %> <%= Lang.t(request, "Area(s)", "Domain") %>)
                             </span>
                         </div>
                         <p style="color: #92400E; margin-top: 3px; font-weight: 600;">
-                            Bagi umur <strong><%= studentAge %> tahun</strong>, sasaran standard ialah <strong>Skala <%= targetScale %> (Skala <%= targetScale %>: Mahir (Proficient))</strong>.
-                            Domain di bawah sasaran: <strong style="text-decoration: underline;"><%= String.join(", ", gapDomains) %></strong>. Makluman aktif telah diselaraskan untuk tindakan bersama guru &amp; ibu bapa.
+                            <%= Lang.t(request, "For age", "Bagi umur") %> <strong><%= studentAge %> <%= Lang.t(request, "years", "tahun") %></strong>, <%= Lang.t(request, "the standard target is", "sasaran standard ialah") %> <strong><%= skala %> <%= targetScale %></strong>.
+                            <%= Lang.t(request, "Areas below target:", "Domain di bawah sasaran:") %> <strong style="text-decoration: underline;"><%= String.join(", ", gapDomains) %></strong>. <%= Lang.t(request, "Teachers and parents can now work on these together.", "Makluman aktif telah diselaraskan untuk tindakan bersama guru &amp; ibu bapa.") %>
                         </p>
                     </div>
                 </div>
@@ -388,10 +390,10 @@
                     </div>
                     <div>
                         <strong style="color: #065F46; font-size: 0.78rem;">
-                            Tahniah! Sasaran Umur <%= studentAge %> Tahun Tercapai:
+                            <%= Lang.t(request, "Well done! Age", "Tahniah! Sasaran Umur") %> <%= studentAge %> <%= Lang.t(request, "Target Achieved:", "Tahun Tercapai:") %>
                         </strong>
                         <span style="color: #047857; font-weight: 600; margin-left: 4px;">
-                            Semua 3 domain teras (Reading, Writing, Counting) memenuhi atau melebihi <strong>Skala <%= targetScale %></strong>.
+                            <%= Lang.t(request, "All 3 core areas (Reading, Writing, Counting) meet or exceed", "Semua 3 domain teras (Membaca, Menulis, Mengira) memenuhi atau melebihi") %> <strong><%= skala %> <%= targetScale %></strong>.
                         </span>
                     </div>
                 </div>

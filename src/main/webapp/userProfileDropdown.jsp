@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 
 <%
     // Ambil data profil sebenar daripada sesi Oracle pengguna
@@ -11,23 +12,23 @@
     }
 
     String userName = "User";
-    String userTitle = "Family Hub User";
+    String userTitle = Lang.t(request, "Family Hub User", "Pengguna Keedflix");
 
     if ("Parent".equalsIgnoreCase(userRole)) {
         if (session.getAttribute("parentName") != null) {
             userName = (String) session.getAttribute("parentName");
         }
-        userTitle = "Parent / Guardian Connection";
+        userTitle = Lang.t(request, "Parent / Guardian", "Ibu Bapa / Penjaga");
     } else if ("Teacher".equalsIgnoreCase(userRole)) {
         if (session.getAttribute("teacherName") != null) {
             userName = (String) session.getAttribute("teacherName");
         }
-        userTitle = "Kindergarten Lead Educator";
+        userTitle = Lang.t(request, "Kindergarten Lead Educator", "Guru Tadika");
     } else if ("Admin".equalsIgnoreCase(userRole)) {
         if (session.getAttribute("teacherName") != null) {
             userName = (String) session.getAttribute("teacherName");
         }
-        userTitle = "Centre Administrator";
+        userTitle = Lang.t(request, "Centre Administrator", "Pentadbir Pusat");
     }
 
     // Jana huruf awalan (Initials) daripada nama sebenar pangkalan data
@@ -82,7 +83,7 @@
         <!-- Tindakan Profil & Keluar -->
         <div class="dropdown-actions">
             <a href="${pageContext.request.contextPath}/ProfileServlet" class="dropdown-action-btn" id="menu-view-profile-btn">
-                <span>Profile</span>
+                <span><%= Lang.t(request, "Profile", "Profil") %></span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6C5CE7" stroke-width="2.5">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
@@ -92,7 +93,7 @@
             <div class="dropdown-logout-wrapper">
                 <!-- Memanggil Modal Sign Out bukannya terus redirect -->
                 <a href="javascript:void(0);" onclick="openLogoutModal(event)" class="dropdown-logout-btn" id="menu-sign-out-btn">
-                    <span>Sign Out</span>
+                    <span><%= Lang.t(request, "Sign Out", "Log Keluar") %></span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                         <polyline points="16 17 21 12 16 7"></polyline>
@@ -110,7 +111,7 @@
     <div class="logout-modal-card" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
         
         <!-- Butang Tutup (X) -->
-        <button type="button" class="modal-close-x" onclick="closeLogoutModal()" aria-label="Close">
+        <button type="button" class="modal-close-x" onclick="closeLogoutModal()" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M18 6L6 18M6 6l12 12"></path>
             </svg>
@@ -126,20 +127,20 @@
                 </svg>
             </div>
             <div>
-                <h2 class="modal-title-text">Sign Out of Platform?</h2>
-                <p class="modal-subtitle-text">End current active session in Keedflix Centre</p>
+                <h2 class="modal-title-text"><%= Lang.t(request, "Sign Out of Platform?", "Log keluar daripada sistem?") %></h2>
+                <p class="modal-subtitle-text"><%= Lang.t(request, "End current active session in Keedflix Centre", "Tamatkan sesi anda di Keedflix Centre") %></p>
             </div>
         </div>
 
         <!-- Perenggan Penerangan -->
         <p class="modal-description-body">
-            You will be redirected to the secure login screen. Any unsaved in-progress edits will be stored in your local session.
+            <%= Lang.t(request, "You will be redirected to the login screen. Any unsaved changes will be lost.", "Anda akan dibawa ke halaman log masuk. Isian yang belum disimpan akan hilang.") %>
         </p>
 
         <!-- Butang Tindakan -->
         <div class="modal-actions-flex">
             <button type="button" class="btn-modal-cancel" onclick="closeLogoutModal()">
-                Cancel
+                <%= Lang.t(request, "Cancel", "Batal") %>
             </button>
             <a href="${pageContext.request.contextPath}/LogoutServlet" class="btn-modal-confirm" id="confirm-signout-link">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -147,7 +148,7 @@
                     <polyline points="16 17 21 12 16 7"></polyline>
                     <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-                <span>Confirm Sign Out</span>
+                <span><%= Lang.t(request, "Confirm Sign Out", "Ya, Log Keluar") %></span>
             </a>
         </div>
 

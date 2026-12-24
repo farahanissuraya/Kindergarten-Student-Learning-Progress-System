@@ -43,6 +43,55 @@ public class Lang {
         return isMalay(request) ? malay : english;
     }
 
+    /** Nama bulan penuh: indeks 0 ialah Januari. */
+    public static String[] months(HttpServletRequest request) {
+        return isMalay(request)
+                ? new String[] {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
+                                "Julai", "Ogos", "September", "Oktober", "November", "Disember"}
+                : new String[] {"January", "February", "March", "April", "May", "June",
+                                "July", "August", "September", "October", "November", "December"};
+    }
+
+    /** Nama bulan ringkas: indeks 0 ialah Jan. */
+    public static String[] monthsShort(HttpServletRequest request) {
+        return isMalay(request)
+                ? new String[] {"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"}
+                : new String[] {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    }
+
+    /** Bilangan dengan perkataan: "1 student", "3 students" atau "3 murid". */
+    public static String count(HttpServletRequest request, int n, String one, String many, String malay) {
+        return n + " " + (isMalay(request) ? malay : (n == 1 ? one : many));
+    }
+
+    /** Nama hari: indeks 1 ialah Isnin, 7 ialah Ahad (ikut DayOfWeek). */
+    public static String[] days(HttpServletRequest request) {
+        return isMalay(request)
+                ? new String[] {"", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"}
+                : new String[] {"", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+    }
+
+    /** Status penilaian untuk paparan. Nilai dalam LEARNINGPROGRESS kekal dalam English. */
+    public static String status(HttpServletRequest request, String status) {
+        if ("Mastered".equalsIgnoreCase(status)) return t(request, "Mastered", "Cemerlang");
+        if ("Proficient".equalsIgnoreCase(status)) return t(request, "Proficient", "Mahir");
+        if ("Developing".equalsIgnoreCase(status)) return t(request, "Developing", "Berkembang");
+        if ("Emerging".equalsIgnoreCase(status)) return t(request, "Emerging", "Mula Berkembang");
+        if ("Not Started".equalsIgnoreCase(status)) return t(request, "Not Started", "Belum Menguasai");
+        return status;
+    }
+
+    /** Kategori berita untuk paparan. Nilai dalam NEWS kekal dalam English. */
+    public static String newsCategory(HttpServletRequest request, String category) {
+        if ("All".equalsIgnoreCase(category)) return t(request, "All", "Semua");
+        if ("Alert".equalsIgnoreCase(category)) return t(request, "Alert", "Amaran");
+        if ("Announcement".equalsIgnoreCase(category)) return t(request, "Announcement", "Pengumuman");
+        if ("Event".equalsIgnoreCase(category)) return t(request, "Event", "Acara");
+        if ("Holiday".equalsIgnoreCase(category)) return t(request, "Holiday", "Cuti");
+        if ("Nutrition".equalsIgnoreCase(category)) return t(request, "Nutrition", "Pemakanan");
+        return t(request, "Academic Focus", "Fokus Akademik");
+    }
+
     /** Nama peranan untuk paparan. Nilai dalam session tidak berubah. */
     public static String role(HttpServletRequest request, String role) {
         if ("Admin".equalsIgnoreCase(role) || "Administrator".equalsIgnoreCase(role)) {

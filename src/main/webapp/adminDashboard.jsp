@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
 <%@ page import="java.util.ArrayList"%>
@@ -62,26 +63,20 @@
     // 2. Ucapan & Tarikh Kitaran Semasa
     LocalDate today = LocalDate.now();
     LocalTime nowTime = LocalTime.now();
-    String greetingText = "Selamat pagi";
+    String greetingText = Lang.t(request, "Good morning", "Selamat pagi");
     if (nowTime.getHour() >= 12 && nowTime.getHour() < 18) {
-        greetingText = "Selamat petang";
+        greetingText = Lang.t(request, "Good afternoon", "Selamat petang");
     } else if (nowTime.getHour() >= 18) {
-        greetingText = "Selamat malam";
+        greetingText = Lang.t(request, "Good evening", "Selamat malam");
     }
 
-    String[] malayDaysUpper = {"", "ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT", "SABTU", "AHAD"};
-    String[] malayMonthsUpper = {"JANUARI", "FEBRUARI", "MAC", "APRIL", "MEI", "JUN",
-                                 "JULAI", "OGOS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DISEMBER"};
-    String[] malayMonthsTitle = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
-                                 "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
-
     int weekOfMonth = Math.min(4, ((today.getDayOfMonth() - 1) / 7) + 1);
-    String currentMonthUpper = malayMonthsUpper[today.getMonthValue() - 1];
-    String currentMonthTitle = malayMonthsTitle[today.getMonthValue() - 1];
-    String topDateKicker = malayDaysUpper[today.getDayOfWeek().getValue()] + ", "
+    String currentMonthTitle = Lang.months(request)[today.getMonthValue() - 1];
+    String currentMonthUpper = currentMonthTitle.toUpperCase();
+    String topDateKicker = Lang.days(request)[today.getDayOfWeek().getValue()].toUpperCase() + ", "
             + today.getDayOfMonth() + " " + currentMonthUpper + " " + today.getYear()
-            + " · KITARAN " + currentMonthUpper
-            + " · MINGGU " + weekOfMonth + " DARIPADA 4";
+            + " · " + Lang.t(request, "" + currentMonthUpper + " CYCLE", "KITARAN " + currentMonthUpper + "")
+            + " · " + Lang.t(request, "WEEK " + weekOfMonth + " OF 4", "MINGGU " + weekOfMonth + " DARIPADA 4");
 
     // 3. Data daripada Servlet
     Integer totalTeachers = (Integer) request.getAttribute("totalTeachers");
@@ -128,10 +123,10 @@
     }
 
     if (activityFeed.isEmpty()) {
-        activityFeed.add(new String[]{"Semalam 21:14", "Clara Davis menyimpan draf penilaian Kindergarten 5B, Minggu 2."});
-        activityFeed.add(new String[]{"7 Dis", "Clara Davis menyiarkan pengumuman kepada semua audiens."});
-        activityFeed.add(new String[]{"30 Nov", "Clara Davis menyiarkan acara dan menyematkannya."});
-        activityFeed.add(new String[]{"Okt 2026", adminName + " mengesahkan kitaran Oktober 2026."});
+        activityFeed.add(new String[]{Lang.t(request, "Yesterday 21:14", "Semalam 21:14"), Lang.t(request, "Clara Davis saved a draft assessment for Kindergarten 5B, Week 2.", "Clara Davis menyimpan draf penilaian Kindergarten 5B, Minggu 2.")});
+        activityFeed.add(new String[]{Lang.t(request, "7 Dec", "7 Dis"), Lang.t(request, "Clara Davis posted an announcement to everyone.", "Clara Davis menyiarkan pengumuman kepada semua audiens.")});
+        activityFeed.add(new String[]{"30 Nov", Lang.t(request, "Clara Davis posted and pinned an event.", "Clara Davis menyiarkan acara dan menyematkannya.")});
+        activityFeed.add(new String[]{Lang.t(request, "Oct 2026", "Okt 2026"), adminName + Lang.t(request, " approved the October 2026 cycle.", " mengesahkan kitaran Oktober 2026.")});
     }
 
     int totalClasses = classList.size();
@@ -143,7 +138,7 @@
         shortClassNames.add(shortClassLabel((String) c.get("className")));
     }
     String classNamesSummary = shortClassNames.isEmpty()
-            ? "Tiada kelas berdaftar"
+            ? Lang.t(request, "No registered classes", "Tiada kelas berdaftar")
             : "Kindergarten " + String.join(", ", shortClassNames);
 
     List readBreakdown = new ArrayList();
@@ -157,18 +152,23 @@
         countBreakdown.add(sn + " " + String.format(Locale.US, "%.1f", (Double) sr.get("count")));
     }
 
+    // Disimpan sebagai yyyy-MM supaya boleh dipaparkan ikut bahasa semasa
     String lastCertifiedLabel = (session.getAttribute("lastCertifiedLabel") != null)
             ? session.getAttribute("lastCertifiedLabel").toString()
-            : "OKT 2026";
+            : "2026-10";
+    if (lastCertifiedLabel.matches("[0-9]{4}-(0[1-9]|1[0-2])")) {
+        lastCertifiedLabel = Lang.monthsShort(request)[Integer.parseInt(lastCertifiedLabel.substring(5)) - 1].toUpperCase()
+                + " " + lastCertifiedLabel.substring(0, 4);
+    }
     boolean canCertifyNow = (totalClasses > 0 && classesCompleted == totalClasses);
 %>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keedflix Centre - Admin Platform</title>
+    <title>Keedflix Centre - <%= Lang.t(request, "Admin Platform", "Portal Pentadbir") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/adminDashboard.css?v=2">
 </head>
@@ -197,7 +197,7 @@
                     <header class="adm-greeting-block">
                         <div class="adm-kicker"><%= escHtml(topDateKicker) %></div>
                         <h1 class="adm-welcome-title"><%= escHtml(greetingText) %>, <%= escHtml(adminName) %></h1>
-                        <p class="adm-welcome-sub">Ringkasan sekolah anda hari ini.</p>
+                        <p class="adm-welcome-sub"><%= Lang.t(request, "Your school summary for today.", "Ringkasan sekolah anda hari ini.") %></p>
                     </header>
 
                     <!-- 2. EMPAT KAD STATISTIK UTAMA -->
@@ -205,43 +205,43 @@
                         <!-- MURID -->
                         <div class="adm-stat-card">
                             <div class="adm-stat-top">
-                                <span class="adm-stat-label">MURID</span>
+                                <span class="adm-stat-label"><%= Lang.t(request, "STUDENTS", "MURID") %></span>
                                 <div class="adm-stat-icon yellow">
                                     <%= IconUtil.icon("Users", "icon-xs") %>
                                 </div>
                             </div>
                             <div class="adm-stat-value"><%= totalStudents %></div>
-                            <div class="adm-stat-foot">Berdaftar dalam <%= totalClasses %> kelas</div>
+                            <div class="adm-stat-foot"><%= Lang.t(request, "Enrolled in", "Berdaftar dalam") %> <%= totalClasses %> <%= Lang.t(request, "classes", "kelas") %></div>
                         </div>
 
                         <!-- IBU BAPA -->
                         <div class="adm-stat-card">
                             <div class="adm-stat-top">
-                                <span class="adm-stat-label">IBU BAPA</span>
+                                <span class="adm-stat-label"><%= Lang.t(request, "PARENTS", "IBU BAPA") %></span>
                                 <div class="adm-stat-icon pink">
                                     <%= IconUtil.icon("Heart", "icon-xs") %>
                                 </div>
                             </div>
                             <div class="adm-stat-value"><%= totalParents %></div>
-                            <div class="adm-stat-foot">Ibu bapa dan penjaga, dipautkan kepada murid</div>
+                            <div class="adm-stat-foot"><%= Lang.t(request, "Parents and guardians linked to students", "Ibu bapa dan penjaga, dipautkan kepada murid") %></div>
                         </div>
 
                         <!-- GURU -->
                         <div class="adm-stat-card">
                             <div class="adm-stat-top">
-                                <span class="adm-stat-label">GURU</span>
+                                <span class="adm-stat-label"><%= Lang.t(request, "TEACHERS", "GURU") %></span>
                                 <div class="adm-stat-icon purple">
                                     <%= IconUtil.icon("User", "icon-xs") %>
                                 </div>
                             </div>
                             <div class="adm-stat-value"><%= totalTeachers %></div>
-                            <div class="adm-stat-foot"><%= assignedTeachers %> mengendalikan kelas, <%= unassignedTeachers %> belum ditugaskan</div>
+                            <div class="adm-stat-foot"><%= assignedTeachers %> <%= Lang.t(request, "with a class", "mengendalikan kelas") %>, <%= unassignedTeachers %> <%= Lang.t(request, "not assigned", "belum ditugaskan") %></div>
                         </div>
 
                         <!-- KELAS -->
                         <div class="adm-stat-card">
                             <div class="adm-stat-top">
-                                <span class="adm-stat-label">KELAS</span>
+                                <span class="adm-stat-label"><%= Lang.t(request, "CLASSES", "KELAS") %></span>
                                 <div class="adm-stat-icon mint">
                                     <%= IconUtil.icon("BookOpen", "icon-xs") %>
                                 </div>
@@ -256,20 +256,20 @@
                         <!-- KIRI: SENARAI KELAS -->
                         <div class="adm-panel-card">
                             <div class="adm-panel-head">
-                                <h2 class="adm-panel-title">Senarai kelas</h2>
-                                <span class="adm-pill-tag"><%= totalClasses %> KELAS</span>
+                                <h2 class="adm-panel-title"><%= Lang.t(request, "Class list", "Senarai kelas") %></h2>
+                                <span class="adm-pill-tag"><%= totalClasses %> <%= Lang.t(request, "CLASSES", "KELAS") %></span>
                             </div>
 
                             <div class="class-list-header">
-                                <span>KELAS</span>
-                                <span>BILANGAN MURID</span>
-                                <span>GURU YANG MENGENDALIKAN</span>
+                                <span><%= Lang.t(request, "CLASS", "KELAS") %></span>
+                                <span><%= Lang.t(request, "STUDENTS", "BILANGAN MURID") %></span>
+                                <span><%= Lang.t(request, "CLASS TEACHER", "GURU YANG MENGENDALIKAN") %></span>
                             </div>
 
                             <div class="class-rows-wrap">
                                 <% if (classList.isEmpty()) { %>
                                     <div class="class-row-item" style="grid-template-columns: 1fr;">
-                                        <span class="class-age-sub">Tiada rekod kelas ditemui dalam pangkalan data.</span>
+                                        <span class="class-age-sub"><%= Lang.t(request, "No class records found in the database.", "Tiada rekod kelas ditemui dalam pangkalan data.") %></span>
                                     </div>
                                 <% } else {
                                     for (Object obj : classList) {
@@ -290,14 +290,14 @@
                             </div>
 
                             <div class="adm-panel-footnote">
-                                Jumlah <%= totalStudents %> murid. <%= unassignedTeachers %> guru berdaftar belum ditugaskan ke mana-mana kelas.
+                                <%= Lang.t(request, "Total:", "Jumlah") %> <%= totalStudents %> <%= Lang.t(request, "students.", "murid.") %> <%= Lang.count(request, unassignedTeachers, "registered teacher is", "registered teachers are", "guru berdaftar") %> <%= Lang.t(request, "not assigned to any class yet.", "belum ditugaskan ke mana-mana kelas.") %>
                             </div>
                         </div>
 
                         <!-- KANAN: LAPORAN BULANAN -->
                         <div class="adm-panel-card">
                             <div class="adm-panel-head" style="margin-bottom: 10px;">
-                                <h2 class="adm-panel-title">Laporan bulanan <%= escHtml(currentMonthTitle) %></h2>
+                                <h2 class="adm-panel-title"><%= Lang.t(request, "Monthly report:", "Laporan bulanan") %> <%= escHtml(currentMonthTitle) %></h2>
                             </div>
 
                             <div class="cycle-progress-bar">
@@ -307,57 +307,57 @@
                             </div>
 
                             <div class="cycle-summary-text">
-                                <%= classesCompleted %> kelas siap, <%= classesInDraft %> dalam draf, <%= classesNotStarted %> belum bermula.
+                                <%= Lang.count(request, classesCompleted, "class done", "classes done", "kelas siap") %>, <%= classesInDraft %> <%= Lang.t(request, "in draft", "dalam draf") %>, <%= classesNotStarted %> <%= Lang.t(request, "not started.", "belum bermula.") %>
                             </div>
 
                             <div class="cycle-steps-list">
                                 <div class="cycle-step-row">
                                     <span class="step-num-circle active">1</span>
                                     <div>
-                                        <div class="step-title">Penilaian mingguan</div>
-                                        <div class="step-desc">Minggu <%= weekOfMonth %> daripada 4 sedang berjalan</div>
+                                        <div class="step-title"><%= Lang.t(request, "Weekly assessment", "Penilaian mingguan") %></div>
+                                        <div class="step-desc"><%= Lang.t(request, "Week", "Minggu") %> <%= weekOfMonth %> <%= Lang.t(request, "of 4 in progress", "daripada 4 sedang berjalan") %></div>
                                     </div>
                                 </div>
 
                                 <div class="cycle-step-row">
                                     <span class="step-num-circle">2</span>
                                     <div>
-                                        <div class="step-title">Semakan guru</div>
-                                        <div class="step-desc">Dibuka selepas Minggu 4</div>
+                                        <div class="step-title"><%= Lang.t(request, "Teacher review", "Semakan guru") %></div>
+                                        <div class="step-desc"><%= Lang.t(request, "Opens after Week 4", "Dibuka selepas Minggu 4") %></div>
                                     </div>
                                 </div>
 
                                 <div class="cycle-step-row">
                                     <span class="step-num-circle">3</span>
                                     <div>
-                                        <div class="step-title">Pengesahan Admin</div>
-                                        <div class="step-desc">Anda mengesahkan setiap kelas</div>
+                                        <div class="step-title"><%= Lang.t(request, "Admin approval", "Pengesahan Admin") %></div>
+                                        <div class="step-desc"><%= Lang.t(request, "You approve each class", "Anda mengesahkan setiap kelas") %></div>
                                     </div>
                                 </div>
 
                                 <div class="cycle-step-row">
                                     <span class="step-num-circle">4</span>
                                     <div>
-                                        <div class="step-title">Hantar ke ibu bapa</div>
-                                        <div class="step-desc">Laporan muncul pada portal ibu bapa</div>
+                                        <div class="step-title"><%= Lang.t(request, "Send to parents", "Hantar ke ibu bapa") %></div>
+                                        <div class="step-desc"><%= Lang.t(request, "The report appears in the parent portal", "Laporan muncul pada portal ibu bapa") %></div>
                                     </div>
                                 </div>
                             </div>
 
-                            <span class="last-certified-pill">DISAHKAN TERAKHIR: <%= escHtml(lastCertifiedLabel) %></span>
+                            <span class="last-certified-pill"><%= Lang.t(request, "LAST APPROVED:", "DISAHKAN TERAKHIR:") %> <%= escHtml(lastCertifiedLabel) %></span>
 
                             <form action="${pageContext.request.contextPath}/adminDashboard" method="POST" style="margin: 0;">
                                 <input type="hidden" name="action" value="certifyCycle">
-                                <input type="hidden" name="cycleLabel" value="<%= escHtml(currentMonthUpper.substring(0, 3) + " " + today.getYear()) %>">
+                                <input type="hidden" name="cycleLabel" value="<%= today.toString().substring(0, 7) %>">
                                 <button type="submit"
                                         class="btn-certify-cycle <%= canCertifyNow ? "ready" : "" %>"
                                         <%= canCertifyNow ? "" : "disabled" %>>
-                                    Sahkan kitaran <%= escHtml(currentMonthTitle) %>
+                                    <%= Lang.t(request, "Approve cycle:", "Sahkan kitaran") %> <%= escHtml(currentMonthTitle) %>
                                 </button>
                             </form>
 
                             <div class="adm-panel-footnote" style="text-align: center; padding-top: 8px;">
-                                Menunggu semakan guru: <%= classesInDraft %> daripada <%= totalClasses %> kelas.
+                                <%= Lang.t(request, "Waiting for teacher review:", "Menunggu semakan guru:") %> <%= classesInDraft %> <%= Lang.t(request, "of", "daripada") %> <%= totalClasses %> <%= Lang.t(request, "classes.", "kelas.") %>
                             </div>
                         </div>
                     </section>
@@ -369,16 +369,16 @@
                             <div class="adm-panel-head" style="margin-bottom: 4px;">
                                 <h2 class="adm-panel-title">
                                     <%= IconUtil.icon("Target", "icon-sm") %>
-                                    <span>Radar penguasaan 3 teras mengikut kelas</span>
+                                    <span><%= Lang.t(request, "3 core skills radar by class", "Radar penguasaan 3 teras mengikut kelas") %></span>
                                 </h2>
                             </div>
 
                             <div>
-                                <span class="adm-pill-tag" style="background: #FFFFFF;">MINGGU 1</span>
+                                <span class="adm-pill-tag" style="background: #FFFFFF;"><%= Lang.t(request, "WEEK 1", "MINGGU 1") %></span>
                             </div>
 
                             <div class="radar-legends">
-                                <span class="radar-legend-pill target">--- Sasaran umur 5 tahun (Skala 4)</span>
+                                <span class="radar-legend-pill target">--- <%= Lang.t(request, "Target for age 5 (Scale 4)", "Sasaran umur 5 tahun (Skala 4)") %></span>
                                 <% for (Object obj : radarSeries) {
                                     HashMap sr = (HashMap) obj;
                                     String shape = (String) sr.get("shape");
@@ -388,14 +388,14 @@
                                 %>
                                     <span class="radar-legend-pill">
                                         <span style="color: <%= sr.get("stroke") %>;"><%= sym %></span>
-                                        <span>Kelas <%= escHtml((String) sr.get("shortName")) %></span>
+                                        <span><%= Lang.t(request, "Class", "Kelas") %> <%= escHtml((String) sr.get("shortName")) %></span>
                                     </span>
                                 <% } %>
                             </div>
 
                             <!-- CARTA RADAR SEGI TIGA SVG -->
                             <div class="radar-svg-wrap">
-                                <svg width="310" height="255" viewBox="0 0 300 255" aria-label="Radar penguasaan 3 teras">
+                                <svg width="310" height="255" viewBox="0 0 300 255" aria-label="<%= Lang.t(request, "3 core skills radar", "Radar penguasaan 3 teras") %>">
                                     <% for (int lvl = 5; lvl >= 1; lvl--) {
                                         String p1 = radarPoint(lvl, -90);
                                         String p2 = radarPoint(lvl, 30);
@@ -436,19 +436,19 @@
                                     <% } %>
 
                                     <!-- Bucu 1: Membaca -->
-                                    <text x="150" y="24" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">1. Membaca</text>
+                                    <text x="150" y="24" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">1. <%= Lang.t(request, "Reading", "Membaca") %></text>
                                     <text x="150" y="38" text-anchor="middle" font-size="9.5" font-weight="800" fill="#6D28D9">
                                         <%= escHtml(String.join(" · ", readBreakdown)) %>
                                     </text>
 
                                     <!-- Bucu 3: Mengira -->
-                                    <text x="58" y="218" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">3. Mengira</text>
+                                    <text x="58" y="218" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">3. <%= Lang.t(request, "Counting", "Mengira") %></text>
                                     <text x="58" y="232" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F766E">
                                         <%= escHtml(String.join(" · ", countBreakdown)) %>
                                     </text>
 
                                     <!-- Bucu 2: Menulis -->
-                                    <text x="242" y="218" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">2. Menulis</text>
+                                    <text x="242" y="218" text-anchor="middle" font-size="11.5" font-weight="900" fill="#2D3436">2. <%= Lang.t(request, "Writing", "Menulis") %></text>
                                     <text x="242" y="232" text-anchor="middle" font-size="9.5" font-weight="800" fill="#D97706">
                                         <%= escHtml(String.join(" · ", writeBreakdown)) %>
                                     </text>
@@ -456,14 +456,14 @@
                             </div>
 
                             <div class="adm-panel-footnote">
-                                Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.
+                                <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of students assessed in Week 1.", "Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.") %>
                             </div>
                         </div>
 
                         <!-- KANAN: AKTIVITI TERKINI -->
                         <div class="adm-panel-card">
                             <div class="adm-panel-head">
-                                <h2 class="adm-panel-title">Aktiviti terkini</h2>
+                                <h2 class="adm-panel-title"><%= Lang.t(request, "Recent activity", "Aktiviti terkini") %></h2>
                             </div>
 
                             <div class="activity-list">

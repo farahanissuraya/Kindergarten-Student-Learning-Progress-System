@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="util.DatabaseConnection"%>
 <%@ page import="util.IconUtil"%>
 <%@ page import="java.sql.*"%>
@@ -38,10 +39,7 @@
 <%
     request.setAttribute("activePage", "students");
 
-    String[] mrEnglishMonths = {"January", "February", "March", "April", "May", "June",
-                                "July", "August", "September", "October", "November", "December"};
-    String[] mrMalayMonths   = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
-                                "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
+    String[] mrMonths = Lang.months(request);
 
     DateTimeFormatter[] mrParsers = new DateTimeFormatter[] {
         DateTimeFormatter.ofPattern("dd-MM-yyyy"),
@@ -77,7 +75,7 @@
 
                     StudentInfo st = new StudentInfo();
                     st.id = sid;
-                    st.name = rs.getString("STUDENTNAME") != null ? rs.getString("STUDENTNAME") : "Student #" + sid;
+                    st.name = rs.getString("STUDENTNAME") != null ? rs.getString("STUDENTNAME") : (Lang.t(request, "Student #", "Murid #") + sid);
                     st.age = String.valueOf(stuAge);
                     st.cls = (cols.contains("CLASSNAME") && rs.getString("CLASSNAME") != null)
                              ? rs.getString("CLASSNAME") : "Kindergarten 3B";
@@ -91,7 +89,7 @@
                     st.ic = icVal;
 
                     st.parentName = (cols.contains("PARENTNAME") && rs.getString("PARENTNAME") != null)
-                                    ? rs.getString("PARENTNAME") : "Penjaga Berdaftar";
+                                    ? rs.getString("PARENTNAME") : Lang.t(request, "Registered Parent", "Penjaga Berdaftar");
 
                     String phoneVal = "+6012-345 6789";
                     if (cols.contains("PARENTPHONENUMBER") && rs.getString("PARENTPHONENUMBER") != null) {
@@ -102,7 +100,7 @@
                     st.parentPhone = phoneVal;
 
                     st.parentEmail = (cols.contains("PARENTEMAIL") && rs.getString("PARENTEMAIL") != null)
-                                     ? rs.getString("PARENTEMAIL") : "parent@keedsflix.edu.my";
+                                     ? rs.getString("PARENTEMAIL") : "parent@keedflix.edu.my";
 
                     mrStudents.add(st);
                     mrStudentMonthRecords.put(sid, new LinkedHashMap<>());
@@ -146,11 +144,11 @@
                     int weekNum = (dom <= 7) ? 1 : (dom <= 14) ? 2 : (dom <= 21) ? 3 : 4;
 
                     String monthKey = String.format("%04d-%02d", parsedDate.getYear(), parsedDate.getMonthValue());
-                    String monthEngLabel = mrEnglishMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear();
-                    String malayFullDate = parsedDate.getDayOfMonth() + " " + mrMalayMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear()
+                    String monthLabel = mrMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear();
+                    String fullDate = parsedDate.getDayOfMonth() + " " + mrMonths[parsedDate.getMonthValue() - 1] + " " + parsedDate.getYear()
                                          + " (" + String.format("%02d-%02d-%04d", parsedDate.getDayOfMonth(), parsedDate.getMonthValue(), parsedDate.getYear()) + ")";
 
-                    mrAllMonthsLabel.put(monthKey, monthEngLabel);
+                    mrAllMonthsLabel.put(monthKey, monthLabel);
 
                     int rScale = clampScale(cols.contains("READINGRATING") ? rs.getInt("READINGRATING") : 4);
                     int wScale = clampScale(cols.contains("WRITINGRATING") ? rs.getInt("WRITINGRATING") : 4);
@@ -159,27 +157,27 @@
                     ProgressEntry rec = new ProgressEntry();
                     rec.week = weekNum;
 
-                    rec.readTopic = (cols.contains("READINGTOPIC") && rs.getString("READINGTOPIC") != null) ? rs.getString("READINGTOPIC") : "Reading";
+                    rec.readTopic = (cols.contains("READINGTOPIC") && rs.getString("READINGTOPIC") != null) ? rs.getString("READINGTOPIC") : Lang.t(request, "Reading", "Membaca");
                     rec.readScale = rScale;
                     rec.readPct = rScale * 20;
                     rec.readStatus = (cols.contains("READINGSTATUS") && rs.getString("READINGSTATUS") != null) ? rs.getString("READINGSTATUS") : "Proficient";
-                    rec.readNotes = (cols.contains("READINGCOMMENT") && rs.getString("READINGCOMMENT") != null) ? rs.getString("READINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+                    rec.readNotes = (cols.contains("READINGCOMMENT") && rs.getString("READINGCOMMENT") != null) ? rs.getString("READINGCOMMENT") : Lang.t(request, "Shows positive progress.", "Menunjukkan perkembangan yang positif.");
 
-                    rec.writeTopic = (cols.contains("WRITINGTOPIC") && rs.getString("WRITINGTOPIC") != null) ? rs.getString("WRITINGTOPIC") : "Writing";
+                    rec.writeTopic = (cols.contains("WRITINGTOPIC") && rs.getString("WRITINGTOPIC") != null) ? rs.getString("WRITINGTOPIC") : Lang.t(request, "Writing", "Menulis");
                     rec.writeScale = wScale;
                     rec.writePct = wScale * 20;
                     rec.writeStatus = (cols.contains("WRITINGSTATUS") && rs.getString("WRITINGSTATUS") != null) ? rs.getString("WRITINGSTATUS") : "Proficient";
-                    rec.writeNotes = (cols.contains("WRITINGCOMMENT") && rs.getString("WRITINGCOMMENT") != null) ? rs.getString("WRITINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+                    rec.writeNotes = (cols.contains("WRITINGCOMMENT") && rs.getString("WRITINGCOMMENT") != null) ? rs.getString("WRITINGCOMMENT") : Lang.t(request, "Shows positive progress.", "Menunjukkan perkembangan yang positif.");
 
-                    rec.countTopic = (cols.contains("COUNTINGTOPIC") && rs.getString("COUNTINGTOPIC") != null) ? rs.getString("COUNTINGTOPIC") : "Counting";
+                    rec.countTopic = (cols.contains("COUNTINGTOPIC") && rs.getString("COUNTINGTOPIC") != null) ? rs.getString("COUNTINGTOPIC") : Lang.t(request, "Counting", "Mengira");
                     rec.countScale = cScale;
                     rec.countPct = cScale * 20;
                     rec.countStatus = (cols.contains("COUNTINGSTATUS") && rs.getString("COUNTINGSTATUS") != null) ? rs.getString("COUNTINGSTATUS") : "Proficient";
-                    rec.countNotes = (cols.contains("COUNTINGCOMMENT") && rs.getString("COUNTINGCOMMENT") != null) ? rs.getString("COUNTINGCOMMENT") : "Menunjukkan perkembangan yang positif.";
+                    rec.countNotes = (cols.contains("COUNTINGCOMMENT") && rs.getString("COUNTINGCOMMENT") != null) ? rs.getString("COUNTINGCOMMENT") : Lang.t(request, "Shows positive progress.", "Menunjukkan perkembangan yang positif.");
 
                     rec.homeRec = (cols.contains("HOMERECOMMENDATION") && rs.getString("HOMERECOMMENDATION") != null) ? rs.getString("HOMERECOMMENDATION") : "";
                     rec.assessor = (cols.contains("TEACHERNAME") && rs.getString("TEACHERNAME") != null) ? rs.getString("TEACHERNAME") : "Eleanor Ward";
-                    rec.evalDate = malayFullDate;
+                    rec.evalDate = fullDate;
 
                     mrStudentMonthRecords.get(sid)
                         .computeIfAbsent(monthKey, k -> new ArrayList<>())
@@ -193,7 +191,7 @@
 
     LocalDate nowMr = LocalDate.now();
     String currentMonthKey = String.format("%04d-%02d", nowMr.getYear(), nowMr.getMonthValue());
-    String currentMonthLabel = mrEnglishMonths[nowMr.getMonthValue() - 1] + " " + nowMr.getYear();
+    String currentMonthLabel = mrMonths[nowMr.getMonthValue() - 1] + " " + nowMr.getYear();
     mrAllMonthsLabel.putIfAbsent(currentMonthKey, currentMonthLabel);
 
     String paramStuId = request.getParameter("studentId");
@@ -215,15 +213,15 @@
     }
 
     String defaultStuId = (selectedStu != null) ? String.valueOf(selectedStu.id) : "";
-    String defaultStuDisplay = (selectedStu != null) ? (selectedStu.name + " (" + selectedStu.cls + ")") : "Selected Student";
+    String defaultStuDisplay = (selectedStu != null) ? (selectedStu.name + " (" + selectedStu.cls + ")") : Lang.t(request, "Selected Student", "Murid Dipilih");
 %>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keedflix Centre - Monthly Progress Report</title>
+    <title>Keedflix Centre - <%= Lang.t(request, "Monthly Progress Report", "Laporan Perkembangan Bulanan") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/studentDirectory.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/monthlyReport.css">
@@ -248,21 +246,21 @@
                     <!-- 1. Banner Tajuk -->
                     <div class="mr-banner-card">
                         <div class="mr-banner-left">
-                            <span class="mr-console-tag">Monthly Assessment Report</span>
-                            <h1 class="mr-banner-title">Generate Monthly Progress Report</h1>
+                            <span class="mr-console-tag"><%= Lang.t(request, "Monthly Assessment Report", "Laporan Penilaian Bulanan") %></span>
+                            <h1 class="mr-banner-title"><%= Lang.t(request, "Generate Monthly Progress Report", "Laporan Perkembangan Bulanan") %></h1>
                             <p class="mr-banner-sub" id="mrHeaderSubText">
-                                Laporan Maklumat Perkembangan Murid &middot; <%= currentMonthLabel %>
+                                <%= Lang.t(request, "Student Progress Report", "Laporan Maklumat Perkembangan Murid") %> &middot; <%= currentMonthLabel %>
                             </p>
                         </div>
 
                         <div class="mr-header-actions">
                             <button type="button" class="mr-btn-pill" onclick="goBackPage()">
                                 <span>&larr;</span>
-                                <span>Back to Directory</span>
+                                <span><%= Lang.t(request, "Back to Directory", "Kembali ke Direktori") %></span>
                             </button>
                             <button type="button" class="mr-btn-pill mr-btn-yellow" onclick="window.print()">
                                 <%= IconUtil.icon("Printer", "icon-xs") %>
-                                <span>Print (PDF)</span>
+                                <span><%= Lang.t(request, "Print (PDF)", "Cetak (PDF)") %></span>
                             </button>
                         </div>
                     </div>
@@ -270,16 +268,16 @@
                     <!-- 2. Bar Penapis Student & Bulan -->
                     <div class="mr-filter-card">
                         <div class="mr-filter-group">
-                            <span class="mr-filter-label">STUDENT:</span>
+                            <span class="mr-filter-label"><%= Lang.t(request, "STUDENT:", "MURID:") %></span>
                             <input type="hidden" id="mrSelectedStudentId" value="<%= defaultStuId %>" />
-                            <div class="mr-locked-pill" title="Dikunci kepada murid yang dipilih">
+                            <div class="mr-locked-pill" title="<%= Lang.t(request, "Locked to the selected student", "Dikunci kepada murid yang dipilih") %>">
                                 <%= IconUtil.icon("Lock", "icon-xs") %>
                                 <span id="mrLockedStudentText"><%= defaultStuDisplay %></span>
                             </div>
                         </div>
 
                         <div class="mr-filter-group">
-                            <label class="mr-filter-label" for="mrMonthSelect">ASSESSMENT MONTH:</label>
+                            <label class="mr-filter-label" for="mrMonthSelect"><%= Lang.t(request, "ASSESSMENT MONTH:", "BULAN PENILAIAN:") %></label>
                             <select id="mrMonthSelect" class="mr-select" onchange="renderMonthlyReport()">
                                 <% for (Map.Entry<String, String> mEntry : mrAllMonthsLabel.entrySet()) { %>
                                     <option value="<%= mEntry.getKey() %>" <%= mEntry.getKey().equals(currentMonthKey) ? "selected" : "" %>>
@@ -299,7 +297,7 @@
                         <div class="mr-page-footer">
                             <div class="mr-footer-note">
                                 <span class="mr-check-badge">&#10003;</span>
-                                <span>Report ready for PDF export or classroom filing.</span>
+                                <span><%= Lang.t(request, "Report ready for PDF export or classroom filing.", "Laporan sedia untuk dicetak (PDF) atau disimpan dalam fail.") %></span>
                             </div>
                         </div>
                     </div>
@@ -421,7 +419,7 @@
         if (!student) return;
 
         document.getElementById('mrHeaderSubText').innerText =
-            "Laporan Maklumat Perkembangan Murid \u00B7 " + monthText + " \u00B7 Kanak-Kanak " + student.age + " Tahun";
+            "<%= Lang.t(request, "Student Progress Report", "Laporan Maklumat Perkembangan Murid") %> \u00B7 " + monthText + " \u00B7 <%= Lang.t(request, "Age ", "Kanak-Kanak ") %>" + student.age + "<%= Lang.t(request, "", " Tahun") %>";
 
         const rawRecords = (student.months && student.months[monthKey]) ? student.months[monthKey] : [];
 
@@ -494,7 +492,7 @@
                 : '<td class="mr-td-dash">-</td>';
 
             rowsHtml += '<tr>' +
-                '<td class="mr-td-week">Minggu ' + w + '</td>' +
+                '<td class="mr-td-week"><%= Lang.t(request, "Week", "Minggu") %> ' + w + '</td>' +
                 rScoreCell + wScoreCell + cScoreCell +
                 rNoteCell + wNoteCell + cNoteCell +
                 cadanganCell +
@@ -521,79 +519,79 @@
             const overallPct = Math.round((sumReadPct + sumWritePct + sumCountPct) / totalEvaluations);
             overallSummaryCell =
                 '<td colspan="4" class="mr-summary-overall">' +
-                    'Purata Keseluruhan: ' + overallScale + ' / 5 &nbsp;|&nbsp; Peratus Keseluruhan: ' + overallPct + '%' +
+                    '<%= Lang.t(request, "Overall Average:", "Purata Keseluruhan:") %> ' + overallScale + ' / 5 &nbsp;|&nbsp; <%= Lang.t(request, "Overall Percentage:", "Peratus Keseluruhan:") %> ' + overallPct + '%' +
                 '</td>';
         } else {
             overallSummaryCell =
                 '<td colspan="4" class="mr-summary-empty">' +
-                    'Tiada rekod pentaksiran direkodkan bagi bulan ' + monthText + '.' +
+                    '<%= Lang.t(request, "No assessment records for", "Tiada rekod pentaksiran direkodkan bagi bulan") %> ' + monthText + '.' +
                 '</td>';
         }
 
         document.getElementById('mrPaperContent').innerHTML =
             '<div class="mr-letterhead">' +
                 '<div class="mr-brand-left">' +
-                    '<img src="' + MR_CTX + '/images/logo_A2_blok_2baris.png" alt="Keedsflix Logo" class="mr-report-logo" />' +
+                    '<img src="' + MR_CTX + '/images/logo_A2_blok_2baris.png" alt="Keedflix Logo" class="mr-report-logo" />' +
                 '</div>' +
 
                 '<div class="mr-address-right">' +
-                    '<strong>KEEDSFLIX KINDERGARTEN CENTRE</strong>' +
-                    'UNIT PENDIDIKAN AWAL KANAK-KANAK (KSPK)<br>' +
+                    '<strong>KEEDFLIX KINDERGARTEN CENTRE</strong>' +
+                    '<%= Lang.t(request, "EARLY CHILDHOOD EDUCATION UNIT (KSPK)", "UNIT PENDIDIKAN AWAL KANAK-KANAK (KSPK)") %><br>' +
                     'NO. 18, JALAN PENDIDIKAN 3, TAMAN ILMU,<br>' +
                     '43000 KAJANG, SELANGOR DARUL EHSAN,<br>' +
                     'MALAYSIA<br>' +
                     'TEL : 03-8925 4100<br>' +
-                    'E-MEL : admin@keedflixcentre.edu.my' +
+                    '<%= Lang.t(request, "EMAIL", "E-MEL") %> : admin@keedflixcentre.edu.my' +
                 '</div>' +
             '</div>' +
 
             '<div class="mr-title-box">' +
-                '<h2>LAPORAN MAKLUMAT PERKEMBANGAN MURID</h2>' +
-                '<p>(Tempoh Penilaian: ' + monthText + ' &middot; Kanak-Kanak ' + student.age + ' Tahun)</p>' +
+                '<h2><%= Lang.t(request, "STUDENT PROGRESS REPORT", "LAPORAN MAKLUMAT PERKEMBANGAN MURID") %></h2>' +
+                '<p>(<%= Lang.t(request, "Assessment Period:", "Tempoh Penilaian:") %> ' + monthText + ' &middot; <%= Lang.t(request, "Age ", "Kanak-Kanak ") %>' + student.age + '<%= Lang.t(request, "", " Tahun") %>)</p>' +
             '</div>' +
 
             '<div class="mr-meta-grid">' +
                 '<div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Nama</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Name", "Nama") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + student.name + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Umur / Kelas</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Age / Class", "Umur / Kelas") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
-                        '<span class="mr-meta-val">' + student.age + ' Tahun &middot; ' + student.cls + '</span>' +
+                        '<span class="mr-meta-val">' + student.age + ' <%= Lang.t(request, "years old", "Tahun") %> &middot; ' + student.cls + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">No. K/P / Sijil</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "IC / Certificate No.", "No. K/P / Sijil") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + student.ic + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Tempat penilaian</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Assessment place", "Tempat penilaian") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
-                        '<span class="mr-meta-val">Keedsflix Kindergarten Centre</span>' +
+                        '<span class="mr-meta-val">Keedflix Kindergarten Centre</span>' +
                     '</div>' +
                 '</div>' +
 
                 '<div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Nama ibu bapa/penjaga</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Parent/guardian name", "Nama ibu bapa/penjaga") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + student.parentName + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Nombor telefon</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Phone number", "Nombor telefon") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + student.parentPhone + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">E-mel penjaga</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Parent email", "E-mel penjaga") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + student.parentEmail + '</span>' +
                     '</div>' +
                     '<div class="mr-meta-row">' +
-                        '<span class="mr-meta-lbl">Bulan penilaian</span>' +
+                        '<span class="mr-meta-lbl"><%= Lang.t(request, "Assessment month", "Bulan penilaian") %></span>' +
                         '<span class="mr-meta-colon">:</span>' +
                         '<span class="mr-meta-val">' + monthText + '</span>' +
                     '</div>' +
@@ -601,32 +599,32 @@
             '</div>' +
 
             '<div class="mr-instruction-bar">' +
-                '<div><strong>Arahan:</strong> Penilaian menggunakan <strong>Skala Rating 1 hingga 5</strong> bagi 3 domain teras pembelajaran.</div>' +
-                '<div class="mr-scale-hint">Skala: 1 = Belum Menguasai &middot; 5 = Sangat Baik</div>' +
+                '<div><strong><%= Lang.t(request, "Instructions:", "Arahan:") %></strong> <%= Lang.t(request, "Assessment uses a", "Penilaian menggunakan") %> <strong><%= Lang.t(request, "Rating Scale of 1 to 5", "Skala Rating 1 hingga 5") %></strong> <%= Lang.t(request, "for the 3 core learning areas.", "bagi 3 domain teras pembelajaran.") %></div>' +
+                '<div class="mr-scale-hint"><%= Lang.t(request, "Scale: 1 = Not Yet Mastered", "Skala: 1 = Belum Menguasai") %> &middot; 5 = <%= Lang.t(request, "Excellent", "Sangat Baik") %></div>' +
             '</div>' +
 
             '<div class="mr-table-wrap">' +
                 '<table class="mr-matrix-table">' +
                     '<thead>' +
                         '<tr>' +
-                            '<th rowspan="2" class="mr-th-minggu">MINGGU</th>' +
-                            '<th colspan="3" class="mr-th-group-rating">DOMAIN / RATING (1-5)</th>' +
-                            '<th colspan="3" class="mr-th-group-komen">KOMEN GURU (3 DOMAIN)</th>' +
-                            '<th rowspan="2" class="mr-th-cadangan">CADANGAN</th>' +
+                            '<th rowspan="2" class="mr-th-minggu"><%= Lang.t(request, "WEEK", "MINGGU") %></th>' +
+                            '<th colspan="3" class="mr-th-group-rating"><%= Lang.t(request, "AREA / RATING (1-5)", "DOMAIN / RATING (1-5)") %></th>' +
+                            '<th colspan="3" class="mr-th-group-komen"><%= Lang.t(request, "TEACHER COMMENTS (3 AREAS)", "KOMEN GURU (3 DOMAIN)") %></th>' +
+                            '<th rowspan="2" class="mr-th-cadangan"><%= Lang.t(request, "SUGGESTIONS", "CADANGAN") %></th>' +
                         '</tr>' +
                         '<tr>' +
-                            '<th class="mr-th-read">Reading</th>' +
-                            '<th class="mr-th-write">Writing</th>' +
-                            '<th class="mr-th-count">Counting</th>' +
-                            '<th class="mr-th-read">Komen Reading</th>' +
-                            '<th class="mr-th-write">Komen Writing</th>' +
-                            '<th class="mr-th-count">Komen Counting</th>' +
+                            '<th class="mr-th-read"><%= Lang.t(request, "Reading", "Membaca") %></th>' +
+                            '<th class="mr-th-write"><%= Lang.t(request, "Writing", "Menulis") %></th>' +
+                            '<th class="mr-th-count"><%= Lang.t(request, "Counting", "Mengira") %></th>' +
+                            '<th class="mr-th-read"><%= Lang.t(request, "Reading Comment", "Komen Membaca") %></th>' +
+                            '<th class="mr-th-write"><%= Lang.t(request, "Writing Comment", "Komen Menulis") %></th>' +
+                            '<th class="mr-th-count"><%= Lang.t(request, "Counting Comment", "Komen Mengira") %></th>' +
                         '</tr>' +
                     '</thead>' +
                     '<tbody>' +
                         rowsHtml +
                         '<tr class="mr-summary-row">' +
-                            '<td class="mr-summary-lbl">Total Average &amp;<br>Percentage</td>' +
+                            '<td class="mr-summary-lbl"><%= Lang.t(request, "Total Average &amp;<br>Percentage", "Purata &amp;<br>Peratus") %></td>' +
                             avgReadCell +
                             avgWriteCell +
                             avgCountCell +
@@ -637,19 +635,19 @@
             '</div>' +
 
             '<p class="mr-footnote">' +
-                '* Rekod berdasarkan pemerhatian dan pentaksiran berterusan merentasi domain Reading, Writing dan Counting bagi bulan ' + monthText + '.' +
+                '* <%= Lang.t(request, "Based on continuous observation and assessment in Reading, Writing and Counting for", "Rekod berdasarkan pemerhatian dan pentaksiran berterusan merentasi domain Reading, Writing dan Counting bagi bulan") %> ' + monthText + '.' +
             '</p>' +
 
             '<div class="mr-sign-grid">' +
-                '<span class="mr-sign-lbl">Tandatangan penilai</span>' +
+                '<span class="mr-sign-lbl"><%= Lang.t(request, "Assessor signature", "Tandatangan penilai") %></span>' +
                 '<span class="mr-meta-colon">:</span>' +
                 '<span class="mr-sign-cursive">' + assessorName + '</span>' +
 
-                '<span class="mr-sign-lbl">Nama</span>' +
+                '<span class="mr-sign-lbl"><%= Lang.t(request, "Name", "Nama") %></span>' +
                 '<span class="mr-meta-colon">:</span>' +
                 '<span class="mr-meta-val">' + assessorName + '</span>' +
 
-                '<span class="mr-sign-lbl">Tarikh penilaian</span>' +
+                '<span class="mr-sign-lbl"><%= Lang.t(request, "Assessment date", "Tarikh penilaian") %></span>' +
                 '<span class="mr-meta-colon">:</span>' +
                 '<span class="mr-meta-val">' + evalDate + '</span>' +
             '</div>';

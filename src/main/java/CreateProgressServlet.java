@@ -1,17 +1,21 @@
 
 import bean.LearningProgress;
 import dao.LearningProgressDAO;
+import util.Lang;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 /**
  * Simpan Penilaian Mingguan 3M dari jadual satu halaman (createProgress.jsp).
  *
  * Parameter yang dihantar oleh borang:
- *   progressDate                     tarikh (yyyy-MM-dd)
+ *   progressDate                     tarikh (yyyy-MM-dd), Isnin hingga Jumaat sahaja
+ *   oldProgressDate                  tarikh asal rekod semasa menyunting
  *   readingTopic / writingTopic / countingTopic   tajuk yang dikongsi
  *   studentIDs                       senarai ID murid yang hadir, contoh "301,302,305"
  *   read_{id} / write_{id} / count_{id}           skala 1-5 bagi setiap murid
@@ -37,7 +41,7 @@ public class CreateProgressServlet extends HttpServlet {
 
         String idsRaw = request.getParameter("studentIDs");
         if (idsRaw == null || idsRaw.trim().isEmpty()) {
-            request.setAttribute("errorMessage", "Tiada murid dipilih untuk disimpan.");
+            request.setAttribute("errorMessage", Lang.t(request, "No students selected to save.", "Tiada murid dipilih untuk disimpan."));
             doGet(request, response);
             return;
         }
@@ -46,7 +50,15 @@ public class CreateProgressServlet extends HttpServlet {
         String writingTopic = clean(request.getParameter("writingTopic"));
         String countingTopic = clean(request.getParameter("countingTopic"));
         if (readingTopic.isEmpty() || writingTopic.isEmpty() || countingTopic.isEmpty()) {
-            request.setAttribute("errorMessage", "Sila isi tajuk Membaca, Menulis dan Mengira.");
+            request.setAttribute("errorMessage", Lang.t(request, "Please fill in the Reading, Writing and Counting topics.", "Sila isi tajuk Membaca, Menulis dan Mengira."));
+            doGet(request, response);
+            return;
+        }
+
+        // Tadika cuti Sabtu dan Ahad (rekod lama yang tarikhnya tidak diubah masih boleh disunting)
+        String chosenDate = clean(request.getParameter("progressDate"));
+        if (isWeekend(chosenDate) && !chosenDate.equals(clean(request.getParameter("oldProgressDate")))) {
+            request.setAttribute("errorMessage", Lang.t(request, "The kindergarten is closed on Saturday and Sunday. Please choose a date from Monday to Friday.", "Tadika cuti pada Sabtu dan Ahad. Sila pilih tarikh Isnin hingga Jumaat."));
             doGet(request, response);
             return;
         }
@@ -63,13 +75,12 @@ public class CreateProgressServlet extends HttpServlet {
             }
         }
         if (notRated > 0) {
-            request.setAttribute("errorMessage", notRated + " murid belum lengkap dinilai. "
-                    + "Pilih satu nombor bagi Membaca, Menulis dan Mengira untuk setiap murid yang hadir.");
+            request.setAttribute("errorMessage", notRated + Lang.t(request, " student(s) not fully assessed. Choose one number for Reading, Writing and Counting for each student who is present.", " murid belum lengkap dinilai. Pilih satu nombor bagi Membaca, Menulis dan Mengira untuk setiap murid yang hadir."));
             doGet(request, response);
             return;
         }
 
-        String progressDate = formatToOracleDate(request.getParameter("progressDate"));
+        String progressDate = formatToOracleDate(chosenDate);
         String defaultHome = clean(request.getParameter("defaultHome"));
         int teacherID = resolveTeacherID(request);
 
@@ -116,7 +127,7 @@ public class CreateProgressServlet extends HttpServlet {
 
         if (failed > 0) {
             request.setAttribute("errorMessage",
-                    saved + " rekod disimpan, tetapi " + failed + " rekod gagal. Sila semak dan cuba lagi.");
+                    saved + Lang.t(request, " record(s) saved, but ", " rekod disimpan, tetapi ") + failed + Lang.t(request, " failed. Please check and try again.", " rekod gagal. Sila semak dan cuba lagi."));
             doGet(request, response);
             return;
         }
@@ -189,6 +200,16 @@ public class CreateProgressServlet extends HttpServlet {
     private int parseScale(String val) {
         int s = parseIntOrZero(val);
         return (s >= 1 && s <= 5) ? s : 0;
+    }
+
+    /** Benar jika tarikh yyyy-MM-dd jatuh pada Sabtu/Ahad. Tarikh kosong dikira sebagai hari ini. */
+    private boolean isWeekend(String isoDate) {
+        try {
+            LocalDate d = isoDate.isEmpty() ? LocalDate.now() : LocalDate.parse(isoDate);
+            return d.getDayOfWeek().getValue() > 5;   // 6 = Sabtu, 7 = Ahad
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     private String formatToOracleDate(String dateStr) {

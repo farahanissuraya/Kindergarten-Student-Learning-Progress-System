@@ -4,6 +4,7 @@ import dao.ClassDAO;
 import dao.ParentDAO;
 import dao.StudentDAO;
 import util.DatabaseConnection;
+import util.Lang;
 
 import java.io.IOException;
 import jakarta.servlet.ServletException;
@@ -93,7 +94,7 @@ public class RegisterStudentServlet extends HttpServlet {
                         int cid = rs.getInt("classID");
                         String cname = rs.getString("className");
                         String tname = rs.getString("teacherName");
-                        if (tname == null || tname.isBlank()) tname = "Belum Ditetapkan";
+                        if (tname == null || tname.isBlank()) tname = Lang.t(request, "Not Assigned", "Belum Ditetapkan");
 
                         int mappedAge = 0;
                         if (cname != null && cname.contains("4")) mappedAge = 4;
@@ -144,8 +145,8 @@ public class RegisterStudentServlet extends HttpServlet {
             }
 
             if (classDAO.isFull(classId)) {
-                request.setAttribute("errorMessage", "Kelas ini sudah penuh (" + ClassDAO.MAX_STUDENTS +
-                        " murid). Murid belum didaftarkan. Sila pilih umur lain atau minta admin tambah kelas baharu.");
+                request.setAttribute("errorMessage", Lang.t(request, "This class is full (", "Kelas ini sudah penuh (") + ClassDAO.MAX_STUDENTS +
+                        Lang.t(request, " students). The student has not been registered. Please choose another age or ask the admin to add a new class.", " murid). Murid belum didaftarkan. Sila pilih umur lain atau minta admin tambah kelas baharu."));
                 doGet(request, response);
                 return;
             }
@@ -211,7 +212,7 @@ public class RegisterStudentServlet extends HttpServlet {
 
         } catch (Exception e) {
             e.printStackTrace();
-            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Gagal mendaftar murid dan penjaga.");
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, Lang.t(request, "Could not register the student and parent.", "Gagal mendaftar murid dan penjaga."));
         }
     }
 

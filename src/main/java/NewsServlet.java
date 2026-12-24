@@ -1,6 +1,8 @@
 import bean.News;
 import dao.NewsDAO;
 
+import util.Lang;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -42,7 +44,7 @@ public class NewsServlet extends HttpServlet {
             request.getRequestDispatcher("news.jsp").forward(request, response);
         } catch (Exception e) {
             e.printStackTrace();
-            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Ralat memuatkan data buletin.");
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, Lang.t(request, "Could not load the bulletins.", "Ralat memuatkan data buletin."));
         }
     }
 

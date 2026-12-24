@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="java.util.*"%>
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
@@ -20,10 +21,11 @@
     }
 
     /** Umur ikut nama kelas (sama seperti Papan Pemuka admin). */
-    private String ageLabel(String className) {
-        if (className != null && className.contains("4")) return "4 tahun";
-        if (className != null && className.contains("6")) return "6 tahun";
-        return "5 tahun";
+    private String ageLabel(jakarta.servlet.http.HttpServletRequest request, String className) {
+        String age = "5";
+        if (className != null && className.contains("4")) age = "4";
+        if (className != null && className.contains("6")) age = "6";
+        return age + Lang.t(request, " years old", " tahun");
     }
 
     /** "Kindergarten 5B" -> "5B" */
@@ -90,11 +92,11 @@
     }
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelas - Keedflix Centre</title>
+    <title><%= Lang.t(request, "Classes", "Kelas") %> - Keedflix Centre</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
@@ -120,14 +122,14 @@
                 <!-- ================= TAJUK ================= -->
                 <div class="cl-top">
                     <div>
-                        <div class="cl-kicker">PENGURUSAN KELAS</div>
-                        <h1 class="cl-title">Kelas</h1>
-                        <p class="cl-subtitle">Kelas yang didaftar, bilangan murid berdaftar dan guru yang mengendalikan.</p>
+                        <div class="cl-kicker"><%= Lang.t(request, "CLASS MANAGEMENT", "PENGURUSAN KELAS") %></div>
+                        <h1 class="cl-title"><%= Lang.t(request, "Classes", "Kelas") %></h1>
+                        <p class="cl-subtitle"><%= Lang.t(request, "Registered classes, number of students and class teachers.", "Kelas yang didaftar, bilangan murid berdaftar dan guru yang mengendalikan.") %></p>
                     </div>
                     <button type="button" class="cl-btn cl-btn-coral" onclick="openAddDialog()"
-                            <%= freeTeachers == 0 ? "disabled title=\"Tiada guru yang belum ada kelas. Daftar guru baharu di menu Guru dahulu.\"" : "" %>>
+                            <%= freeTeachers == 0 ? "disabled title=\"" + Lang.t(request, "Every teacher already has a class. Register a new teacher in the Teacher menu first.", "Tiada guru yang belum ada kelas. Daftar guru baharu di menu Guru dahulu.") + "\"" : "" %>>
                         <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        <span>Tambah kelas</span>
+                        <span><%= Lang.t(request, "Add class", "Tambah kelas") %></span>
                     </button>
                 </div>
 
@@ -136,59 +138,59 @@
                     <div class="cl-alert cl-alert-error"><%= esc(loadError) %></div>
                 <% } %>
                 <% if ("added".equals(msg)) { %>
-                    <div class="cl-alert cl-alert-success">Kelas baharu berjaya ditambah.</div>
+                    <div class="cl-alert cl-alert-success"><%= Lang.t(request, "New class added.", "Kelas baharu berjaya ditambah.") %></div>
                 <% } else if ("changed".equals(msg)) { %>
-                    <div class="cl-alert cl-alert-success">Guru kelas berjaya ditukar.</div>
+                    <div class="cl-alert cl-alert-success"><%= Lang.t(request, "Class teacher changed.", "Guru kelas berjaya ditukar.") %></div>
                 <% } else if ("swapped".equals(msg)) { %>
-                    <div class="cl-alert cl-alert-success">Kedua-dua guru berjaya bertukar kelas.</div>
+                    <div class="cl-alert cl-alert-success"><%= Lang.t(request, "Both teachers have swapped classes.", "Kedua-dua guru berjaya bertukar kelas.") %></div>
                 <% } else if ("duplicate".equals(err)) { %>
-                    <div class="cl-alert cl-alert-error">Nama kelas itu sudah wujud untuk tahun yang sama. Sila guna nama lain.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "That class name already exists for the same year. Please use another name.", "Nama kelas itu sudah wujud untuk tahun yang sama. Sila guna nama lain.") %></div>
                 <% } else if ("noTeacher".equals(err)) { %>
-                    <div class="cl-alert cl-alert-error">Setiap kelas mesti ada seorang guru kelas. Sila pilih guru.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "Every class must have one class teacher. Please choose a teacher.", "Setiap kelas mesti ada seorang guru kelas. Sila pilih guru.") %></div>
                 <% } else if ("teacherBusy".equals(err)) { %>
-                    <div class="cl-alert cl-alert-error">Guru yang dipilih sudah ada kelas. Pilih guru yang belum ada kelas.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "The chosen teacher already has a class. Choose a teacher without a class.", "Guru yang dipilih sudah ada kelas. Pilih guru yang belum ada kelas.") %></div>
                 <% } else if ("invalid".equals(err)) { %>
-                    <div class="cl-alert cl-alert-error">Sila isi nama kelas dan tahun akademik yang sah.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "Please enter a valid class name and academic year.", "Sila isi nama kelas dan tahun akademik yang sah.") %></div>
                 <% } else if (err != null) { %>
-                    <div class="cl-alert cl-alert-error">Maaf, perubahan tidak dapat disimpan. Sila cuba lagi.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "Sorry, the change could not be saved. Please try again.", "Maaf, perubahan tidak dapat disimpan. Sila cuba lagi.") %></div>
                 <% } %>
                 <% if (teachers.isEmpty()) { %>
-                    <div class="cl-alert cl-alert-error">Belum ada guru berdaftar. Daftar guru dahulu di menu <strong>Guru</strong> sebelum menambah kelas.</div>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "No registered teachers yet. Register a teacher first in the", "Belum ada guru berdaftar. Daftar guru dahulu di menu") %> <strong><%= Lang.t(request, "Teacher", "Guru") %></strong> <%= Lang.t(request, "menu before adding a class.", "sebelum menambah kelas.") %></div>
                 <% } else if (freeTeachers == 0) { %>
-                    <div class="cl-alert cl-alert-warn">Semua guru sudah ada kelas. Untuk tambah kelas baharu, daftar guru baharu di menu <strong>Guru</strong> dahulu.</div>
+                    <div class="cl-alert cl-alert-warn"><%= Lang.t(request, "All teachers already have a class. To add a new class, first register a new teacher in the", "Semua guru sudah ada kelas. Untuk tambah kelas baharu, daftar guru baharu di menu") %> <strong><%= Lang.t(request, "Teacher", "Guru") %></strong> <%= Lang.t(request, "menu.", "dahulu.") %></div>
                 <% } %>
 
                 <!-- ================= SENARAI KELAS ================= -->
                 <section class="cl-card">
                     <div class="cl-card-head">
-                        <h2 class="cl-card-title">Senarai kelas</h2>
-                        <span class="cl-pill"><%= classList.size() %> KELAS</span>
+                        <h2 class="cl-card-title"><%= Lang.t(request, "Class list", "Senarai kelas") %></h2>
+                        <span class="cl-pill"><%= classList.size() %> <%= Lang.t(request, "CLASSES", "KELAS") %></span>
                     </div>
 
                     <div class="cl-thead cl-grid-classes">
-                        <span>KELAS</span>
-                        <span>MURID BERDAFTAR</span>
-                        <span>GURU YANG MENGENDALIKAN</span>
-                        <span>TINDAKAN</span>
+                        <span><%= Lang.t(request, "CLASS", "KELAS") %></span>
+                        <span><%= Lang.t(request, "STUDENTS", "MURID BERDAFTAR") %></span>
+                        <span><%= Lang.t(request, "CLASS TEACHER", "GURU YANG MENGENDALIKAN") %></span>
+                        <span><%= Lang.t(request, "ACTIONS", "TINDAKAN") %></span>
                     </div>
 
                     <div class="cl-rows">
                         <% if (classList.isEmpty()) { %>
-                            <div class="cl-empty">Belum ada kelas. Tekan <strong>Tambah kelas</strong> untuk mula.</div>
+                            <div class="cl-empty"><%= Lang.t(request, "No classes yet. Press", "Belum ada kelas. Tekan") %> <strong><%= Lang.t(request, "Add class", "Tambah kelas") %></strong> <%= Lang.t(request, "to start.", "untuk mula.") %></div>
                         <% } %>
                         <% for (bean.Class c : classList) {
                                boolean hasTeacher = c.getTeacherID() > 0;
-                               String tName = hasTeacher ? teacherNames.getOrDefault(c.getTeacherID(), "Guru #" + c.getTeacherID()) : "";
+                               String tName = hasTeacher ? teacherNames.getOrDefault(c.getTeacherID(), Lang.t(request, "Teacher #", "Guru #") + c.getTeacherID()) : "";
                                String detailUrl = request.getContextPath() + "/ClassServlet?classId=" + c.getClassID(); %>
                             <div class="cl-row cl-grid-classes">
                                 <div class="cl-cell">
                                     <a class="cl-class-link" href="<%= detailUrl %>"><%= esc(c.getClassName()) %></a>
-                                    <div class="cl-age"><%= ageLabel(c.getClassName()) %></div>
+                                    <div class="cl-age"><%= ageLabel(request, c.getClassName()) %></div>
                                 </div>
                                 <div class="cl-cell cl-seat">
                                     <span class="cl-num"><%= c.getStudentCount() %> / <%= ClassDAO.MAX_STUDENTS %></span>
                                     <% if (c.getStudentCount() >= ClassDAO.MAX_STUDENTS) { %>
-                                        <span class="cl-pill cl-pill-peach">PENUH</span>
+                                        <span class="cl-pill cl-pill-peach"><%= Lang.t(request, "FULL", "PENUH") %></span>
                                     <% } %>
                                 </div>
 
@@ -199,11 +201,11 @@
                                             <span class="cl-person-name"><%= esc(tName) %></span>
                                         </span>
                                     <% } else { %>
-                                        <span class="cl-pill cl-pill-peach">BELUM ADA GURU</span>
+                                        <span class="cl-pill cl-pill-peach"><%= Lang.t(request, "NO TEACHER", "BELUM ADA GURU") %></span>
                                     <% } %>
                                 </div>
                                 <div class="cl-cell cl-actions">
-                                    <a class="cl-btn cl-btn-sm" href="<%= detailUrl %>">Lihat murid</a>
+                                    <a class="cl-btn cl-btn-sm" href="<%= detailUrl %>"><%= Lang.t(request, "View students", "Lihat murid") %></a>
                                     <button type="button" class="cl-btn cl-btn-sm"
                                             data-class-id="<%= c.getClassID() %>"
                                             data-class-name="<%= esc(c.getClassName()) %>"
@@ -212,7 +214,7 @@
                                             data-students="<%= c.getStudentCount() %>"
                                             data-assessed="<%= assessed.getOrDefault(c.getClassID(), 0) %>"
                                             onclick="openTeacherDialog(this, 'list')">
-                                        <%= hasTeacher ? "Tukar guru" : "Tetapkan guru" %>
+                                        <%= hasTeacher ? Lang.t(request, "Change teacher", "Tukar guru") : Lang.t(request, "Assign teacher", "Tetapkan guru") %>
                                     </button>
                                 </div>
                             </div>
@@ -220,11 +222,11 @@
                     </div>
 
                     <p class="cl-footnote">
-                        Jumlah <%= totalStudents %> murid. Had setiap kelas ialah <%= ClassDAO.MAX_STUDENTS %> murid.
+                        <%= Lang.t(request, "Total:", "Jumlah") %> <%= totalStudents %> <%= Lang.t(request, "students. The limit for each class is", "murid. Had setiap kelas ialah") %> <%= ClassDAO.MAX_STUDENTS %> <%= Lang.t(request, "students.", "murid.") %>
                         <% if (freeTeachers > 0) { %>
-                            <%= freeTeachers %> guru berdaftar belum ditugaskan ke mana-mana kelas; tugaskan melalui Tukar guru pada kelas.
+                            <%= Lang.count(request, freeTeachers, "registered teacher has", "registered teachers have", "guru berdaftar") %> <%= Lang.t(request, "no class yet. Use Change teacher to assign a class.", "belum ditugaskan ke mana-mana kelas; tugaskan melalui Tukar guru pada kelas.") %>
                         <% } else { %>
-                            Semua guru berdaftar sudah ditugaskan ke kelas.
+                            <%= Lang.t(request, "All registered teachers are assigned to a class.", "Semua guru berdaftar sudah ditugaskan ke kelas.") %>
                         <% } %>
                     </p>
                 </section>
@@ -262,9 +264,9 @@
         <div class="cl-modal-head">
             <div>
                 <span class="cl-chip-yellow" id="tdChip"></span>
-                <h2 class="cl-modal-title" id="tdTitle">Tukar guru kelas</h2>
+                <h2 class="cl-modal-title" id="tdTitle"><%= Lang.t(request, "Change class teacher", "Tukar guru kelas") %></h2>
             </div>
-            <button type="button" class="cl-close" onclick="closeDialog('teacherDialog')" aria-label="Tutup">
+            <button type="button" class="cl-close" onclick="closeDialog('teacherDialog')" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">
                 <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
@@ -272,24 +274,24 @@
         <div class="cl-current">
             <span class="cl-avatar" id="tdCurAv"></span>
             <strong class="cl-current-name" id="tdCurName"></strong>
-            <span class="cl-current-tag" id="tdCurTag">GURU SEMASA</span>
+            <span class="cl-current-tag" id="tdCurTag"><%= Lang.t(request, "CURRENT TEACHER", "GURU SEMASA") %></span>
             <span class="cl-pill cl-pill-cream" id="tdCurCount"></span>
         </div>
 
-        <p class="cl-field-label">Pilih guru baharu</p>
+        <p class="cl-field-label"><%= Lang.t(request, "Choose a new teacher", "Pilih guru baharu") %></p>
         <div class="cl-options" id="tdOptions"></div>
-        <p class="cl-options-empty" id="tdNoOptions" hidden>Semua guru lain sudah ada kelas. Daftar guru baharu di menu Guru dahulu.</p>
+        <p class="cl-options-empty" id="tdNoOptions" hidden><%= Lang.t(request, "All other teachers already have a class. Register a new teacher in the Teacher menu first.", "Semua guru lain sudah ada kelas. Daftar guru baharu di menu Guru dahulu.") %></p>
 
         <div class="cl-preview" id="tdPreview" hidden>
-            <div class="cl-preview-label">SELEPAS DITUKAR</div>
+            <div class="cl-preview-label"><%= Lang.t(request, "AFTER THE CHANGE", "SELEPAS DITUKAR") %></div>
             <p class="cl-preview-change" id="tdPreviewChange"></p>
             <p class="cl-preview-note" id="tdPreviewNote"></p>
         </div>
 
         <div class="cl-modal-actions">
-            <button type="button" class="cl-btn" onclick="closeDialog('teacherDialog')">Batal</button>
+            <button type="button" class="cl-btn" onclick="closeDialog('teacherDialog')"><%= Lang.t(request, "Cancel", "Batal") %></button>
             <button type="submit" class="cl-btn cl-btn-yellow" id="tdSubmit" disabled>
-                <span>Sahkan pertukaran</span>
+                <span><%= Lang.t(request, "Confirm change", "Sahkan pertukaran") %></span>
                 <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             </button>
         </div>
@@ -303,33 +305,33 @@
 
         <div class="cl-modal-head">
             <div>
-                <span class="cl-chip-yellow">KELAS BAHARU</span>
-                <h2 class="cl-modal-title" id="adTitle">Tambah kelas</h2>
+                <span class="cl-chip-yellow"><%= Lang.t(request, "NEW CLASS", "KELAS BAHARU") %></span>
+                <h2 class="cl-modal-title" id="adTitle"><%= Lang.t(request, "Add class", "Tambah kelas") %></h2>
             </div>
-            <button type="button" class="cl-close" onclick="closeDialog('addDialog')" aria-label="Tutup">
+            <button type="button" class="cl-close" onclick="closeDialog('addDialog')" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">
                 <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
 
         <div class="cl-field-row">
             <label class="cl-field">
-                <span class="cl-field-label">Nama kelas</span>
-                <input type="text" class="cl-input" name="className" maxlength="50" required placeholder="Contoh: Kindergarten 5C">
+                <span class="cl-field-label"><%= Lang.t(request, "Class name", "Nama kelas") %></span>
+                <input type="text" class="cl-input" name="className" maxlength="50" required placeholder="<%= Lang.t(request, "Example: Kindergarten 5C", "Contoh: Kindergarten 5C") %>">
             </label>
             <label class="cl-field cl-field-year">
-                <span class="cl-field-label">Tahun akademik</span>
+                <span class="cl-field-label"><%= Lang.t(request, "Academic year", "Tahun akademik") %></span>
                 <input type="number" class="cl-input" name="academicYear" min="2000" max="2100" required value="<%= thisYear %>">
             </label>
         </div>
 
-        <p class="cl-field-label">Pilih guru kelas</p>
+        <p class="cl-field-label"><%= Lang.t(request, "Choose the class teacher", "Pilih guru kelas") %></p>
         <div class="cl-options" id="adOptions"></div>
-        <p class="cl-options-empty" id="adNoOptions" hidden>Semua guru sudah ada kelas. Daftar guru baharu di menu Guru dahulu.</p>
+        <p class="cl-options-empty" id="adNoOptions" hidden><%= Lang.t(request, "All teachers already have a class. Register a new teacher in the Teacher menu first.", "Semua guru sudah ada kelas. Daftar guru baharu di menu Guru dahulu.") %></p>
 
         <div class="cl-modal-actions">
-            <button type="button" class="cl-btn" onclick="closeDialog('addDialog')">Batal</button>
+            <button type="button" class="cl-btn" onclick="closeDialog('addDialog')"><%= Lang.t(request, "Cancel", "Batal") %></button>
             <button type="submit" class="cl-btn cl-btn-yellow" id="adSubmit" disabled>
-                <span>Tambah kelas</span>
+                <span><%= Lang.t(request, "Add class", "Tambah kelas") %></span>
                 <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             </button>
         </div>
@@ -391,8 +393,8 @@
             var swap = !free && !!canSwap && t.classIds.length === 1;
             if (free || swap) pickable++;
             if (swap && !swapHead) {
-                if (!first) box.appendChild(el("p", "cl-options-none", "Tiada guru yang belum ada kelas buat masa ini."));
-                box.appendChild(el("p", "cl-options-head", "Atau tukar kelas sesama sendiri"));
+                if (!first) box.appendChild(el("p", "cl-options-none", "<%= Lang.t(request, "Every teacher already has a class right now.", "Tiada guru yang belum ada kelas buat masa ini.") %>"));
+                box.appendChild(el("p", "cl-options-head", "<%= Lang.t(request, "Or swap classes between teachers", "Atau tukar kelas sesama sendiri") %>"));
                 swapHead = true;
             }
             var label = el("label", "cl-option" + (free || swap ? "" : " is-locked"));
@@ -405,10 +407,10 @@
 
             var text = el("span", "cl-option-text");
             text.appendChild(el("strong", "", t.name));
-            text.appendChild(el("small", "", free ? "Belum ditugaskan ke kelas" : (swap ? "Sekarang mengendalikan " : "Sudah mengendalikan ") + t.classNames.join(", ")));
+            text.appendChild(el("small", "", free ? "<%= Lang.t(request, "Not assigned to a class", "Belum ditugaskan ke kelas") %>" : (swap ? "<%= Lang.t(request, "Now teaching ", "Sekarang mengendalikan ") %>" : "<%= Lang.t(request, "Already teaching ", "Sudah mengendalikan ") %>") + t.classNames.join(", ")));
 
             var chip = el("span", "cl-pill " + (free ? "cl-pill-mint" : swap ? "cl-pill-peach" : "cl-pill-cream"),
-                          free ? "BOLEH DIPILIH" : swap ? "TUKAR SESAMA" : "ADA KELAS");
+                          free ? "<%= Lang.t(request, "AVAILABLE", "BOLEH DIPILIH") %>" : swap ? "<%= Lang.t(request, "SWAP", "TUKAR SESAMA") %>" : "<%= Lang.t(request, "HAS A CLASS", "ADA KELAS") %>");
 
             label.appendChild(radio);
             label.appendChild(el("span", "cl-radio"));
@@ -447,9 +449,9 @@
         document.getElementById("tdFrom").value = from || "";
         document.getElementById("tdChip").textContent = d.className;
         document.getElementById("tdCurAv").textContent = curName ? initialsOf(curName) : "?";
-        document.getElementById("tdCurName").textContent = curName || "Belum ada guru kelas";
+        document.getElementById("tdCurName").textContent = curName || "<%= Lang.t(request, "No class teacher yet", "Belum ada guru kelas") %>";
         document.getElementById("tdCurTag").hidden = !curName;
-        document.getElementById("tdCurCount").textContent = students + " MURID";
+        document.getElementById("tdCurCount").textContent = students + (students === 1 ? "<%= Lang.t(request, " STUDENT", " MURID") %>" : "<%= Lang.t(request, " STUDENTS", " MURID") %>");
 
         var preview = document.getElementById("tdPreview");
         preview.hidden = true;
@@ -458,7 +460,7 @@
             var change = document.getElementById("tdPreviewChange");
             change.innerHTML = "";
             change.appendChild(el("strong", "", d.className));
-            change.appendChild(document.createTextNode(": " + (curName || "Belum ada guru") + " "));
+            change.appendChild(document.createTextNode(": " + (curName || "<%= Lang.t(request, "No teacher yet", "Belum ada guru") %>") + " "));
             change.appendChild(el("span", "cl-arrow", "→"));
             change.appendChild(document.createTextNode(" "));
             change.appendChild(el("strong", "", t.name));
@@ -475,7 +477,7 @@
                 change.appendChild(document.createTextNode(" "));
                 change.appendChild(el("strong", "", curName));
                 document.getElementById("tdPreviewNote").textContent =
-                    "Kedua-dua guru bertukar kelas serentak. Penilaian murid yang sudah disimpan tidak berubah.";
+                    "<%= Lang.t(request, "Both teachers swap classes at the same time. Saved student assessments do not change.", "Kedua-dua guru bertukar kelas serentak. Penilaian murid yang sudah disimpan tidak berubah.") %>";
                 preview.hidden = false;
                 return;
             }
@@ -489,14 +491,14 @@
                     });
                 }
                 note = others.length === 0
-                    ? curName + " tidak lagi mengendalikan kelas. "
-                    : curName + " masih mengendalikan " + others.join(", ") + ". ";
+                    ? curName + "<%= Lang.t(request, " will no longer have a class. ", " tidak lagi mengendalikan kelas. ") %>"
+                    : curName + "<%= Lang.t(request, " still teaches ", " masih mengendalikan ") %>" + others.join(", ") + ". ";
             }
             if (done > 0) {
-                note += "Draf penilaian Minggu " + WEEK_NO + " (" + done + " daripada " + students +
-                        " murid) kekal dan boleh disambung oleh guru baharu.";
+                note += "<%= Lang.t(request, "The draft assessment for Week ", "Draf penilaian Minggu ") %>" + WEEK_NO + " (" + done + "<%= Lang.t(request, " of ", " daripada ") %>" + students +
+                        "<%= Lang.t(request, " students) stays and the new teacher can continue it.", " murid) kekal dan boleh disambung oleh guru baharu.") %>";
             } else {
-                note += "Penilaian Minggu " + WEEK_NO + " belum bermula, jadi guru baharu boleh mula dari awal.";
+                note += "<%= Lang.t(request, "The assessment for Week ", "Penilaian Minggu ") %>" + WEEK_NO + "<%= Lang.t(request, " has not started, so the new teacher can begin from the start.", " belum bermula, jadi guru baharu boleh mula dari awal.") %>";
             }
             document.getElementById("tdPreviewNote").textContent = note;
             preview.hidden = false;

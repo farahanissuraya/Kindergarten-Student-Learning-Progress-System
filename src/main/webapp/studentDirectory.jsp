@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="java.util.List"%>
 <%@ page import="java.util.Map"%>
 <%@ page import="bean.Student"%>
@@ -24,10 +25,10 @@
 %>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
-    <title>Keedflix Centre - Student Directory</title>
+    <title>Keedflix Centre - <%= Lang.t(request, "Student Directory", "Direktori Murid") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/studentDirectory.css?v=4">
 </head>
@@ -49,13 +50,13 @@
                     <!-- Banner -->
                     <div class="directory-banner">
                         <div>
-                            <h1 class="banner-title">Student Directory &amp; Profiles</h1>
-                            <p class="banner-subtitle">Centralized Oracle database registry for Keedflix Centre cohorts</p>
+                            <h1 class="banner-title"><%= Lang.t(request, "Student Directory &amp; Profiles", "Direktori &amp; Profil Murid") %></h1>
+                            <p class="banner-subtitle"><%= Lang.t(request, "Centralized Oracle database registry for Keedflix Centre cohorts", "Senarai semua murid Keedflix Centre daripada pangkalan data") %></p>
                         </div>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button type="button" onclick="window.location.href='${pageContext.request.contextPath}/RegisterStudentServlet'" class="btn-neo btn-coral">
                                 <%= IconUtil.icon("UserPlus", "icon-sm") %>
-                                <span>Enroll New Student</span>
+                                <span><%= Lang.t(request, "Enroll New Student", "Daftar Murid Baharu") %></span>
                             </button>
                         </div>
                     </div>
@@ -66,7 +67,7 @@
                             <div class="search-wrap">
                                 <span class="search-icon"><%= IconUtil.icon("Search", "icon-sm") %></span>
                                 <input type="text" id="directorySearchInput" onkeyup="filterStudents()"
-                                       placeholder="Search student name, teacher, parent..." class="search-input-box">
+                                       placeholder="<%= Lang.t(request, "Search student name, teacher, parent...", "Cari nama murid, guru, ibu bapa...") %>" class="search-input-box">
                             </div>
 
                             <!-- Kapsul Teacher (Muncul apabila pilih kelas tertentu) -->
@@ -78,7 +79,7 @@
                                     </svg>
                                 </span>
                                 <span>
-                                    <span class="sd-teacher-prefix">Teacher:</span>
+                                    <span class="sd-teacher-prefix"><%= Lang.t(request, "Teacher:", "Guru:") %></span>
                                     <strong class="sd-teacher-name" id="sdActiveTeacherName">-</strong>
                                 </span>
                             </div>
@@ -86,35 +87,35 @@
 
                         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                             <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 900;">
-                                <span>CLASS:</span>
+                                <span><%= Lang.t(request, "CLASS:", "KELAS:") %></span>
                                 <select id="classFilterSelect" onchange="filterStudents()" style="padding: 8px 14px; border: 2.5px solid #2D3436; border-radius: 999px; font-weight: 800; background-color: #FFFFFF; outline: none; cursor: pointer;">
-                                    <option value="" data-teacher="">All Classes (<%= studentList.size() %>)</option>
+                                    <option value="" data-teacher=""><%= Lang.t(request, "All Classes", "Semua Kelas") %> (<%= studentList.size() %>)</option>
                                     <% if (classMap != null) {
                                         for (Map.Entry<Integer, String> clsEntry : classMap.entrySet()) {
                                             int cid = clsEntry.getKey();
                                             String cname = clsEntry.getValue();
                                             String tname = (classTeacherMap != null && classTeacherMap.containsKey(cid)) ? classTeacherMap.get(cid) : "";
                                             Integer cage = (classAgeMap != null && classAgeMap.containsKey(cid)) ? classAgeMap.get(cid) : null;
-                                            String optLabel = cname + (cage != null ? " (" + cage + " Tahun)" : "");
+                                            String optLabel = cname + (cage != null ? " (" + cage + Lang.t(request, " years old)", " Tahun)") : "");
                                     %>
                                             <option value="<%= cname %>" data-teacher="<%= tname %>">
                                                 <%= optLabel %>
                                             </option>
                                     <%  }
                                        } else { %>
-                                            <option value="Kindergarten 4A" data-teacher="Aina Mardhiah">Kindergarten 4A (4 Tahun)</option>
-                                            <option value="Kindergarten 5B" data-teacher="Clara Davis">Kindergarten 5B (5 Tahun)</option>
-                                            <option value="Kindergarten 6C" data-teacher="Ahmad Razak">Kindergarten 6C (6 Tahun)</option>
+                                            <option value="Kindergarten 4A" data-teacher="Aina Mardhiah">Kindergarten 4A (4 <%= Lang.t(request, "years old", "Tahun") %>)</option>
+                                            <option value="Kindergarten 5B" data-teacher="Clara Davis">Kindergarten 5B (5 <%= Lang.t(request, "years old", "Tahun") %>)</option>
+                                            <option value="Kindergarten 6C" data-teacher="Ahmad Razak">Kindergarten 6C (6 <%= Lang.t(request, "years old", "Tahun") %>)</option>
                                     <% } %>
                                 </select>
                             </div>
 
                             <!-- Suis Togol Grid / List Bersepadu -->
                             <div class="view-toggle-group">
-                                <button type="button" id="btnGridView" class="view-toggle-btn active" onclick="switchView('grid')" title="Grid View">
+                                <button type="button" id="btnGridView" class="view-toggle-btn active" onclick="switchView('grid')" title="<%= Lang.t(request, "Grid View", "Paparan Kad") %>">
                                     <%= IconUtil.icon("LayoutGrid", "icon-sm") %>
                                 </button>
-                                <button type="button" id="btnListView" class="view-toggle-btn" onclick="switchView('table')" title="List View">
+                                <button type="button" id="btnListView" class="view-toggle-btn" onclick="switchView('table')" title="<%= Lang.t(request, "List View", "Paparan Senarai") %>">
                                     <%= IconUtil.icon("List", "icon-sm") %>
                                 </button>
                             </div>
@@ -132,10 +133,10 @@
                                         : "Kindergarten 5B";
                                 String teacherNameDisplay = (classTeacherMap != null && classTeacherMap.containsKey(s.getClassID()))
                                         ? classTeacherMap.get(s.getClassID())
-                                        : "Belum Ditetapkan";
+                                        : Lang.t(request, "Not Assigned", "Belum Ditetapkan");
 
-                                String parentName = (p != null && p.getParentName() != null) ? p.getParentName() : "N/A";
-                                String parentPhone = (p != null && p.getParentPhoneNumber() != null && !p.getParentPhoneNumber().isEmpty()) ? p.getParentPhoneNumber() : "N/A";
+                                String parentName = (p != null && p.getParentName() != null) ? p.getParentName() : Lang.t(request, "N/A", "Tiada");
+                                String parentPhone = (p != null && p.getParentPhoneNumber() != null && !p.getParentPhoneNumber().isEmpty()) ? p.getParentPhoneNumber() : Lang.t(request, "N/A", "Tiada");
                         %>
                             <div class="student-card"
                                  data-class="<%= classNameDisplay.toLowerCase() %>"
@@ -150,10 +151,10 @@
                                             <div>
                                                 <h3 style="margin: 0; font-weight: 900; font-size: 1.05rem;"><%= s.getStudentName() %></h3>
                                                 <span style="font-size: 0.75rem; color: #636E72; font-weight: 700; display: block;">
-                                                    <%= classNameDisplay %> &bull; Age <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %> Years
+                                                    <%= classNameDisplay %> &bull; <%= Lang.t(request, "Age", "Umur") %> <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %><%= Lang.t(request, " Years", " Tahun") %>
                                                 </span>
                                                 <span class="sd-card-teacher">
-                                                    Guru/Teacher: <%= teacherNameDisplay %>
+                                                    <%= Lang.t(request, "Teacher:", "Guru:") %> <%= teacherNameDisplay %>
                                                 </span>
                                             </div>
                                         </div>
@@ -165,7 +166,7 @@
                                     <!-- Progress Bar Keseluruhan -->
                                     <div style="background: #FAF5EF; border: 2px solid #2D3436; border-radius: 12px; padding: 10px; margin-bottom: 12px;">
                                         <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 900; margin-bottom: 4px;">
-                                            <span>Milestone Progress</span>
+                                            <span><%= Lang.t(request, "Milestone Progress", "Kemajuan Pencapaian") %></span>
                                             <span><%= progress %>%</span>
                                         </div>
                                         <div class="progress-bar-bg">
@@ -176,22 +177,22 @@
                                     <!-- Kotak Subjek (Reading, Writing, Counting) -->
                                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
                                         <div style="background: #FFFFFF; border: 2px solid #2D3436; border-radius: 10px; padding: 8px; text-align: center;">
-                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;">Reading</span>
+                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;"><%= Lang.t(request, "Reading", "Membaca") %></span>
                                             <span style="font-size: 0.9rem; font-weight: 900; color: #2D3436;"><%= progress > 0 ? "4.5" : "-" %></span>
                                         </div>
                                         <div style="background: #FFFFFF; border: 2px solid #2D3436; border-radius: 10px; padding: 8px; text-align: center;">
-                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;">Writing</span>
+                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;"><%= Lang.t(request, "Writing", "Menulis") %></span>
                                             <span style="font-size: 0.9rem; font-weight: 900; color: #2D3436;"><%= progress > 0 ? "4.0" : "-" %></span>
                                         </div>
                                         <div style="background: #FFFFFF; border: 2px solid #2D3436; border-radius: 10px; padding: 8px; text-align: center;">
-                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;">Counting</span>
+                                            <span style="font-size: 0.65rem; font-weight: 900; color: #636E72; display: block;"><%= Lang.t(request, "Counting", "Mengira") %></span>
                                             <span style="font-size: 0.9rem; font-weight: 900; color: #2D3436;"><%= progress > 0 ? "4.8" : "-" %></span>
                                         </div>
                                     </div>
 
                                     <!-- Guardian Details -->
                                     <div style="background: #FFFFFF; border: 2px solid #2D3436; border-radius: 12px; padding: 10px; margin-bottom: 12px;">
-                                        <span style="font-size: 0.65rem; font-weight: 900; text-transform: uppercase; color: #6C5CE7;">Guardian Details</span>
+                                        <span style="font-size: 0.65rem; font-weight: 900; text-transform: uppercase; color: #6C5CE7;"><%= Lang.t(request, "Guardian Details", "Maklumat Penjaga") %></span>
                                         <p style="margin: 2px 0 0 0; font-size: 0.75rem; font-weight: 700;">
                                             <%= parentName %> (<%= parentPhone %>)
                                         </p>
@@ -202,12 +203,12 @@
                                 <div class="sd-card-actions">
                                     <button type="button" class="sd-action-btn" onclick="location.href='${pageContext.request.contextPath}/monthlyReportModal.jsp?studentId=<%= s.getStudentID() %>'">
                                         <%= IconUtil.icon("TrendingUp", "icon-xs") %>
-                                        <span>Progress</span>
+                                        <span><%= Lang.t(request, "Progress", "Kemajuan") %></span>
                                     </button>
 
                                     <a href="${pageContext.request.contextPath}/studentProfile?studentId=<%= s.getStudentID() %>" class="sd-action-btn">
                                         <%= IconUtil.icon("User", "icon-xs") %>
-                                        <span>Profile</span>
+                                        <span><%= Lang.t(request, "Profile", "Profil") %></span>
                                     </a>
                                 </div>
                             </div>
@@ -220,12 +221,12 @@
                             <table class="sd-directory-table">
                                 <thead>
                                     <tr>
-                                        <th>STUDENT</th>
-                                        <th>CLASS &amp; AGE</th>
-                                        <th>MILESTONES MET</th>
-                                        <th>DOMAIN AVG</th>
-                                        <th>GUARDIAN CONTACT</th>
-                                        <th style="text-align: right;">ACTIONS</th>
+                                        <th><%= Lang.t(request, "STUDENT", "MURID") %></th>
+                                        <th><%= Lang.t(request, "CLASS &amp; AGE", "KELAS &amp; UMUR") %></th>
+                                        <th><%= Lang.t(request, "MILESTONES MET", "PENCAPAIAN") %></th>
+                                        <th><%= Lang.t(request, "DOMAIN AVG", "PURATA BIDANG") %></th>
+                                        <th><%= Lang.t(request, "GUARDIAN CONTACT", "HUBUNGI PENJAGA") %></th>
+                                        <th style="text-align: right;"><%= Lang.t(request, "ACTIONS", "TINDAKAN") %></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -238,10 +239,10 @@
                                                     : "Kindergarten 5B";
                                             String teacherNameDisplay = (classTeacherMap != null && classTeacherMap.containsKey(s.getClassID()))
                                                     ? classTeacherMap.get(s.getClassID())
-                                                    : "Belum Ditetapkan";
+                                                    : Lang.t(request, "Not Assigned", "Belum Ditetapkan");
 
-                                            String parentName = (p != null && p.getParentName() != null) ? p.getParentName() : "N/A";
-                                            String parentPhone = (p != null && p.getParentPhoneNumber() != null && !p.getParentPhoneNumber().isEmpty()) ? p.getParentPhoneNumber() : "N/A";
+                                            String parentName = (p != null && p.getParentName() != null) ? p.getParentName() : Lang.t(request, "N/A", "Tiada");
+                                            String parentPhone = (p != null && p.getParentPhoneNumber() != null && !p.getParentPhoneNumber().isEmpty()) ? p.getParentPhoneNumber() : Lang.t(request, "N/A", "Tiada");
 
                                             // Anggaran skala purata daripada peratusan kemajuan (skala 5.0)
                                             double domainAvg = (progress > 0) ? Math.round((progress / 20.0) * 10.0) / 10.0 : 0.0;
@@ -266,17 +267,17 @@
                                             <td>
                                                 <div style="font-weight: 900; font-size: 0.84rem; color: #2D3436;"><%= classNameDisplay %></div>
                                                 <div style="font-size: 0.74rem; color: #636E72; font-weight: 600;">
-                                                    Age: <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %> Years
+                                                    <%= Lang.t(request, "Age:", "Umur:") %> <%= s.getStudentAge() != null ? s.getStudentAge() : "-" %><%= Lang.t(request, " Years", " Tahun") %>
                                                 </div>
                                                 <div class="sd-card-teacher" style="margin-top: 2px;">
-                                                    Guru: <%= teacherNameDisplay %>
+                                                    <%= Lang.t(request, "Teacher:", "Guru:") %> <%= teacherNameDisplay %>
                                                 </div>
                                             </td>
 
                                             <!-- MILESTONES MET -->
                                             <td style="min-width: 150px;">
                                                 <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 900; margin-bottom: 5px;">
-                                                    <span style="color: #E11D48;">Progress</span>
+                                                    <span style="color: #E11D48;"><%= Lang.t(request, "Progress", "Kemajuan") %></span>
                                                     <span><%= Math.round(progress) %>%</span>
                                                 </div>
                                                 <div class="progress-bar-bg" style="height: 8px;">
@@ -302,10 +303,10 @@
                                                 <div style="display: inline-flex; align-items: center; gap: 8px;">
                                                     <a href="${pageContext.request.contextPath}/studentProfile?studentId=<%= s.getStudentID() %>" class="sd-tbl-btn sd-tbl-btn-mint">
                                                         <%= IconUtil.icon("Eye", "icon-xs") %>
-                                                        <span>Profile</span>
+                                                        <span><%= Lang.t(request, "Profile", "Profil") %></span>
                                                     </a>
                                                     <button type="button" class="sd-tbl-btn" onclick="location.href='${pageContext.request.contextPath}/monthlyReportModal.jsp?studentId=<%= s.getStudentID() %>'">
-                                                        <span>Report</span>
+                                                        <span><%= Lang.t(request, "Report", "Laporan") %></span>
                                                     </button>
                                                 </div>
                                             </td>

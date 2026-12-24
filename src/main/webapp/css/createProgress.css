@@ -392,6 +392,8 @@ html, body {
 .cp-pupil { display: flex; align-items: center; gap: 12px; }
 .cp-pupil-name { font-weight: 900; font-size: 0.88rem; }
 .cp-pupil-sub { font-size: 0.72rem; color: #64748B; font-weight: 700; }
+.cp-date-hint { margin: 6px 0 0; font-size: 0.76rem; font-weight: 700; color: #64748B; }
+.cp-date-hint.is-bad { color: #BE123C; }
 .cp-week-warn:empty { display: none; }
 .cp-week-warn {
     display: inline-block;

@@ -1,6 +1,7 @@
 import bean.Chat;
 import dao.ChatDAO;
 import util.DatabaseConnection;
+import util.Lang;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -96,7 +97,7 @@ public class ChatServlet extends HttpServlet {
                             if (lastMsg != null && !lastMsg.trim().isEmpty()) {
                                 item.put("subtitle", lastMsg);
                             } else {
-                                item.put("subtitle", (stName != null) ? "Murid: " + stName : "Ibu Bapa / Penjaga");
+                                item.put("subtitle", (stName != null) ? Lang.t(request, "Student: ", "Murid: ") + stName : Lang.t(request, "Parent / Guardian", "Ibu Bapa / Penjaga"));
                             }
                             contactList.add(item);
                         }
@@ -130,7 +131,7 @@ public class ChatServlet extends HttpServlet {
                             if (lastMsg != null && !lastMsg.trim().isEmpty()) {
                                 item.put("subtitle", lastMsg);
                             } else {
-                                item.put("subtitle", "Guru Kelas • Active Now");
+                                item.put("subtitle", Lang.t(request, "Teacher", "Guru"));
                             }
                             contactList.add(item);
                         }

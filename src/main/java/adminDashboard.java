@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DatabaseConnection;
+import util.Lang;
 
 @WebServlet("/adminDashboard")
 public class adminDashboard extends HttpServlet {
@@ -135,19 +136,19 @@ public class adminDashboard extends HttpServlet {
                             int scnt = rs.getInt("studentCnt");
                             int assessedCnt = rs.getInt("assessedMonthCnt");
 
-                            String ageLabel = "5 tahun";
+                            String ageLabel = Lang.t(request, "5 years old", "5 tahun");
                             if (cname != null && cname.contains("4")) {
-                                ageLabel = "4 tahun";
+                                ageLabel = Lang.t(request, "4 years old", "4 tahun");
                             } else if (cname != null && cname.contains("6")) {
-                                ageLabel = "6 tahun";
+                                ageLabel = Lang.t(request, "6 years old", "6 tahun");
                             }
 
                             HashMap<String, Object> row = new HashMap<>();
                             row.put("classID", cid);
-                            row.put("className", (cname != null && !cname.trim().isEmpty()) ? cname.trim() : "Kelas " + cid);
+                            row.put("className", (cname != null && !cname.trim().isEmpty()) ? cname.trim() : Lang.t(request, "Class ", "Kelas ") + cid);
                             row.put("ageLabel", ageLabel);
                             row.put("studentCount", scnt);
-                            row.put("teacherName", (tname != null && !tname.trim().isEmpty()) ? tname.trim() : "Belum Ditugaskan");
+                            row.put("teacherName", (tname != null && !tname.trim().isEmpty()) ? tname.trim() : Lang.t(request, "Not Assigned", "Belum Ditugaskan"));
                             row.put("initials", getInitials(tname));
                             classList.add(row);
 
@@ -205,16 +206,16 @@ public class adminDashboard extends HttpServlet {
                 // 4. Dapatkan suapan aktiviti terkini daripada LEARNINGPROGRESS & NEWS
                 String sqlActivity =
                     "SELECT dtLabel, msgText FROM (" +
-                    "  SELECT TO_CHAR(lp.progressDate, 'DD Mon') AS dtLabel, " +
-                    "         NVL(t.teacherName, 'Guru Kelas') || ' menyimpan penilaian ' || NVL(c.className, 'kelas') || '.' AS msgText, " +
+                    "  SELECT TO_CHAR(lp.progressDate, 'DD-MM') AS dtLabel, " +
+                    "         NVL(t.teacherName, '" + Lang.t(request, "Class teacher", "Guru Kelas") + "') || '" + Lang.t(request, " saved an assessment for ", " menyimpan penilaian ") + "' || NVL(c.className, '" + Lang.t(request, "a class", "kelas") + "') || '.' AS msgText, " +
                     "         lp.progressDate AS sortDt " +
                     "  FROM LEARNINGPROGRESS lp " +
                     "  JOIN STUDENT s ON lp.studentID = s.studentID " +
                     "  LEFT JOIN CLASS c ON s.classID = c.classID " +
                     "  LEFT JOIN TEACHER t ON c.teacherID = t.teacherID " +
                     "  UNION ALL " +
-                    "  SELECT TO_CHAR(n.newsDate, 'DD Mon') AS dtLabel, " +
-                    "         'Pengumuman baharu disiarkan: ' || n.newsTitle || '.' AS msgText, " +
+                    "  SELECT TO_CHAR(n.newsDate, 'DD-MM') AS dtLabel, " +
+                    "         '" + Lang.t(request, "New announcement posted: ", "Pengumuman baharu disiarkan: ") + "' || n.newsTitle || '.' AS msgText, " +
                     "         n.newsDate AS sortDt " +
                     "  FROM NEWS n " +
                     "  ORDER BY sortDt DESC" +
@@ -222,9 +223,11 @@ public class adminDashboard extends HttpServlet {
 
                 try (PreparedStatement ps = conn.prepareStatement(sqlActivity);
                      ResultSet rs = ps.executeQuery()) {
+                    String[] shortMonths = Lang.monthsShort(request);
                     while (rs.next()) {
+                        String[] dm = rs.getString("dtLabel").split("-");   // "24-12" -> "24 Dis"
                         activityFeed.add(new String[]{
-                            rs.getString("dtLabel"),
+                            dm[0] + " " + shortMonths[Integer.parseInt(dm[1]) - 1],
                             rs.getString("msgText")
                         });
                     }

@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DatabaseConnection;
+import util.Lang;
 
 @WebServlet("/ProfileServlet")
 public class ProfileServlet extends HttpServlet {
@@ -174,7 +175,7 @@ public class ProfileServlet extends HttpServlet {
             }
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
-            response.sendRedirect("ProfileServlet?error=" + URLEncoder.encode("Gagal mengemaskini maklumat profil.", StandardCharsets.UTF_8));
+            response.sendRedirect("ProfileServlet?error=" + URLEncoder.encode(Lang.t(request, "Your profile could not be updated.", "Gagal mengemaskini maklumat profil."), StandardCharsets.UTF_8));
             return;
         }
 

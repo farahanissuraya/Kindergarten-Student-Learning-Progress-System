@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
 
@@ -22,11 +23,11 @@
     String msg = request.getParameter("msg");
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Guru · <%= tName %> - Keedsflix Centre</title>
+    <title><%= Lang.t(request, "Edit Teacher", "Edit Guru") %> · <%= tName %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherProfile.css?v=1">
 </head>
@@ -49,19 +50,19 @@
                 <!-- PENGEPALA + GARIS PUTUS-PUTUS -->
                 <div class="tp-top-bar">
                     <div>
-                        <span class="tp-kicker-pill">UBAH MAKLUMAT GURU</span>
-                        <h1 class="tp-main-title">Edit Guru</h1>
+                        <span class="tp-kicker-pill"><%= Lang.t(request, "CHANGE TEACHER DETAILS", "UBAH MAKLUMAT GURU") %></span>
+                        <h1 class="tp-main-title"><%= Lang.t(request, "Edit Teacher", "Edit Guru") %></h1>
                     </div>
 
                     <a href="${pageContext.request.contextPath}/TeacherServlet?action=view&id=<%= tid %>" class="nb-pill-btn nb-btn-white">
-                        <span>&larr; Kembali ke profil</span>
+                        <span>&larr; <%= Lang.t(request, "Back to profile", "Kembali ke profil") %></span>
                     </a>
                 </div>
 
                 <% if ("passReset".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Kata laluan baharu bagi guru ini telah ditetapkan semula.</span>
+                        <span><%= Lang.t(request, "The password for this teacher has been reset.", "Kata laluan baharu bagi guru ini telah ditetapkan semula.") %></span>
                     </div>
                 <% } %>
 
@@ -74,7 +75,7 @@
                         </div>
                         <span class="tp-staff-right"><%= staffCode %></span>
                     </div>
-                    <p class="tp-edit-sub">Ubah maklumat yang perlu. Medan yang diubah ditandakan sebelum anda simpan.</p>
+                    <p class="tp-edit-sub"><%= Lang.t(request, "Change the details you need. Changed fields are marked before you save.", "Ubah maklumat yang perlu. Medan yang diubah ditandakan sebelum anda simpan.") %></p>
 
                     <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">
                         <input type="hidden" name="action" value="updateTeacher">
@@ -83,33 +84,33 @@
                         <!-- NAMA PENUH -->
                         <div class="tp-form-group">
                             <label for="teacherName">
-                                <%= IconUtil.icon("User", "icon-xs") %> Nama penuh
-                                <span class="tp-changed-tag" id="tagName" style="display: none;">DIUBAH</span>
+                                <%= IconUtil.icon("User", "icon-xs") %> <%= Lang.t(request, "Full name", "Nama penuh") %>
+                                <span class="tp-changed-tag" id="tagName" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                             </label>
                             <input type="text" id="teacherName" name="teacherName" class="tp-pill-input"
                                    value="<%= tName %>" data-orig="<%= tName %>" oninput="trackChanges()" required>
-                            <div class="tp-orig-hint" id="origName" style="display: none;">Asal: <%= tName %></div>
+                            <div class="tp-orig-hint" id="origName" style="display: none;"><%= Lang.t(request, "Original:", "Asal:") %> <%= tName %></div>
                         </div>
 
                         <!-- NO. KAD PENGENALAN (IC) & NO. TELEFON -->
                         <div class="tp-grid-2">
                             <div class="tp-form-group">
                                 <label for="teacherIC">
-                                    <%= IconUtil.icon("CreditCard", "icon-xs") %> No. kad pengenalan (IC)
-                                    <span class="tp-changed-tag" id="tagIC" style="display: none;">DIUBAH</span>
+                                    <%= IconUtil.icon("CreditCard", "icon-xs") %> <%= Lang.t(request, "IC number", "No. kad pengenalan (IC)") %>
+                                    <span class="tp-changed-tag" id="tagIC" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                                 </label>
                                 <input type="text" id="teacherIC" name="teacherIC" class="tp-pill-input"
-                                       placeholder="cth. 880315-14-5236" data-orig="" oninput="trackChanges()">
+                                       placeholder="<%= Lang.t(request, "e.g.", "cth.") %> 880315-14-5236" data-orig="" oninput="trackChanges()">
                             </div>
 
                             <div class="tp-form-group">
                                 <label for="teacherPhoneNumber">
-                                    <%= IconUtil.icon("Phone", "icon-xs") %> No. telefon
-                                    <span class="tp-changed-tag" id="tagPhone" style="display: none;">DIUBAH</span>
+                                    <%= IconUtil.icon("Phone", "icon-xs") %> <%= Lang.t(request, "Phone number", "No. telefon") %>
+                                    <span class="tp-changed-tag" id="tagPhone" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                                 </label>
                                 <input type="text" id="teacherPhoneNumber" name="teacherPhoneNumber" class="tp-pill-input"
                                        value="<%= phone %>" data-orig="<%= phone %>" oninput="trackChanges()" required>
-                                <div class="tp-orig-hint" id="origPhone" style="display: none;">Asal: <%= phone %></div>
+                                <div class="tp-orig-hint" id="origPhone" style="display: none;"><%= Lang.t(request, "Original:", "Asal:") %> <%= phone %></div>
                             </div>
                         </div>
 
@@ -117,17 +118,17 @@
                         <div class="tp-grid-2">
                             <div class="tp-form-group">
                                 <label for="teacherEmail">
-                                    <%= IconUtil.icon("Mail", "icon-xs") %> Alamat emel
-                                    <span class="tp-changed-tag" id="tagEmail" style="display: none;">DIUBAH</span>
+                                    <%= IconUtil.icon("Mail", "icon-xs") %> <%= Lang.t(request, "Email address", "Alamat emel") %>
+                                    <span class="tp-changed-tag" id="tagEmail" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                                 </label>
                                 <input type="email" id="teacherEmail" name="teacherEmail" class="tp-pill-input"
                                        value="<%= email %>" data-orig="<%= email %>" oninput="trackChanges()" required>
-                                <div class="tp-orig-hint" id="origEmail" style="display: none;">Asal: <%= email %></div>
+                                <div class="tp-orig-hint" id="origEmail" style="display: none;"><%= Lang.t(request, "Original:", "Asal:") %> <%= email %></div>
                             </div>
 
                             <div class="tp-form-group">
                                 <label for="staffCode">
-                                    <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID staf
+                                    <%= IconUtil.icon("BadgeCheck", "icon-xs") %> <%= Lang.t(request, "Staff ID", "ID staf") %>
                                 </label>
                                 <input type="text" id="staffCode" class="tp-pill-input" value="<%= staffCode %>" readonly>
                             </div>
@@ -136,40 +137,40 @@
                         <!-- ALAMAT -->
                         <div class="tp-form-group">
                             <label for="teacherAddress">
-                                <%= IconUtil.icon("MapPin", "icon-xs") %> Alamat
-                                <span class="tp-changed-tag" id="tagAddress" style="display: none;">DIUBAH</span>
+                                <%= IconUtil.icon("MapPin", "icon-xs") %> <%= Lang.t(request, "Address", "Alamat") %>
+                                <span class="tp-changed-tag" id="tagAddress" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                             </label>
                             <input type="text" id="teacherAddress" name="teacherAddress" class="tp-pill-input"
-                                   placeholder="cth. No. 21, Jalan Kenanga, Taman Seri Murni" data-orig="" oninput="trackChanges()">
+                                   placeholder="<%= Lang.t(request, "e.g.", "cth.") %> No. 21, Jalan Kenanga, Taman Seri Murni" data-orig="" oninput="trackChanges()">
                         </div>
 
                         <!-- KOTAK KATA LALUAN -->
                         <div class="tp-pass-box">
                             <div>
-                                <div class="tp-pass-title">Kata laluan</div>
-                                <div class="tp-pass-sub">Tidak dipaparkan. Guru akan diminta menukar semasa log masuk seterusnya.</div>
+                                <div class="tp-pass-title"><%= Lang.t(request, "Password", "Kata laluan") %></div>
+                                <div class="tp-pass-sub"><%= Lang.t(request, "Not shown. The teacher will be asked to change it at the next login.", "Tidak dipaparkan. Guru akan diminta menukar semasa log masuk seterusnya.") %></div>
                             </div>
 
                             <button type="button" class="nb-pill-btn nb-btn-white" style="padding: 8px 16px; font-size: 0.78rem;"
                                     onclick="openModal('resetPassModal')">
                                 <%= IconUtil.icon("KeyRound", "icon-xs") %>
-                                <span>Tetapkan semula kata laluan</span>
+                                <span><%= Lang.t(request, "Reset password", "Tetapkan semula kata laluan") %></span>
                             </button>
                         </div>
 
                         <!-- KOTAK PUTUS-PUTUS: DIJANA OLEH SISTEM -->
                         <div class="tp-system-box">
-                            <div class="tp-system-kicker">DIJANA OLEH SISTEM</div>
+                            <div class="tp-system-kicker"><%= Lang.t(request, "GENERATED BY THE SYSTEM", "DIJANA OLEH SISTEM") %></div>
                             <div class="tp-grid-2">
                                 <div>
                                     <div class="tp-sys-label">
-                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID guru
+                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> <%= Lang.t(request, "Teacher ID", "ID guru") %>
                                     </div>
                                     <div class="tp-sys-readonly"><%= teacherCode %></div>
                                 </div>
                                 <div>
                                     <div class="tp-sys-label">
-                                        <%= IconUtil.icon("ShieldCheck", "icon-xs") %> Didaftarkan oleh (ID admin)
+                                        <%= IconUtil.icon("ShieldCheck", "icon-xs") %> <%= Lang.t(request, "Registered by (admin ID)", "Didaftarkan oleh (ID admin)") %>
                                     </div>
                                     <div class="tp-sys-readonly"><%= adminBadgeText %></div>
                                 </div>
@@ -179,19 +180,19 @@
                         <!-- KAKI BORANG: LENCANA PERUBAHAN + PADAM + BATAL + SIMPAN PERUBAHAN -->
                         <div class="tp-edit-footer">
                             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <span class="tp-unsaved-pill" id="unsavedCounter">0 PERUBAHAN BELUM DISIMPAN</span>
+                                <span class="tp-unsaved-pill" id="unsavedCounter">0 <%= Lang.t(request, "UNSAVED CHANGES", "PERUBAHAN BELUM DISIMPAN") %></span>
                                 <button type="button" class="nb-pill-btn nb-btn-coral" style="padding: 8px 16px; font-size: 0.78rem;"
                                         onclick="openModal('deleteTeacherModal')">
                                     <%= IconUtil.icon("Trash2", "icon-xs") %>
-                                    <span>Padam guru</span>
+                                    <span><%= Lang.t(request, "Delete teacher", "Padam guru") %></span>
                                 </button>
                             </div>
 
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <a href="${pageContext.request.contextPath}/TeacherServlet?action=view&id=<%= tid %>"
-                                   class="nb-pill-btn nb-btn-white">Batal</a>
+                                   class="nb-pill-btn nb-btn-white"><%= Lang.t(request, "Cancel", "Batal") %></a>
                                 <button type="submit" id="btnSaveEdit" class="nb-pill-btn nb-btn-yellow" disabled>
-                                    <span>Simpan perubahan &#10003;</span>
+                                    <span><%= Lang.t(request, "Save changes", "Simpan perubahan") %> &#10003;</span>
                                 </button>
                             </div>
                         </div>
@@ -207,7 +208,7 @@
 <div class="nb-modal-overlay" id="resetPassModal" onclick="closeModalOnBackdrop(event, 'resetPassModal')">
     <div class="nb-modal-card" onclick="event.stopPropagation();">
         <div class="nb-modal-head">
-            <h3>Tetapkan Semula Kata Laluan</h3>
+            <h3><%= Lang.t(request, "Reset Password", "Tetapkan Semula Kata Laluan") %></h3>
             <button type="button" class="nb-modal-close" onclick="closeModal('resetPassModal')">&times;</button>
         </div>
 
@@ -217,17 +218,17 @@
             <input type="hidden" name="returnTo" value="edit">
 
             <p style="font-size: 0.84rem; font-weight: 600; color: #475569; margin: 0 0 14px 0;">
-                Masukkan kata laluan baharu bagi <strong style="color: #1E293B;"><%= tName %></strong>:
+                <%= Lang.t(request, "Enter a new password for", "Masukkan kata laluan baharu bagi") %> <strong style="color: #1E293B;"><%= tName %></strong>:
             </p>
 
             <div class="tp-form-group" style="margin-bottom: 0;">
-                <label for="newPassword">Kata Laluan Baharu *</label>
-                <input type="password" id="newPassword" name="newPassword" class="tp-pill-input" placeholder="Minimum 6 aksara" required>
+                <label for="newPassword"><%= Lang.t(request, "New Password *", "Kata Laluan Baharu *") %></label>
+                <input type="password" id="newPassword" name="newPassword" class="tp-pill-input" placeholder="<%= Lang.t(request, "Minimum 6 characters", "Minimum 6 aksara") %>" required>
             </div>
 
             <div class="nb-modal-footer">
-                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('resetPassModal')">Batal</button>
-                <button type="submit" class="nb-pill-btn nb-btn-yellow">Simpan Kata Laluan</button>
+                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('resetPassModal')"><%= Lang.t(request, "Cancel", "Batal") %></button>
+                <button type="submit" class="nb-pill-btn nb-btn-yellow"><%= Lang.t(request, "Save Password", "Simpan Kata Laluan") %></button>
             </div>
         </form>
     </div>
@@ -237,13 +238,13 @@
 <div class="nb-modal-overlay" id="deleteTeacherModal" onclick="closeModalOnBackdrop(event, 'deleteTeacherModal')">
     <div class="nb-modal-card" onclick="event.stopPropagation();">
         <div class="nb-modal-head">
-            <h3>Sahkan Pemadaman Guru</h3>
+            <h3><%= Lang.t(request, "Confirm Teacher Deletion", "Sahkan Pemadaman Guru") %></h3>
             <button type="button" class="nb-modal-close" onclick="closeModal('deleteTeacherModal')">&times;</button>
         </div>
 
         <p style="font-size: 0.86rem; font-weight: 600; color: #334155; line-height: 1.5; margin: 0 0 16px 0;">
-            Adakah anda pasti mahu memadam rekod <strong style="color: #1E293B;"><%= tName %> (<%= staffCode %>)</strong>?
-            Tindakan ini akan menyahpautkan kelas yang dikendalikan dan memadam akaun guru secara kekal.
+            <%= Lang.t(request, "Are you sure you want to delete the record of", "Adakah anda pasti mahu memadam rekod") %> <strong style="color: #1E293B;"><%= tName %> (<%= staffCode %>)</strong>?
+            <%= Lang.t(request, "This will unlink their class and permanently delete the teacher account.", "Tindakan ini akan menyahpautkan kelas yang dikendalikan dan memadam akaun guru secara kekal.") %>
         </p>
 
         <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">
@@ -251,8 +252,8 @@
             <input type="hidden" name="teacherID" value="<%= tid %>">
 
             <div class="nb-modal-footer">
-                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('deleteTeacherModal')">Batal</button>
-                <button type="submit" class="nb-pill-btn nb-btn-coral">Ya, Padam Guru</button>
+                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('deleteTeacherModal')"><%= Lang.t(request, "Cancel", "Batal") %></button>
+                <button type="submit" class="nb-pill-btn nb-btn-coral"><%= Lang.t(request, "Yes, Delete Teacher", "Ya, Padam Guru") %></button>
             </div>
         </form>
     </div>
@@ -292,7 +293,7 @@
         const counter = document.getElementById('unsavedCounter');
         const btnSave = document.getElementById('btnSaveEdit');
 
-        counter.textContent = changedCount + ' PERUBAHAN BELUM DISIMPAN';
+        counter.textContent = changedCount + (changedCount === 1 ? ' <%= Lang.t(request, "UNSAVED CHANGE", "PERUBAHAN BELUM DISIMPAN") %>' : ' <%= Lang.t(request, "UNSAVED CHANGES", "PERUBAHAN BELUM DISIMPAN") %>');
         if (changedCount > 0) {
             counter.classList.add('has-changes');
             btnSave.disabled = false;

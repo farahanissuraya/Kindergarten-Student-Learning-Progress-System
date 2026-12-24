@@ -2,6 +2,7 @@ import bean.Class;
 import bean.Teacher;
 import dao.ClassDAO;
 import dao.TeacherDAO;
+import util.Lang;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -80,7 +81,7 @@ public class ClassServlet extends HttpServlet {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            request.setAttribute("loadError", "Tidak dapat membaca data kelas: " + e.getMessage());
+            request.setAttribute("loadError", Lang.t(request, "Could not read class data: ", "Tidak dapat membaca data kelas: ") + e.getMessage());
         }
 
         request.setAttribute("activeTab", "class");

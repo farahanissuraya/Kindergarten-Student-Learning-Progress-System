@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Student"%>
 <%@ page import="bean.Parent"%>
 <%@ page import="bean.LearningProgress"%>
@@ -71,7 +72,7 @@
     List<Student> allAccessibleStudents = new ArrayList<>();
     Map<Integer, String> studentClassNames = new LinkedHashMap<>();
     Map<Integer, String> classOptionsMap = new LinkedHashMap<>();
-    String teacherDisplayName = (loggedUserName != null && !loggedUserName.trim().isEmpty()) ? loggedUserName.trim() : "Guru Kelas";
+    String teacherDisplayName = (loggedUserName != null && !loggedUserName.trim().isEmpty()) ? loggedUserName.trim() : Lang.t(request, "Class Teacher", "Guru Kelas");
 
     // 2. Tarik senarai kelas & murid dari Oracle DB
     try (Connection conn = DatabaseConnection.getConnection()) {
@@ -272,7 +273,7 @@
     Map<String, List<LearningProgress>> groupedReports = new LinkedHashMap<>();
     for (LearningProgress lp : studentProgressList) {
         String dKey = (lp.getProgressDate() != null && !lp.getProgressDate().trim().isEmpty())
-                      ? lp.getProgressDate().trim() : "Tanpa Tarikh";
+                      ? lp.getProgressDate().trim() : Lang.t(request, "No Date", "Tanpa Tarikh");
         if (dKey.length() > 10 && (dKey.charAt(10) == ' ' || dKey.charAt(10) == 'T')) {
             dKey = dKey.substring(0, 10);
         }
@@ -282,9 +283,9 @@
     List<String> allDates = new ArrayList<>(groupedReports.keySet());
 
     // 4. Semak rekod minggu semasa (Isnin - Ahad) bagi SELURUH KELAS & murid aktif
-    String[] malayMonths = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
-                            "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
-    String[] malayDays = {"", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"};
+    String[] monthNames = Lang.months(request);
+    String[] dayNames = Lang.days(request);
+    String skala = Lang.t(request, "Scale", "Skala");
     DateTimeFormatter dmyFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     DateTimeFormatter[] supportedParsers = new DateTimeFormatter[] {
         DateTimeFormatter.ofPattern("yyyy-MM-dd"),
@@ -295,11 +296,12 @@
 
     LocalDate today = LocalDate.now();
     LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    LocalDate weekEnd   = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+    LocalDate weekEnd   = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));   // untuk carian rekod
+    LocalDate weekFriday = weekStart.plusDays(4);                                       // untuk paparan: hari bekerja
 
-    String weekRangeMalay = weekStart.getDayOfMonth() + " " + malayMonths[weekStart.getMonthValue() - 1] + " " + weekStart.getYear()
+    String weekRangeMalay = weekStart.getDayOfMonth() + " " + monthNames[weekStart.getMonthValue() - 1] + " " + weekStart.getYear()
                           + " – "
-                          + weekEnd.getDayOfMonth() + " " + malayMonths[weekEnd.getMonthValue() - 1] + " " + weekEnd.getYear();
+                          + weekFriday.getDayOfMonth() + " " + monthNames[weekFriday.getMonthValue() - 1] + " " + weekFriday.getYear();
 
     // Semakan peringkat KELAS (mewakili seluruh kelas di penjuru kanan atas)
     String classWeeklyExistingDisplay = "";
@@ -357,8 +359,8 @@
         if (parsed != null && !parsed.isBefore(weekStart) && !parsed.isAfter(weekEnd)) {
             weeklyExistingDate = cleanDate;
             weeklyExistingDisplay = parsed.format(dmyFormatter);
-            weeklyExistingMalay = parsed.getDayOfMonth() + " " + malayMonths[parsed.getMonthValue() - 1] + " " + parsed.getYear();
-            weeklyExistingDay = malayDays[parsed.getDayOfWeek().getValue()];
+            weeklyExistingMalay = parsed.getDayOfMonth() + " " + monthNames[parsed.getMonthValue() - 1] + " " + parsed.getYear();
+            weeklyExistingDay = dayNames[parsed.getDayOfWeek().getValue()];
             break;
         }
     }
@@ -371,11 +373,11 @@
 %>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pengurusan Kemajuan Pembelajaran - Keedsflix Centre</title>
+    <title><%= Lang.t(request, "Learning Progress", "Kemajuan Pembelajaran") %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/learningProgress.css?v=5">
 </head>
@@ -404,12 +406,12 @@
                             </div>
                             <div class="selector-title-text">
                                 <h2 class="selector-heading">
-                                    <%= isParent ? "Pilihan Anak" : "Pilihan Kelas & Murid" %>
+                                    <%= isParent ? Lang.t(request, "Choose Child", "Pilihan Anak") : Lang.t(request, "Choose Class &amp; Student", "Pilihan Kelas &amp; Murid") %>
                                 </h2>
                                 <p class="selector-sub">
                                     <%= isParent
-                                        ? "Pilih nama anak berdaftar untuk melihat laporan perkembangan."
-                                        : "Pilih kelas dan murid untuk melihat atau merekod perkembangan." %>
+                                        ? Lang.t(request, "Select your child to view the progress reports.", "Pilih nama anak berdaftar untuk melihat laporan perkembangan.")
+                                        : Lang.t(request, "Select a class and a student to view or record progress.", "Pilih kelas dan murid untuk melihat atau merekod perkembangan.") %>
                                 </p>
                             </div>
                         </div>
@@ -418,9 +420,9 @@
                         <% if (isTeacher) { %>
                             <div class="selector-top-actions">
                                 <% if (hasClassWeeklyRecord) { %>
-                                    <div class="weekly-status-pill" title="<%= classAssessedPupilsCount %> daripada <%= dropdownStudents.size() %> murid telah dinilai minggu ini">
+                                    <div class="weekly-status-pill" title="<%= classAssessedPupilsCount %> <%= Lang.t(request, "of", "daripada") %> <%= dropdownStudents.size() %> <%= Lang.t(request, "students assessed this week", "murid telah dinilai minggu ini") %>">
                                         <%= IconUtil.icon("CalendarCheck", "icon-xs") %>
-                                        <span>Diisi (<%= topBadgeDateDisplay %>)</span>
+                                        <span><%= Lang.t(request, "Done", "Diisi") %> (<%= topBadgeDateDisplay %>)</span>
                                     </div>
 
                                     <% if (hasStudentWeeklyRecord) { %>
@@ -428,20 +430,20 @@
                                                 onclick="openWeeklyLimitModal()"
                                                 class="nb-btn nb-btn-yellow selector-create-btn">
                                             <%= IconUtil.icon("Plus", "icon-sm") %>
-                                            <span>Rekod Kemajuan</span>
+                                            <span><%= Lang.t(request, "Record Progress", "Rekod Kemajuan") %></span>
                                         </button>
                                     <% } else { %>
                                         <a href="<%= createProgressClassUrl %>"
                                            class="nb-btn nb-btn-yellow selector-create-btn">
                                             <%= IconUtil.icon("Plus", "icon-sm") %>
-                                            <span>Rekod Kemajuan</span>
+                                            <span><%= Lang.t(request, "Record Progress", "Rekod Kemajuan") %></span>
                                         </a>
                                     <% } %>
                                 <% } else { %>
                                     <a href="<%= createProgressClassUrl %>"
                                        class="nb-btn nb-btn-yellow selector-create-btn">
                                         <%= IconUtil.icon("Plus", "icon-sm") %>
-                                        <span>Rekod Kemajuan</span>
+                                        <span><%= Lang.t(request, "Record Progress", "Rekod Kemajuan") %></span>
                                     </a>
                                 <% } %>
                             </div>
@@ -462,7 +464,7 @@
                                 </div>
                                 <div class="box-content">
                                     <label for="classSelect" class="lbl-purple">
-                                        <%= isTeacher ? "KELAS" : "PILIH KELAS" %>
+                                        <%= isTeacher ? Lang.t(request, "CLASS", "KELAS") : Lang.t(request, "CHOOSE CLASS", "PILIH KELAS") %>
                                     </label>
                                     <div class="select-wrap">
                                         <select id="classSelect" name="classId" class="neo-select" onchange="handleClassChange()">
@@ -479,14 +481,14 @@
                                     <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
                                         <% if (isTeacher) { %>
                                             <span class="sel-badge sel-badge-purple" style="display: inline-block;">
-                                                GURU: <%= teacherDisplayName.toUpperCase() %>
+                                                <%= Lang.t(request, "TEACHER:", "GURU:") %> <%= teacherDisplayName.toUpperCase() %>
                                             </span>
                                             <span class="sel-badge sel-badge-mint" style="display: inline-block;">
-                                                <%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> DINILAI MINGGU INI
+                                                <%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> <%= Lang.t(request, "ASSESSED THIS WEEK", "DINILAI MINGGU INI") %>
                                             </span>
                                         <% } else if (isAdmin) { %>
                                             <span class="sel-badge sel-badge-purple" style="display: inline-block;">
-                                                AKSES ADMIN · <%= classOptionsMap.size() %> KELAS
+                                                <%= Lang.t(request, "ADMIN ACCESS", "AKSES ADMIN") %> · <%= classOptionsMap.size() %> <%= Lang.t(request, "CLASSES", "KELAS") %>
                                             </span>
                                         <% } %>
                                     </div>
@@ -503,7 +505,7 @@
                             </div>
                             <div class="box-content">
                                 <label for="studentSelect" class="lbl-teal">
-                                    <%= isParent ? "NAMA ANAK" : "NAMA MURID" %>
+                                    <%= isParent ? Lang.t(request, "CHILD NAME", "NAMA ANAK") : Lang.t(request, "STUDENT NAME", "NAMA MURID") %>
                                 </label>
 
                                 <div class="select-wrap">
@@ -517,7 +519,7 @@
                                 </div>
                                 <div style="margin-top: 8px;">
                                     <span class="sel-badge sel-badge-mint" style="display: inline-block;">
-                                        <%= dropdownStudents.size() %> <%= isParent ? "ANAK BERDAFTAR" : "MURID DALAM KELAS" %>
+                                        <%= dropdownStudents.size() %> <%= isParent ? Lang.t(request, "REGISTERED", "ANAK BERDAFTAR") : Lang.t(request, "IN THIS CLASS", "MURID DALAM KELAS") %>
                                     </span>
                                 </div>
                             </div>
@@ -530,7 +532,7 @@
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
                             <span style="font-size: 0.82rem; font-weight: 700; color: #64748B;">
-                                ID Murid: #<%= activeStudent.getStudentID() %>
+                                <%= Lang.t(request, "Student ID:", "ID Murid:") %> #<%= activeStudent.getStudentID() %>
                             </span>
                         </div>
                         <h2 style="margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px;">
@@ -538,11 +540,11 @@
                         </h2>
                         <p style="margin: 6px 0 0 0; color: #64748B; font-size: 0.88rem; font-weight: 600; max-width: 1080px;">
                             <% if (isParent) { %>
-                                Pantau pencapaian perkembangan membaca, menulis, dan mengira awal anak anda serta catatan pemerhatian guru.
+                                <%= Lang.t(request, "Follow your child's early reading, writing and counting progress, along with the teacher's notes.", "Pantau pencapaian perkembangan membaca, menulis, dan mengira awal anak anda serta catatan pemerhatian guru.") %>
                             <% } else if (isAdmin) { %>
-                                Semak dan urus log kemajuan pembelajaran murid tadika serta laporan pentaksiran perkembangan rasmi.
+                                <%= Lang.t(request, "Review and manage student learning progress records and official assessment reports.", "Semak dan urus log kemajuan pembelajaran murid tadika serta laporan pentaksiran perkembangan rasmi.") %>
                             <% } else { %>
-                                Nilai pencapaian membaca, menulis, dan mengira awal secara masa nyata. Rekod pemerhatian, selaraskan penanda aras domain, dan jana laporan kemajuan.
+                                <%= Lang.t(request, "Assess early reading, writing and counting. Record your observations and prepare progress reports.", "Nilai pencapaian membaca, menulis, dan mengira awal secara masa nyata. Rekod pemerhatian, selaraskan penanda aras domain, dan jana laporan kemajuan.") %>
                             <% } %>
                         </p>
                     </div>
@@ -552,16 +554,16 @@
                 <div class="nb-card">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
                         <div>
-                            <h3 style="margin: 0; font-size: 1.4rem; font-weight: 900;">Laporan Kemajuan</h3>
+                            <h3 style="margin: 0; font-size: 1.4rem; font-weight: 900;"><%= Lang.t(request, "Progress Reports", "Laporan Kemajuan") %></h3>
                             <p style="margin: 2px 0 0 0; color: #64748B; font-size: 0.82rem; font-weight: 600;">
-                                Memaparkan <%= allDates.size() %> rekod untuk <%= activeStudent.getStudentName() %>
+                                <%= Lang.t(request, "Records shown:", "Memaparkan") %> <%= allDates.size() %> <%= Lang.t(request, "for", "rekod untuk") %> <%= activeStudent.getStudentName() %>
                             </p>
                         </div>
                     </div>
 
                     <% if (allDates.isEmpty()) { %>
                         <div style="padding: 28px; text-align: center; border: 2px dashed #CBD5E1; border-radius: 18px; color: #64748B; font-weight: 700;">
-                            Tiada rekod pentaksiran ditemui dalam pangkalan data untuk <%= activeStudent.getStudentName() %>.
+                            <%= Lang.t(request, "There are no assessment records yet for", "Belum ada rekod penilaian untuk") %> <%= activeStudent.getStudentName() %>.
                         </div>
                     <% } else {
                         String curDateKey = allDates.get(0);
@@ -573,7 +575,7 @@
                             try {
                                 LocalDate pDate = LocalDate.parse(curDateKey.trim(), fmt);
                                 curDisplayDate = pDate.format(dmyFormatter);
-                                curMalayDate = pDate.getDayOfMonth() + " " + malayMonths[pDate.getMonthValue() - 1] + " " + pDate.getYear();
+                                curMalayDate = pDate.getDayOfMonth() + " " + monthNames[pDate.getMonthValue() - 1] + " " + pDate.getYear();
                                 break;
                             } catch (Exception ignored) {}
                         }
@@ -584,26 +586,26 @@
                         if (curTargetRec.getCountingTopic() != null && !curTargetRec.getCountingTopic().trim().isEmpty()) curTopics.add(curTargetRec.getCountingTopic().trim());
 
                         int curTargetPct = (int) Math.round(curTargetRec.getProgressPercentage());
-                        String curSummaryText = "Rekod " + curDisplayDate + " • Purata " + curTargetPct + "%";
+                        String curSummaryText = Lang.t(request, "Record", "Rekod") + " " + curDisplayDate + " • " + Lang.t(request, "Average", "Purata") + " " + curTargetPct + "%";
                     %>
                         <!-- JADUAL 1: REKOD TERKINI -->
                         <div class="nb-table-card">
                             <div class="table-section-banner">
                                 <span style="display: inline-flex; align-items: center; gap: 6px;">
                                     <%= IconUtil.icon("Sparkles", "icon-sm") %>
-                                    REKOD TERKINI
+                                    <%= Lang.t(request, "LATEST RECORD", "REKOD TERKINI") %>
                                 </span>
                                 <span class="nb-badge-mint" style="font-size: 10px;">
-                                    Tarikh Aktif: <%= curDisplayDate %>
+                                    <%= Lang.t(request, "Date:", "Tarikh:") %> <%= curDisplayDate %>
                                 </span>
                             </div>
 
                             <table class="nb-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 20%;">Tarikh</th>
-                                        <th style="width: 62%;">Kandungan</th>
-                                        <th style="width: 18%; text-align: center;">Tindakan</th>
+                                        <th style="width: 20%;"><%= Lang.t(request, "Date", "Tarikh") %></th>
+                                        <th style="width: 62%;"><%= Lang.t(request, "Details", "Kandungan") %></th>
+                                        <th style="width: 18%; text-align: center;"><%= Lang.t(request, "Action", "Tindakan") %></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -613,7 +615,7 @@
                                             <div style="font-size: 0.78rem; font-weight: 700; color: #64748B; margin-top: 2px;"><%= curMalayDate %></div>
                                             <div style="margin-top: 8px;">
                                                 <span class="nb-badge-mint" style="font-size: 9px; padding: 2px 8px;">
-                                                    <%= IconUtil.icon("Star", "icon-xs") %> REKOD SEMASA
+                                                    <%= IconUtil.icon("Star", "icon-xs") %> <%= Lang.t(request, "CURRENT RECORD", "REKOD SEMASA") %>
                                                 </span>
                                             </div>
                                         </td>
@@ -621,19 +623,19 @@
                                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                                                 <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
                                                     <%= IconUtil.icon("BookOpen", "icon-xs") %>
-                                                    Membaca (Skala <%= curTargetRec.getReadingRating() %>/5 · <%= curTargetRec.getReadingRating() * 20 %>%)
+                                                    <%= Lang.t(request, "Reading", "Membaca") %> (<%= skala %> <%= curTargetRec.getReadingRating() %>/5 · <%= curTargetRec.getReadingRating() * 20 %>%)
                                                 </span>
                                                 <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
                                                     <%= IconUtil.icon("PenTool", "icon-xs") %>
-                                                    Menulis (Skala <%= curTargetRec.getWritingRating() %>/5 · <%= curTargetRec.getWritingRating() * 20 %>%)
+                                                    <%= Lang.t(request, "Writing", "Menulis") %> (<%= skala %> <%= curTargetRec.getWritingRating() %>/5 · <%= curTargetRec.getWritingRating() * 20 %>%)
                                                 </span>
                                                 <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
                                                     <%= IconUtil.icon("BarChart3", "icon-xs") %>
-                                                    Mengira (Skala <%= curTargetRec.getCountingRating() %>/5 · <%= curTargetRec.getCountingRating() * 20 %>%)
+                                                    <%= Lang.t(request, "Counting", "Mengira") %> (<%= skala %> <%= curTargetRec.getCountingRating() %>/5 · <%= curTargetRec.getCountingRating() * 20 %>%)
                                                 </span>
                                             </div>
                                             <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
-                                                <strong>Fokus &amp; Topik:</strong> <%= String.join(" · ", curTopics) %>
+                                                <strong><%= Lang.t(request, "Focus &amp; Topics:", "Fokus &amp; Topik:") %></strong> <%= String.join(" · ", curTopics) %>
                                             </p>
                                         </td>
                                         <td style="vertical-align: top; text-align: center; border-bottom: none;">
@@ -641,14 +643,14 @@
                                                 <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= curDateKey %>"
                                                    class="nb-btn nb-btn-yellow"
                                                    style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                    <%= IconUtil.icon("Eye", "icon-xs") %> Lihat
+                                                    <%= IconUtil.icon("Eye", "icon-xs") %> <%= Lang.t(request, "View", "Lihat") %>
                                                 </a>
 
                                                 <% if (isTeacher) { %>
                                                     <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= curDateKey %>"
                                                        class="nb-btn"
                                                        style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                        <%= IconUtil.icon("Edit2", "icon-xs") %> Sunting
+                                                        <%= IconUtil.icon("Edit2", "icon-xs") %> <%= Lang.t(request, "Edit", "Sunting") %>
                                                     </a>
                                                 <% } %>
 
@@ -660,7 +662,7 @@
                                                             data-report-date="<%= curDateKey %>"
                                                             data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
                                                             data-summary="<%= curSummaryText.replace("\"", "&quot;") %>">
-                                                        <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
+                                                        <%= IconUtil.icon("Trash2", "icon-xs") %> <%= Lang.t(request, "Delete", "Padam") %>
                                                     </button>
                                                 <% } %>
                                             </div>
@@ -676,19 +678,19 @@
                                 <div class="table-section-banner table-section-banner-gray">
                                     <span style="display: inline-flex; align-items: center; gap: 6px;">
                                         <%= IconUtil.icon("History", "icon-sm") %>
-                                        REKOD TERDAHULU
+                                        <%= Lang.t(request, "PREVIOUS RECORDS", "REKOD TERDAHULU") %>
                                     </span>
                                     <span class="nb-badge-gray" style="font-size: 10px;">
-                                        <%= allDates.size() - 1 %> Rekod Arkib
+                                        <%= allDates.size() - 1 %> <%= Lang.t(request, "Archived", "Rekod Arkib") %>
                                     </span>
                                 </div>
 
                                 <table class="nb-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 20%;">Tarikh</th>
-                                            <th style="width: 62%;">Kandungan</th>
-                                            <th style="width: 18%; text-align: center;">Tindakan</th>
+                                            <th style="width: 20%;"><%= Lang.t(request, "Date", "Tarikh") %></th>
+                                            <th style="width: 62%;"><%= Lang.t(request, "Details", "Kandungan") %></th>
+                                            <th style="width: 18%; text-align: center;"><%= Lang.t(request, "Action", "Tindakan") %></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -703,7 +705,7 @@
                                                 try {
                                                     LocalDate pDate = LocalDate.parse(dateKey.trim(), fmt);
                                                     rowDisplayDate = pDate.format(dmyFormatter);
-                                                    malayDate = pDate.getDayOfMonth() + " " + malayMonths[pDate.getMonthValue() - 1] + " " + pDate.getYear();
+                                                    malayDate = pDate.getDayOfMonth() + " " + monthNames[pDate.getMonthValue() - 1] + " " + pDate.getYear();
                                                     break;
                                                 } catch (Exception ignored) {}
                                             }
@@ -715,7 +717,7 @@
                                             String joinedTopics = String.join(" · ", topicTitles);
 
                                             int rowTargetPct = (int) Math.round(rowTargetRec.getProgressPercentage());
-                                            String rowSummaryText = "Rekod " + rowDisplayDate + " • Purata " + rowTargetPct + "%";
+                                            String rowSummaryText = Lang.t(request, "Record", "Rekod") + " " + rowDisplayDate + " • " + Lang.t(request, "Average", "Purata") + " " + rowTargetPct + "%";
                                         %>
                                             <tr>
                                                 <td style="vertical-align: top; text-align: center; <%= isLastRow ? "border-bottom: none;" : "" %>">
@@ -723,7 +725,7 @@
                                                     <div style="font-size: 0.78rem; font-weight: 700; color: #64748B; margin-top: 2px;"><%= malayDate %></div>
                                                     <div style="margin-top: 8px;">
                                                         <span class="nb-badge-gray" style="font-size: 9px; padding: 2px 8px;">
-                                                            <%= IconUtil.icon("Clock", "icon-xs") %> ARKIB
+                                                            <%= IconUtil.icon("Clock", "icon-xs") %> <%= Lang.t(request, "ARCHIVED", "ARKIB") %>
                                                         </span>
                                                     </div>
                                                 </td>
@@ -731,19 +733,19 @@
                                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                                                         <span class="domain-pill" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #D8B4FE;">
                                                             <%= IconUtil.icon("BookOpen", "icon-xs") %>
-                                                            Membaca (Skala <%= rowTargetRec.getReadingRating() %>/5 · <%= rowTargetRec.getReadingRating() * 20 %>%)
+                                                            <%= Lang.t(request, "Reading", "Membaca") %> (<%= skala %> <%= rowTargetRec.getReadingRating() %>/5 · <%= rowTargetRec.getReadingRating() * 20 %>%)
                                                         </span>
                                                         <span class="domain-pill" style="background: #FFE4E6; color: #BE185D; border: 1px solid #FDA4AF;">
                                                             <%= IconUtil.icon("PenTool", "icon-xs") %>
-                                                            Menulis (Skala <%= rowTargetRec.getWritingRating() %>/5 · <%= rowTargetRec.getWritingRating() * 20 %>%)
+                                                            <%= Lang.t(request, "Writing", "Menulis") %> (<%= skala %> <%= rowTargetRec.getWritingRating() %>/5 · <%= rowTargetRec.getWritingRating() * 20 %>%)
                                                         </span>
                                                         <span class="domain-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">
                                                             <%= IconUtil.icon("BarChart3", "icon-xs") %>
-                                                            Mengira (Skala <%= rowTargetRec.getCountingRating() %>/5 · <%= rowTargetRec.getCountingRating() * 20 %>%)
+                                                            <%= Lang.t(request, "Counting", "Mengira") %> (<%= skala %> <%= rowTargetRec.getCountingRating() %>/5 · <%= rowTargetRec.getCountingRating() * 20 %>%)
                                                         </span>
                                                     </div>
                                                     <p style="margin: 6px 0; font-size: 0.83rem; color: #1E293B; font-weight: 700;">
-                                                        <strong>Fokus &amp; Topik:</strong> <%= joinedTopics %>
+                                                        <strong><%= Lang.t(request, "Focus &amp; Topics:", "Fokus &amp; Topik:") %></strong> <%= joinedTopics %>
                                                     </p>
                                                 </td>
                                                 <td style="vertical-align: top; text-align: center; <%= isLastRow ? "border-bottom: none;" : "" %>">
@@ -751,14 +753,14 @@
                                                         <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= dateKey %>"
                                                            class="nb-btn nb-btn-yellow"
                                                            style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                            <%= IconUtil.icon("Eye", "icon-xs") %> Lihat
+                                                            <%= IconUtil.icon("Eye", "icon-xs") %> <%= Lang.t(request, "View", "Lihat") %>
                                                         </a>
 
                                                         <% if (isTeacher) { %>
                                                             <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= dateKey %>"
                                                                class="nb-btn"
                                                                style="width: 100%; font-size: 0.78rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;">
-                                                                <%= IconUtil.icon("Edit2", "icon-xs") %> Sunting
+                                                                <%= IconUtil.icon("Edit2", "icon-xs") %> <%= Lang.t(request, "Edit", "Sunting") %>
                                                             </a>
                                                         <% } %>
 
@@ -770,7 +772,7 @@
                                                                     data-report-date="<%= dateKey %>"
                                                                     data-student-name="<%= activeStudent.getStudentName().replace("\"", "&quot;") %>"
                                                                     data-summary="<%= rowSummaryText.replace("\"", "&quot;") %>">
-                                                                <%= IconUtil.icon("Trash2", "icon-xs") %> Padam
+                                                                <%= IconUtil.icon("Trash2", "icon-xs") %> <%= Lang.t(request, "Delete", "Padam") %>
                                                             </button>
                                                         <% } %>
                                                     </div>
@@ -799,52 +801,52 @@
                     <%= IconUtil.icon("AlertTriangle", "icon-md") %>
                 </div>
                 <div>
-                    <div class="wk-kicker">HAD PENTAKSIRAN: 1 KALI SEMINGGU</div>
-                    <h3 class="wk-heading">Rekod Minggu Ini Sudah Wujud</h3>
+                    <div class="wk-kicker"><%= Lang.t(request, "ASSESSMENT LIMIT: ONCE A WEEK", "HAD PENTAKSIRAN: 1 KALI SEMINGGU") %></div>
+                    <h3 class="wk-heading"><%= Lang.t(request, "This Week Already Has a Record", "Rekod Minggu Ini Sudah Wujud") %></h3>
                 </div>
             </div>
 
-            <button type="button" class="wk-close-btn" onclick="closeWeeklyLimitModal()" title="Tutup">
+            <button type="button" class="wk-close-btn" onclick="closeWeeklyLimitModal()" title="<%= Lang.t(request, "Close", "Tutup") %>">
                 <%= IconUtil.icon("X", "icon-xs") %>
             </button>
         </div>
 
         <p class="wk-desc">
-            Pentaksiran kemajuan kelas <strong><%= activeClassName %></strong> sudah direkodkan bagi minggu semasa (<strong><%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> murid</strong>). Murid aktif <strong><%= activeStudent.getStudentName() %></strong> juga sudah mempunyai rekod bagi minggu ini.
+            <%= Lang.t(request, "Progress for class", "Pentaksiran kemajuan kelas") %> <strong><%= activeClassName %></strong> <%= Lang.t(request, "has been recorded this week", "sudah direkodkan bagi minggu semasa") %> (<strong><%= classAssessedPupilsCount %>/<%= dropdownStudents.size() %> <%= Lang.t(request, "students", "murid") %></strong>). <%= Lang.t(request, "The selected student,", "Murid aktif") %> <strong><%= activeStudent.getStudentName() %></strong><%= Lang.t(request, ", also has a record for this week.", " juga sudah mempunyai rekod bagi minggu ini.") %>
         </p>
 
         <div class="wk-info-box">
             <div class="wk-info-row">
-                <span class="wk-info-lbl">Tarikh Rekod Sedia Ada</span>
+                <span class="wk-info-lbl"><%= Lang.t(request, "Existing Record Date", "Tarikh Rekod Sedia Ada") %></span>
                 <span class="wk-info-val"><%= weeklyExistingMalay %> (<%= weeklyExistingDay %>)</span>
             </div>
             <div class="wk-info-row">
-                <span class="wk-info-lbl">Tempoh Minggu Semasa</span>
+                <span class="wk-info-lbl"><%= Lang.t(request, "Current Week", "Tempoh Minggu Semasa") %></span>
                 <span class="wk-info-val"><%= weekRangeMalay %></span>
             </div>
         </div>
 
         <p class="wk-sub-note">
-            Anda boleh menyemak laporan minggu ini, mengemaskini rekod sedia ada, atau teruskan ke borang kelas jika terdapat murid yang belum dinilai.
+            <%= Lang.t(request, "You can view this week's report, update the existing record, or open the class form if some students have not been assessed.", "Anda boleh menyemak laporan minggu ini, mengemaskini rekod sedia ada, atau teruskan ke borang kelas jika terdapat murid yang belum dinilai.") %>
         </p>
 
         <div class="wk-actions-three">
             <a href="<%= request.getContextPath() %>/reportDetail?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= weeklyExistingDate %>"
                class="wk-btn-action wk-btn-white">
                 <%= IconUtil.icon("Eye", "icon-xs") %>
-                <span>Lihat Laporan</span>
+                <span><%= Lang.t(request, "View Report", "Lihat Laporan") %></span>
             </a>
 
             <a href="<%= request.getContextPath() %>/createProgress.jsp?studentId=<%= activeStudent.getStudentID() %>&reportDate=<%= weeklyExistingDate %>"
                class="wk-btn-action wk-btn-white">
                 <%= IconUtil.icon("Edit2", "icon-xs") %>
-                <span>Sunting Rekod</span>
+                <span><%= Lang.t(request, "Edit Record", "Sunting Rekod") %></span>
             </a>
 
             <a href="<%= createProgressClassUrl %>"
                class="wk-btn-action wk-btn-yellow">
                 <%= IconUtil.icon("Users", "icon-xs") %>
-                <span>Borang Kelas</span>
+                <span><%= Lang.t(request, "Class Form", "Borang Kelas") %></span>
             </a>
         </div>
     </div>
@@ -861,10 +863,10 @@
             </div>
             <div>
                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 900; color: #1E293B;">
-                    Padam Rekod Penilaian?
+                    <%= Lang.t(request, "Delete Assessment Record?", "Padam Rekod Penilaian?") %>
                 </h3>
                 <p style="margin: 3px 0 0 0; font-size: 0.78rem; font-weight: 600; color: #64748B;">
-                    Tindakan ini akan memadam rekod daripada fail <span id="delModalStudentName"><%= activeStudent.getStudentName() %></span>.
+                    <%= Lang.t(request, "This will delete the record from the file of", "Tindakan ini akan memadam rekod daripada fail") %> <span id="delModalStudentName"><%= activeStudent.getStudentName() %></span>.
                 </p>
             </div>
         </div>
@@ -877,10 +879,10 @@
 
             <div class="del-modal-actions">
                 <button type="button" class="btn-modal-cancel" id="btnCancelDelete">
-                    Batal
+                    <%= Lang.t(request, "Cancel", "Batal") %>
                 </button>
                 <button type="submit" class="btn-modal-confirm">
-                    Sahkan Padam
+                    <%= Lang.t(request, "Confirm Delete", "Sahkan Padam") %>
                 </button>
             </div>
         </form>

@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ page import="bean.Student"%>
 <%@ page import="bean.LearningProgress"%>
@@ -20,7 +21,7 @@
             this.hdrClass = hdrClass;
             this.barClass = barClass;
             this.iconName = iconName;
-            this.topic = (topic != null && !topic.trim().isEmpty()) ? topic.trim() : ("Pentaksiran " + domain);
+            this.topic = (topic != null && !topic.trim().isEmpty()) ? topic.trim() : domain;
             this.scaleVal = Math.max(1, Math.min(5, scaleVal));
             this.pctDisplay = this.scaleVal * 20;
             this.status = (status != null && !status.trim().isEmpty()) ? status.trim() : "Proficient";
@@ -60,15 +61,15 @@
         LearningProgress primary = records.get(0);
 
         DomainCardView countingCard = new DomainCardView(
-            primary.getProgressID(), "Counting", "hdr-counting", "bar-counting", "Hash",
+            primary.getProgressID(), Lang.t(request, "Counting", "Mengira"), "hdr-counting", "bar-counting", "Hash",
             primary.getCountingTopic(), primary.getCountingRating(), primary.getCountingStatus(), primary.getCountingComment()
         );
         DomainCardView writingCard = new DomainCardView(
-            primary.getProgressID(), "Writing", "hdr-writing", "bar-writing", "PenTool",
+            primary.getProgressID(), Lang.t(request, "Writing", "Menulis"), "hdr-writing", "bar-writing", "PenTool",
             primary.getWritingTopic(), primary.getWritingRating(), primary.getWritingStatus(), primary.getWritingComment()
         );
         DomainCardView readingCard = new DomainCardView(
-            primary.getProgressID(), "Reading", "hdr-reading", "bar-reading", "BookOpen",
+            primary.getProgressID(), Lang.t(request, "Reading", "Membaca"), "hdr-reading", "bar-reading", "BookOpen",
             primary.getReadingTopic(), primary.getReadingRating(), primary.getReadingStatus(), primary.getReadingComment()
         );
 
@@ -86,16 +87,15 @@
     }
 
     if (sharedHomeRec.isEmpty()) {
-        sharedHomeRec = "Ibu bapa digalakkan meluangkan masa 10–15 minit setiap hari untuk membaca buku cerita bergambar bersama anak, melatih genggaman pensel melalui aktiviti melukis bebas, dan mengira objek harian di rumah secara santai.";
+        sharedHomeRec = Lang.t(request, "Try to spend 10–15 minutes a day reading a picture book with your child, practising pencil grip through free drawing, and counting everyday objects at home.", "Ibu bapa digalakkan meluangkan masa 10–15 minit setiap hari untuk membaca buku cerita bergambar bersama anak, melatih genggaman pensel melalui aktiviti melukis bebas, dan mengira objek harian di rumah secara santai.");
     }
 
-    // Format tarikh ke Bahasa Melayu (menyokong yyyy-MM-dd dan dd-MM-yyyy)
-    String formattedDateMalay = (reportDate != null) ? reportDate : "Tanpa Tarikh";
+    // Format tarikh ikut bahasa pilihan (menyokong yyyy-MM-dd dan dd-MM-yyyy)
+    String formattedDate = (reportDate != null) ? reportDate : Lang.t(request, "No Date", "Tanpa Tarikh");
     if (reportDate != null && reportDate.contains("-")) {
         String[] parts = reportDate.split("-");
         if (parts.length == 3) {
-            String[] months = {"Januari", "Februari", "Mac", "April", "Mei", "Jun",
-                               "Julai", "Ogos", "September", "Oktober", "November", "Disember"};
+            String[] months = Lang.months(request);
             try {
                 int y, m, d;
                 if (parts[0].length() == 4) {
@@ -108,7 +108,7 @@
                     y = Integer.parseInt(parts[2]);
                 }
                 if (m >= 1 && m <= 12) {
-                    formattedDateMalay = d + " " + months[m - 1] + " " + y;
+                    formattedDate = d + " " + months[m - 1] + " " + y;
                 }
             } catch (Exception ignored) {}
         }
@@ -123,11 +123,11 @@
 %>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Penuh Pentaksiran - <%= student.getStudentName() %></title>
+    <title><%= Lang.t(request, "Full Assessment Report", "Laporan Penuh Pentaksiran") %> - <%= student.getStudentName() %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/reportDetail.css">
 </head>
@@ -152,7 +152,7 @@
                     <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                         <a href="${pageContext.request.contextPath}/ProgressServlet?studentId=<%= student.getStudentID() %>" class="nb-btn">
                             <%= IconUtil.icon("ArrowLeft", "icon-xs") %>
-                            <span>Kembali ke Senarai Laporan</span>
+                            <span><%= Lang.t(request, "Back to Report List", "Kembali ke Senarai Laporan") %></span>
                         </a>
                     </div>
 
@@ -160,7 +160,7 @@
                         <% if (isAdmin) { %>
                             <button type="button" onclick="window.print()" class="nb-btn">
                                 <%= IconUtil.icon("Printer", "icon-xs") %>
-                                <span>Cetak / PDF</span>
+                                <span><%= Lang.t(request, "Print / PDF", "Cetak / PDF") %></span>
                             </button>
                         <% } %>
                     </div>
@@ -173,44 +173,44 @@
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                                 <% if (isLatest) { %>
                                     <span class="nb-pill-badge badge-emerald">
-                                        <%= IconUtil.icon("Star", "icon-xs") %> Rekod Semasa (Current Record)
+                                        <%= IconUtil.icon("Star", "icon-xs") %> <%= Lang.t(request, "Current Record", "Rekod Semasa") %>
                                     </span>
                                 <% } else { %>
                                     <span class="nb-pill-badge badge-amber">
-                                        <%= IconUtil.icon("Clock", "icon-xs") %> Rekod Terdahulu (Previous Record)
+                                        <%= IconUtil.icon("Clock", "icon-xs") %> <%= Lang.t(request, "Previous Record", "Rekod Terdahulu") %>
                                     </span>
                                 <% } %>
                                 <span class="badge-date">
                                     <%= IconUtil.icon("Calendar", "icon-xs") %>
-                                    <span><%= reportDate != null ? reportDate : "-" %> · <%= formattedDateMalay %></span>
+                                    <span><%= reportDate != null ? reportDate : "-" %> · <%= formattedDate %></span>
                                 </span>
                             </div>
 
                             <h2 style="font-size: 1.75rem; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 8px;">
-                                Laporan Penuh Pentaksiran Bersepadu 3 Teras KSPK
+                                <%= Lang.t(request, "Full Assessment Report: 3 KSPK Core Areas", "Laporan Penuh Pentaksiran Bersepadu 3 Teras KSPK") %>
                             </h2>
 
                             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.85rem; font-weight: 700; color: #475569;">
-                                <span style="color: #2D3436;"><strong>Murid:</strong> <%= student.getStudentName() %></span>
+                                <span style="color: #2D3436;"><strong><%= Lang.t(request, "Student:", "Murid:") %></strong> <%= student.getStudentName() %></span>
                                 <span>·</span>
-                                <span><strong>Umur:</strong> <%= studentAge %> Tahun</span>
+                                <span><strong><%= Lang.t(request, "Age:", "Umur:") %></strong> <%= studentAge %> <%= Lang.t(request, "Years", "Tahun") %></span>
                                 <span>·</span>
-                                <span><strong>Kelas:</strong> <%= studentClassName %></span>
+                                <span><strong><%= Lang.t(request, "Class:", "Kelas:") %></strong> <%= studentClassName %></span>
                                 <span>·</span>
-                                <span><strong>Penilai:</strong> <%= assessorDisplay %></span>
+                                <span><strong><%= Lang.t(request, "Assessor:", "Penilai:") %></strong> <%= assessorDisplay %></span>
                             </div>
                         </div>
 
                         <!-- PURATA KESELURUHAN -->
                         <div class="rd-avg-box">
                             <span style="font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; display: block;">
-                                Purata Keseluruhan
+                                <%= Lang.t(request, "Overall Average", "Purata Keseluruhan") %>
                             </span>
                             <span style="font-size: 2.1rem; font-weight: 900; display: block; margin: 2px 0;">
                                 <%= avgPercentage %>%
                             </span>
                             <span style="font-size: 11px; font-weight: 800; display: block;">
-                                <%= avgPercentage >= 85 ? "Tahap Cemerlang" : (avgPercentage >= 70 ? "Tahap Penguasaan Baik" : "Tahap Bimbingan") %>
+                                <%= avgPercentage >= 85 ? Lang.t(request, "Excellent", "Tahap Cemerlang") : (avgPercentage >= 70 ? Lang.t(request, "Good Mastery", "Tahap Penguasaan Baik") : Lang.t(request, "Needs Guidance", "Tahap Bimbingan")) %>
                             </span>
                         </div>
                     </div>
@@ -221,10 +221,10 @@
                             <span style="flex-shrink: 0; margin-top: 2px;"><%= IconUtil.icon("AlertTriangle", "icon-sm") %></span>
                             <div>
                                 <strong style="font-weight: 900; display: block;">
-                                    Status Sasaran Perkembangan KSPK (Umur 6 Tahun - Sasaran: Skala 5/5):
+                                    <%= Lang.t(request, "KSPK Development Target (Age 6 - Target: Scale 5/5):", "Status Sasaran Perkembangan KSPK (Umur 6 Tahun - Sasaran: Skala 5/5):") %>
                                 </strong>
                                 <span>
-                                    Bagi murid berumur 6 tahun, sasaran kompetensi penuh KSPK adalah Skala 5/5 bagi persediaan ke Tahun 1. Terdapat domain dalam laporan ini yang masih memerlukan pengukuhan.
+                                    <%= Lang.t(request, "For children aged 6, the KSPK target is Scale 5/5 to prepare for Year 1. Some areas in this report still need more practice.", "Bagi murid berumur 6 tahun, sasaran kompetensi penuh KSPK adalah Skala 5/5 bagi persediaan ke Tahun 1. Terdapat domain dalam laporan ini yang masih memerlukan pengukuhan.") %>
                                 </span>
                             </div>
                         </div>
@@ -236,27 +236,27 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                         <h3 style="font-size: 1.25rem; font-weight: 900; display: flex; align-items: center; gap: 8px;">
                             <%= IconUtil.icon("Sparkles", "icon-sm") %>
-                            <span>Perincian 3 Domain Teras Pembelajaran (KSPK)</span>
+                            <span><%= Lang.t(request, "Details of the 3 Core Learning Areas (KSPK)", "Perincian 3 Domain Teras Pembelajaran (KSPK)") %></span>
                         </h3>
                         <span style="font-size: 12px; font-weight: 800; color: #475569; background: #FFFFFF; border: 2px solid #2D3436; padding: 4px 14px; border-radius: 999px;">
-                            <%= domainCards.size() %> Teras Dinilai
+                            <%= domainCards.size() %> <%= Lang.t(request, "Areas Assessed", "Teras Dinilai") %>
                         </span>
                     </div>
 
                     <% if (domainCards.isEmpty()) { %>
                         <div class="nb-card" style="text-align: center; color: #64748B; font-weight: 700;">
-                            Tiada rekod pentaksiran ditemui bagi tarikh ini.
+                            <%= Lang.t(request, "No assessment record found for this date.", "Tiada rekod pentaksiran ditemui bagi tarikh ini.") %>
                         </div>
                     <% } else { %>
                         <div class="rd-domain-grid">
                             <% for (DomainCardView card : domainCards) {
                                 boolean isBelowTarget = (card.scaleVal < targetScale);
                                 String scaleLabel =
-                                    (card.scaleVal == 5) ? "Tahap 5 - Mahir Sepenuhnya (Mastered)" :
-                                    (card.scaleVal == 4) ? "Tahap 4 - Cekap & Konsisten (Proficient)" :
-                                    (card.scaleVal == 3) ? "Tahap 3 - Sedang Berkembang (Developing)" :
-                                    (card.scaleVal == 2) ? "Tahap 2 - Pengenalan Asas (Emerging)" :
-                                                           "Tahap 1 - Memerlukan Bimbingan";
+                                    (card.scaleVal == 5) ? Lang.t(request, "Level 5 - Fully mastered", "Tahap 5 - Mahir Sepenuhnya") :
+                                    (card.scaleVal == 4) ? Lang.t(request, "Level 4 - Capable &amp; consistent", "Tahap 4 - Cekap &amp; Konsisten") :
+                                    (card.scaleVal == 3) ? Lang.t(request, "Level 3 - Developing", "Tahap 3 - Sedang Berkembang") :
+                                    (card.scaleVal == 2) ? Lang.t(request, "Level 2 - Learning the basics", "Tahap 2 - Pengenalan Asas") :
+                                                           Lang.t(request, "Level 1 - Needs guidance", "Tahap 1 - Memerlukan Bimbingan");
                             %>
                                 <div class="rd-domain-card">
                                     <!-- Card Header -->
@@ -268,13 +268,13 @@
                                             <div>
                                                 <h4 style="font-size: 1.05rem; font-weight: 900;"><%= card.domain %></h4>
                                                 <span style="font-size: 11px; font-weight: 700; opacity: 0.92;">
-                                                    Teras KSPK · ID: <%= card.progressId %>
+                                                    <%= Lang.t(request, "KSPK Core", "Teras KSPK") %> · ID: <%= card.progressId %>
                                                 </span>
                                             </div>
                                         </div>
                                         <div style="text-align: right;">
                                             <span style="font-size: 1.2rem; font-weight: 900; display: block;"><%= card.pctDisplay %>%</span>
-                                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase;"><%= card.status %></span>
+                                            <span style="font-size: 10px; font-weight: 800; text-transform: uppercase;"><%= Lang.status(request, card.status) %></span>
                                         </div>
                                     </div>
 
@@ -282,7 +282,7 @@
                                     <div class="rd-domain-body">
                                         <div>
                                             <span style="font-size: 10px; font-weight: 900; text-transform: uppercase; color: #64748B; display: block; margin-bottom: 4px;">
-                                                Topik &amp; Standard Pembelajaran:
+                                                <%= Lang.t(request, "Topic &amp; Learning Standard:", "Topik &amp; Standard Pembelajaran:") %>
                                             </span>
                                             <h5 style="font-size: 0.96rem; font-weight: 900; line-height: 1.4;">
                                                 <%= card.topic %>
@@ -292,9 +292,9 @@
                                         <!-- Rating Scale Indicator (1 - 5) -->
                                         <div class="rd-scale-box">
                                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800;">
-                                                <span>Penarafan Skala Kemahiran:</span>
+                                                <span><%= Lang.t(request, "Skill Rating:", "Penarafan Skala Kemahiran:") %></span>
                                                 <span style="background: #FFFFFF; border: 1.5px solid #2D3436; padding: 2px 10px; border-radius: 8px; font-weight: 900;">
-                                                    Skala <%= card.scaleVal %> / 5
+                                                    <%= Lang.t(request, "Scale", "Skala") %> <%= card.scaleVal %> / 5
                                                 </span>
                                             </div>
 
@@ -314,16 +314,16 @@
                                             <div class="rd-status-chip chip-warn">
                                                 <span style="flex-shrink: 0; margin-top: 1px;"><%= IconUtil.icon("AlertTriangle", "icon-xs") %></span>
                                                 <div>
-                                                    <strong style="font-weight: 900; display: block;">Perlu Pengukuhan Umur <%= studentAge %> Tahun</strong>
-                                                    <span>Sasaran standard: Skala <%= targetScale %>/5. Latihan berterusan disyorkan.</span>
+                                                    <strong style="font-weight: 900; display: block;"><%= Lang.t(request, "Needs More Practice for Age", "Perlu Pengukuhan Umur") %> <%= studentAge %><%= Lang.t(request, "", " Tahun") %></strong>
+                                                    <span><%= Lang.t(request, "Standard target: Scale", "Sasaran standard: Skala") %> <%= targetScale %>/5. <%= Lang.t(request, "Regular practice is recommended.", "Latihan berterusan disyorkan.") %></span>
                                                 </div>
                                             </div>
                                         <% } else { %>
                                             <div class="rd-status-chip chip-ok">
                                                 <span style="flex-shrink: 0; margin-top: 1px;"><%= IconUtil.icon("CheckCircle", "icon-xs") %></span>
                                                 <div>
-                                                    <strong style="font-weight: 900; display: block;">Mencapai Sasaran Umur <%= studentAge %> Tahun</strong>
-                                                    <span>Menguasai kemahiran mengikut piawaian tanda aras umur.</span>
+                                                    <strong style="font-weight: 900; display: block;"><%= Lang.t(request, "Meets Target for Age", "Mencapai Sasaran Umur") %> <%= studentAge %><%= Lang.t(request, "", " Tahun") %></strong>
+                                                    <span><%= Lang.t(request, "Skills are at the expected level for this age.", "Menguasai kemahiran mengikut piawaian tanda aras umur.") %></span>
                                                 </div>
                                             </div>
                                         <% } %>
@@ -332,12 +332,14 @@
                                         <div>
                                             <span style="font-size: 11px; font-weight: 900; text-transform: uppercase; color: #64748B; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
                                                 <%= IconUtil.icon("MessageSquare", "icon-xs") %>
-                                                <span>Catatan Guru Penilai:</span>
+                                                <span><%= Lang.t(request, "Teacher Notes:", "Catatan Guru Penilai:") %></span>
                                             </span>
                                             <div class="rd-notes-box">
                                                 "<%= !card.notes.isEmpty()
                                                         ? card.notes
-                                                        : "Skala Penilaian: " + card.scaleVal + "/5 (" + card.status + "). Sasaran umur tercapai." %>"
+                                                        : Lang.t(request, "Rating:", "Skala Penilaian:") + " " + card.scaleVal + "/5 (" + Lang.status(request, card.status) + "). "
+                                                            + (isBelowTarget ? Lang.t(request, "More practice is needed to reach the age target.", "Perlu latihan lagi untuk mencapai sasaran umur.")
+                                                                             : Lang.t(request, "Age target met.", "Sasaran umur tercapai.")) %>"
                                             </div>
                                         </div>
                                     </div>
@@ -354,7 +356,7 @@
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                     <div>
                                         <h4 style="font-size: 1.05rem; font-weight: 900; color: #2D3436;">
-                                            Cadangan Pengukuhan &amp; Perkongsian Aktiviti di Rumah
+                                            <%= Lang.t(request, "Suggested Activities at Home", "Cadangan Pengukuhan &amp; Perkongsian Aktiviti di Rumah") %>
                                         </h4>
                                     </div>
                                 </div>

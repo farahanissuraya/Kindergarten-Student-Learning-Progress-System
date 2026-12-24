@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="java.util.List"%>
 <%@ page import="java.text.SimpleDateFormat"%>
 <%@ page import="bean.News"%>
@@ -18,12 +19,7 @@
         userRole = "Teacher";
     }
 
-    String roleMalay = "Guru";
-    if ("Admin".equalsIgnoreCase(userRole)) {
-        roleMalay = "Pentadbir";
-    } else if ("Parent".equalsIgnoreCase(userRole)) {
-        roleMalay = "Ibu Bapa";
-    }
+    String roleLabel = Lang.role(request, userRole);
 
     boolean canCreate = "Teacher".equalsIgnoreCase(userRole);
     boolean canUpdate = "Teacher".equalsIgnoreCase(userRole);
@@ -57,18 +53,13 @@
             ? editNews.getNewsAttachment().trim() : "";
 
     String initialCatRaw = (editNews != null && editNews.getNewsCategory() != null) ? editNews.getNewsCategory() : "Academic Focus";
-    String initialCatMalay = "Fokus Akademik";
-    if ("Alert".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Amaran";
-    else if ("Announcement".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Pengumuman";
-    else if ("Event".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Acara";
-    else if ("Holiday".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Cuti";
-    else if ("Nutrition".equalsIgnoreCase(initialCatRaw)) initialCatMalay = "Pemakanan";
+    String initialCatLabel = Lang.newsCategory(request, initialCatRaw);
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
-    <title>Keedflix Centre - Berita &amp; Buletin</title>
+    <title>Keedflix Centre - <%= Lang.t(request, "News &amp; Bulletins", "Berita &amp; Buletin") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/news.css?v=6">
 </head>
@@ -96,19 +87,19 @@
                             <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                                 <a href="NewsServlet" class="btn-neo" style="background: #FFF; border-radius: 16px;">
                                     <%= IconUtil.icon("ArrowLeft", "icon-sm") %>
-                                    <span>Kembali ke Buletin</span>
+                                    <span><%= Lang.t(request, "Back to Bulletins", "Kembali ke Buletin") %></span>
                                 </a>
                                 <div style="height: 24px; width: 2px; background: #CBD5E1;"></div>
                                 <div>
                                     <div style="display: flex; gap: 8px; margin-bottom: 4px;">
-                                        <span class="badge badge-academic">Buletin Keedflix</span>
-                                        <span id="previewCatBadge" class="badge badge-academic"><%= initialCatMalay %></span>
+                                        <span class="badge badge-academic"><%= Lang.t(request, "Keedflix Bulletin", "Buletin Keedflix") %></span>
+                                        <span id="previewCatBadge" class="badge badge-academic"><%= initialCatLabel %></span>
                                     </div>
-                                    <h1 style="font-size: 1.5rem; font-weight: 900; margin: 0;"><%= (editNews != null) ? "Kemaskini Buletin Mingguan" : "Cipta Buletin Mingguan Baharu" %></h1>
+                                    <h1 style="font-size: 1.5rem; font-weight: 900; margin: 0;"><%= (editNews != null) ? Lang.t(request, "Update Weekly Bulletin", "Kemaskini Buletin Mingguan") : Lang.t(request, "Create New Weekly Bulletin", "Cipta Buletin Mingguan Baharu") %></h1>
                                 </div>
                             </div>
                             <div style="font-size: 0.85rem; font-weight: 800; color: #64748B;">
-                                Penerbit: <span style="color: #2D3436;">Peranan Anda</span> (<%= roleMalay %>)
+                                <%= Lang.t(request, "Publisher:", "Penerbit:") %> <span style="color: #2D3436;"><%= Lang.t(request, "Your Role", "Peranan Anda") %></span> (<%= roleLabel %>)
                             </div>
                         </div>
 
@@ -120,27 +111,27 @@
                                         <%= IconUtil.icon("Eye", "icon-sm") %>
                                     </div>
                                     <div>
-                                        <h3 style="font-size: 1rem; font-weight: 900; margin: 0;">Pratonton Kad Buletin</h3>
-                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;">Paparan sebenar bagaimana kad berita ini akan kelihatan kepada ibu bapa dan guru.</p>
+                                        <h3 style="font-size: 1rem; font-weight: 900; margin: 0;"><%= Lang.t(request, "Bulletin Card Preview", "Pratonton Kad Buletin") %></h3>
+                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;"><%= Lang.t(request, "This is how the news card will look to parents and teachers.", "Paparan sebenar bagaimana kad berita ini akan kelihatan kepada ibu bapa dan guru.") %></p>
                                     </div>
                                 </div>
-                                <span class="badge" style="background: #FFF; border-color: #2D3436;">Pratonton Kad Berita</span>
+                                <span class="badge" style="background: #FFF; border-color: #2D3436;"><%= Lang.t(request, "News Card Preview", "Pratonton Kad Berita") %></span>
                             </div>
 
                             <div style="max-width: 700px; margin: 0 auto; background: #FFF; border: 2.5px solid #2D3436; border-radius: 20px; padding: 24px; box-shadow: 4px 4px 0px 0px #2D3436;">
                                 <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap;">
-                                    <span id="cardPrevCat" class="badge badge-academic"><%= initialCatMalay %></span>
-                                    <span id="cardPrevAud" class="badge-aud">Sasaran: Semua</span>
-                                    <span id="cardPrevAttBadge" class="badge" style="background: #F3E8FF; color: #7E22CE; border-color: #C084FC; display: none;">0 Lampiran</span>
+                                    <span id="cardPrevCat" class="badge badge-academic"><%= initialCatLabel %></span>
+                                    <span id="cardPrevAud" class="badge-aud"><%= Lang.t(request, "Audience: All", "Sasaran: Semua") %></span>
+                                    <span id="cardPrevAttBadge" class="badge" style="background: #F3E8FF; color: #7E22CE; border-color: #C084FC; display: none;">0 <%= Lang.t(request, "Attachments", "Lampiran") %></span>
                                 </div>
-                                <h3 id="cardPrevTitle" style="font-size: 1.2rem; font-weight: 900; margin: 0 0 10px 0; color: #2D3436;">Tajuk Buletin Mingguan Akan Dipaparkan Di Sini...</h3>
-                                <p id="cardPrevContent" style="font-size: 0.85rem; font-weight: 600; color: #4B5563; line-height: 1.5; margin: 0 0 16px 0; white-space: pre-line;">Kandungan berita mingguan, pengumuman kurikulum, makluman aktiviti pembelajaran, dan pesanan mesra untuk keluarga akan dipaparkan di bahagian ini secara langsung semasa anda menaip...</p>
+                                <h3 id="cardPrevTitle" style="font-size: 1.2rem; font-weight: 900; margin: 0 0 10px 0; color: #2D3436;"><%= Lang.t(request, "Your bulletin title will appear here...", "Tajuk Buletin Mingguan Akan Dipaparkan Di Sini...") %></h3>
+                                <p id="cardPrevContent" style="font-size: 0.85rem; font-weight: 600; color: #4B5563; line-height: 1.5; margin: 0 0 16px 0; white-space: pre-line;"><%= Lang.t(request, "Weekly news, curriculum announcements, learning activities and friendly messages for families will appear here as you type...", "Kandungan berita mingguan, pengumuman kurikulum, makluman aktiviti pembelajaran, dan pesanan mesra untuk keluarga akan dipaparkan di bahagian ini secara langsung semasa anda menaip...") %></p>
                                 
                                 <!-- Pratonton Cip Lampiran Langsung -->
                                 <div id="cardPrevAttList" style="display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;"></div>
 
                                 <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1.5px solid #E2E8F0; padding-top: 12px; font-size: 0.78rem; font-weight: 700; color: #64748B;">
-                                    <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> Pendidik Keedflix (<%= roleMalay %>)</span>
+                                    <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <%= Lang.t(request, "Keedflix Educator", "Pendidik Keedflix") %> (<%= roleLabel %>)</span>
                                     <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <%= sdf.format(new java.util.Date()) %></span>
                                 </div>
                             </div>
@@ -161,77 +152,74 @@
                                         <%= IconUtil.icon("Newspaper", "icon-sm") %>
                                     </div>
                                     <div>
-                                        <h3 style="font-size: 1.1rem; font-weight: 900; margin: 0;">1. Butiran Asas &amp; Tajuk Utama Buletin</h3>
-                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;">Tetapkan tajuk berita yang menarik, pilih kategori teras, dan sasaran pembaca.</p>
+                                        <h3 style="font-size: 1.1rem; font-weight: 900; margin: 0;"><%= Lang.t(request, "1. Basic Details &amp; Bulletin Title", "1. Butiran Asas &amp; Tajuk Utama Buletin") %></h3>
+                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;"><%= Lang.t(request, "Write a clear title, then choose the category and audience.", "Tetapkan tajuk berita yang menarik, pilih kategori teras, dan sasaran pembaca.") %></p>
                                     </div>
                                 </div>
 
                                 <div class="form-group">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <label style="margin: 0;">Tajuk Buletin / Artikel *</label>
-                                        <span style="font-size: 0.75rem; color: #64748B; font-weight: 700;">Pilih cadangan topik pantas atau taip sendiri:</span>
+                                        <label style="margin: 0;"><%= Lang.t(request, "Bulletin / Article Title *", "Tajuk Buletin / Artikel *") %></label>
+                                        <span style="font-size: 0.75rem; color: #64748B; font-weight: 700;"><%= Lang.t(request, "Choose a quick topic or type your own:", "Pilih cadangan topik pantas atau taip sendiri:") %></span>
                                     </div>
-                                    <input type="text" id="inputTitle" name="title" value="<%= (editNews != null) ? editNews.getNewsTitle() : "" %>" placeholder="Contoh: Minggu Penerokaan Fonik & Bacaan Suku Kata Berirama" required oninput="updatePreview()">
+                                    <input type="text" id="inputTitle" name="title" value="<%= (editNews != null) ? editNews.getNewsTitle() : "" %>" placeholder="<%= Lang.t(request, "Example: Phonics Discovery & Rhyming Syllables Week", "Contoh: Minggu Penerokaan Fonik & Bacaan Suku Kata Berirama") %>" required oninput="updatePreview()">
                                     
                                     <!-- Cip Topik Pantas -->
                                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-                                        <span style="font-size: 11px; font-weight: 900; color: #64748B; align-self: center;">Cadangan Topik Pantas:</span>
-                                        <button type="button" class="topic-chip" onclick="applyTopic('Minggu Penerokaan Fonik & Bacaan CVC Berirama', 'Academic Focus', 'Sepanjang minggu ini, murid-murid prasekolah akan mendalami kemahiran membunyikan vokal dan konsonan serta penggabungan perkataan mudah CVC.')">Minggu Penerokaan Fonik &amp; Bacaan CVC Berirama</button>
-                                        <button type="button" class="topic-chip" onclick="applyTopic('Karnival Mengira Musim Luruh & Hari Matematik Cilik', 'Event', 'Jemputan mesra kepada semua ibu bapa untuk menyertai Hari Matematik Cilik pada hari Jumaat ini.')">Karnival Mengira Musim Luruh &amp; Hari Matematik Cilik</button>
-                                        <button type="button" class="topic-chip" onclick="applyTopic('Makluman Cuti Penggal Persekolahan & Modul Rumah', 'Holiday', 'Pusat pembelajaran akan bercuti sempena cuti penggal persekolahan mulai minggu hadapan.')">Makluman Cuti Penggal Persekolahan</button>
+                                        <span style="font-size: 11px; font-weight: 900; color: #64748B; align-self: center;"><%= Lang.t(request, "Quick Topics:", "Cadangan Topik Pantas:") %></span>
+                                        <button type="button" class="topic-chip" onclick="applyTopic('<%= Lang.t(request, "Phonics Discovery & Rhyming CVC Words Week", "Minggu Penerokaan Fonik & Bacaan CVC Berirama") %>', 'Academic Focus', '<%= Lang.t(request, "This week, our preschool students will practise vowel and consonant sounds and blend simple CVC words.", "Sepanjang minggu ini, murid-murid prasekolah akan mendalami kemahiran membunyikan vokal dan konsonan serta penggabungan perkataan mudah CVC.") %>')"><%= Lang.t(request, "Phonics Discovery &amp; Rhyming CVC Words Week", "Minggu Penerokaan Fonik &amp; Bacaan CVC Berirama") %></button>
+                                        <button type="button" class="topic-chip" onclick="applyTopic('<%= Lang.t(request, "Counting Carnival & Little Mathematicians Day", "Karnival Mengira Musim Luruh & Hari Matematik Cilik") %>', 'Event', '<%= Lang.t(request, "All parents are warmly invited to join our Little Mathematicians Day this Friday.", "Jemputan mesra kepada semua ibu bapa untuk menyertai Hari Matematik Cilik pada hari Jumaat ini.") %>')"><%= Lang.t(request, "Counting Carnival &amp; Little Mathematicians Day", "Karnival Mengira Musim Luruh &amp; Hari Matematik Cilik") %></button>
+                                        <button type="button" class="topic-chip" onclick="applyTopic('<%= Lang.t(request, "School Term Holiday Notice & Home Module", "Makluman Cuti Penggal Persekolahan & Modul Rumah") %>', 'Holiday', '<%= Lang.t(request, "The centre will be closed for the school term holiday starting next week.", "Pusat pembelajaran akan bercuti sempena cuti penggal persekolahan mulai minggu hadapan.") %>')"><%= Lang.t(request, "School Term Holiday Notice", "Makluman Cuti Penggal Persekolahan") %></button>
                                     </div>
                                 </div>
 
                                 <!-- Grid Pemilihan Kategori -->
                                 <div class="form-group">
-                                    <label>Pilih Kategori Buletin</label>
+                                    <label><%= Lang.t(request, "Choose Bulletin Category", "Pilih Kategori Buletin") %></label>
                                     <input type="hidden" id="selectedCategoryInput" name="category" value="<%= (editNews != null) ? editNews.getNewsCategory() : "Academic Focus" %>">
                                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 8px;">
                                         <% String currentCat = editNews != null ? editNews.getNewsCategory() : "Academic Focus"; %>
-                                        <div class="cat-select-card <%= "Alert".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Alert" onclick="setCategory('Alert', 'Amaran', this)">
+                                        <div class="cat-select-card <%= "Alert".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Alert" onclick="setCategory('Alert', '<%= Lang.newsCategory(request, "Alert") %>', this)">
                                             <%= IconUtil.icon("AlertTriangle", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Amaran</span>
+                                            <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Alert") %></span>
                                         </div>
-                                        <div class="cat-select-card <%= "Academic Focus".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Academic Focus" onclick="setCategory('Academic Focus', 'Fokus Akademik', this)">
+                                        <div class="cat-select-card <%= "Academic Focus".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Academic Focus" onclick="setCategory('Academic Focus', '<%= Lang.newsCategory(request, "Academic Focus") %>', this)">
                                             <%= IconUtil.icon("BookOpen", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Fokus Akademik</span>
+                                            <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Academic Focus") %></span>
                                         </div>
-                                        <div class="cat-select-card <%= "Announcement".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Announcement" onclick="setCategory('Announcement', 'Pengumuman', this)">
+                                        <div class="cat-select-card <%= "Announcement".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Announcement" onclick="setCategory('Announcement', '<%= Lang.newsCategory(request, "Announcement") %>', this)">
                                             <%= IconUtil.icon("Bell", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Pengumuman</span>
+                                            <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Announcement") %></span>
                                         </div>
-                                        <div class="cat-select-card <%= "Event".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Event" onclick="setCategory('Event', 'Acara', this)">
+                                        <div class="cat-select-card <%= "Event".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Event" onclick="setCategory('Event', '<%= Lang.newsCategory(request, "Event") %>', this)">
                                             <%= IconUtil.icon("PartyPopper", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Acara</span>
+                                            <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Event") %></span>
                                         </div>
-                                        <div class="cat-select-card <%= "Holiday".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Holiday" onclick="setCategory('Holiday', 'Cuti', this)">
+                                        <div class="cat-select-card <%= "Holiday".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Holiday" onclick="setCategory('Holiday', '<%= Lang.newsCategory(request, "Holiday") %>', this)">
                                             <%= IconUtil.icon("Palmtree", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Cuti</span>
+                                            <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Holiday") %></span>
                                         </div>
-                                        <div class="cat-select-card <%= "Nutrition".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Nutrition" onclick="setCategory('Nutrition', 'Pemakanan', this)">
-                                            <%= IconUtil.icon("Apple", "icon-md") %>
-                                            <span style="font-size: 0.8rem;">Pemakanan</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- Grid Sasaran Pembaca -->
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label>Sasaran Pembaca</label>
+                                    <label><%= Lang.t(request, "Audience", "Sasaran Pembaca") %></label>
                                     <input type="hidden" id="selectedAudienceInput" name="targetAudience" value="<%= (editNews != null) ? editNews.getTargetAudience() : "All" %>">
                                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 8px;">
                                         <% String currentAud = editNews != null ? editNews.getTargetAudience() : "All"; %>
                                         <div class="audience-card <%= "All".equals(currentAud) ? "selected" : "" %>" onclick="setAudience('All', this)">
-                                            <div style="font-weight: 900; font-size: 0.9rem;">Semua Komuniti</div>
-                                            <div style="font-size: 0.75rem; color: #64748B;">Ibu Bapa &amp; Guru</div>
+                                            <div style="font-weight: 900; font-size: 0.9rem;"><%= Lang.t(request, "Whole Community", "Semua Komuniti") %></div>
+                                            <div style="font-size: 0.75rem; color: #64748B;"><%= Lang.t(request, "Parents &amp; Teachers", "Ibu Bapa &amp; Guru") %></div>
                                         </div>
                                         <div class="audience-card <%= "Parents".equals(currentAud) ? "selected" : "" %>" onclick="setAudience('Parents', this)">
-                                            <div style="font-weight: 900; font-size: 0.9rem;">Ibu Bapa Sahaja</div>
-                                            <div style="font-size: 0.75rem; color: #64748B;">Keluarga Murid</div>
+                                            <div style="font-weight: 900; font-size: 0.9rem;"><%= Lang.t(request, "Parents Only", "Ibu Bapa Sahaja") %></div>
+                                            <div style="font-size: 0.75rem; color: #64748B;"><%= Lang.t(request, "Student Families", "Keluarga Murid") %></div>
                                         </div>
                                         <div class="audience-card <%= "Teachers".equals(currentAud) ? "selected" : "" %>" onclick="setAudience('Teachers', this)">
-                                            <div style="font-weight: 900; font-size: 0.9rem;">Guru &amp; Staf Sahaja</div>
-                                            <div style="font-size: 0.75rem; color: #64748B;">Warga Pendidik</div>
+                                            <div style="font-weight: 900; font-size: 0.9rem;"><%= Lang.t(request, "Teachers &amp; Staff Only", "Guru &amp; Staf Sahaja") %></div>
+                                            <div style="font-size: 0.75rem; color: #64748B;"><%= Lang.t(request, "Educators", "Warga Pendidik") %></div>
                                         </div>
                                     </div>
                                 </div>
@@ -244,17 +232,17 @@
                                         <%= IconUtil.icon("Edit3", "icon-sm") %>
                                     </div>
                                     <div>
-                                        <h3 style="font-size: 1.1rem; font-weight: 900; margin: 0;">2. Kandungan Mesej Buletin &amp; Tetapan Penonjolan</h3>
-                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;">Tulis penerangan aktiviti, objektif pembelajaran, atau arahan penting secara jelas.</p>
+                                        <h3 style="font-size: 1.1rem; font-weight: 900; margin: 0;"><%= Lang.t(request, "2. Bulletin Message &amp; Pin Setting", "2. Kandungan Mesej Buletin &amp; Tetapan Penonjolan") %></h3>
+                                        <p style="font-size: 0.75rem; color: #64748B; margin: 0;"><%= Lang.t(request, "Clearly describe the activity, learning goals or important instructions.", "Tulis penerangan aktiviti, objektif pembelajaran, atau arahan penting secara jelas.") %></p>
                                     </div>
                                 </div>
 
                                 <div class="form-group">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <label style="margin: 0;">Teks Kandungan Buletin</label>
-                                        <span id="charCount" style="font-size: 0.75rem; color: #64748B; font-family: monospace; font-weight: 800;">0 aksara</span>
+                                        <label style="margin: 0;"><%= Lang.t(request, "Bulletin Text", "Teks Kandungan Buletin") %></label>
+                                        <span id="charCount" style="font-size: 0.75rem; color: #64748B; font-family: monospace; font-weight: 800;">0 <%= Lang.t(request, "characters", "aksara") %></span>
                                     </div>
-                                    <textarea id="inputContent" name="content" rows="6" placeholder="Terangkan secara terperinci mengenai aktiviti mingguan, objektif pembelajaran, tarikh penting, atau pesanan praktikal untuk ibu bapa..." required oninput="updatePreview()"><%= (editNews != null) ? editNews.getNewsContent() : "" %></textarea>
+                                    <textarea id="inputContent" name="content" rows="6" placeholder="<%= Lang.t(request, "Describe the weekly activities, learning goals, important dates or practical tips for parents...", "Terangkan secara terperinci mengenai aktiviti mingguan, objektif pembelajaran, tarikh penting, atau pesanan praktikal untuk ibu bapa...") %>" required oninput="updatePreview()"><%= (editNews != null) ? editNews.getNewsContent() : "" %></textarea>
                                 </div>
 
                                 <!-- Lampiran Gambar & Dokumen -->
@@ -263,12 +251,12 @@
                                         <div class="att-icon-square">
                                             <%= IconUtil.icon("Image", "icon-md") %>
                                         </div>
-                                        <div class="att-title">Lampiran Gambar &amp; Dokumen</div>
-                                        <div class="att-sub">Muat naik gambar aktiviti atau fail rujukan (PDF/Dokumen). Maksimum 5 lampiran (Had 5MB setiap fail).</div>
+                                        <div class="att-title"><%= Lang.t(request, "Image &amp; Document Attachments", "Lampiran Gambar &amp; Dokumen") %></div>
+                                        <div class="att-sub"><%= Lang.t(request, "Upload activity photos or reference files (PDF/Document). Maximum 5 attachments (5MB limit per file).", "Muat naik gambar aktiviti atau fail rujukan (PDF/Dokumen). Maksimum 5 lampiran (Had 5MB setiap fail).") %></div>
 
                                         <label for="newsAttachmentInput" class="att-upload-btn" style="margin-top: 14px;">
                                             <%= IconUtil.icon("Upload", "icon-xs") %>
-                                            <span>Tambah Gambar / Fail</span>
+                                            <span><%= Lang.t(request, "Add Image / File", "Tambah Gambar / Fail") %></span>
                                         </label>
                                         <input type="file" id="newsAttachmentInput" name="newsAttachment"
                                                accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" multiple style="display: none;">
@@ -288,8 +276,8 @@
                                             <%= IconUtil.icon("Pin", "icon-md") %>
                                         </div>
                                         <div>
-                                            <div style="font-weight: 900; font-size: 0.9rem;">Sematkan Sebagai Pengumuman Utama</div>
-                                            <div style="font-size: 0.75rem; color: #64748B;">Buletin yang disematkan akan sentiasa berada di kedudukan paling atas suapan dengan bingkai serlahan khas.</div>
+                                            <div style="font-weight: 900; font-size: 0.9rem;"><%= Lang.t(request, "Pin as Main Announcement", "Sematkan Sebagai Pengumuman Utama") %></div>
+                                            <div style="font-size: 0.75rem; color: #64748B;"><%= Lang.t(request, "A pinned bulletin always stays at the top of the feed with a highlighted frame.", "Buletin yang disematkan akan sentiasa berada di kedudukan paling atas suapan dengan bingkai serlahan khas.") %></div>
                                         </div>
                                     </div>
                                     <input type="checkbox" id="inputPinned" name="pinned" style="width: 22px; height: 22px; cursor: pointer;" <%= (editNews != null && editNews.isPinned()) ? "checked" : "" %> onclick="event.stopPropagation();">
@@ -300,13 +288,13 @@
                             <div class="neo-card" style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px 28px;">
                                 <div style="font-size: 0.8rem; font-weight: 700; color: #64748B; display: inline-flex; align-items: center; gap: 8px;">
                                     <%= IconUtil.icon("Info", "icon-sm") %>
-                                    <span>Buletin yang diterbitkan akan terus diselaraskan ke papan pemuka ibu bapa dan guru secara masa nyata.</span>
+                                    <span><%= Lang.t(request, "A published bulletin appears for parents and teachers right away.", "Buletin yang diterbitkan akan terus diselaraskan ke papan pemuka ibu bapa dan guru secara masa nyata.") %></span>
                                 </div>
                                 <div style="display: flex; gap: 12px; justify-content: flex-end;">
-                                    <a href="NewsServlet" class="btn-neo" style="background: #FFF;">Batal</a>
+                                    <a href="NewsServlet" class="btn-neo" style="background: #FFF;"><%= Lang.t(request, "Cancel", "Batal") %></a>
                                     <button type="submit" class="btn-neo btn-yellow" style="padding: 12px 28px; font-size: 0.95rem;">
                                         <%= IconUtil.icon("Send", "icon-sm") %>
-                                        <span><%= (editNews != null) ? "Simpan Kemaskini" : "Terbitkan Buletin Mingguan" %></span>
+                                        <span><%= (editNews != null) ? Lang.t(request, "Save Changes", "Simpan Kemaskini") : Lang.t(request, "Publish Weekly Bulletin", "Terbitkan Buletin Mingguan") %></span>
                                     </button>
                                 </div>
                             </div>
@@ -320,9 +308,9 @@
                             let newSelectedFiles = [];
 
                             const AUDIENCE_LABELS = {
-                                'All': 'Semua',
-                                'Parents': 'Ibu Bapa',
-                                'Teachers': 'Guru & Staf'
+                                'All': '<%= Lang.t(request, "All", "Semua") %>',
+                                'Parents': '<%= Lang.t(request, "Parents", "Ibu Bapa") %>',
+                                'Teachers': '<%= Lang.t(request, "Teachers & Staff", "Guru & Staf") %>'
                             };
 
                             (function initAttachments() {
@@ -337,11 +325,11 @@
                                     const incoming = Array.from(e.target.files || []);
                                     for (const file of incoming) {
                                         if ((existingPaths.length + newSelectedFiles.length) >= MAX_ATT_FILES) {
-                                            showAttError('Maksimum ' + MAX_ATT_FILES + ' lampiran sahaja dibenarkan.');
+                                            showAttError('<%= Lang.t(request, "Maximum", "Maksimum") %> ' + MAX_ATT_FILES + ' <%= Lang.t(request, "attachments allowed.", "lampiran sahaja dibenarkan.") %>');
                                             break;
                                         }
                                         if (file.size > MAX_ATT_BYTES) {
-                                            showAttError('Fail "' + file.name + '" melebihi had 5MB untuk lampiran dokumen.');
+                                            showAttError('<%= Lang.t(request, "File", "Fail") %> "' + file.name + '" <%= Lang.t(request, "is over the 5MB attachment limit.", "melebihi had 5MB untuk lampiran dokumen.") %>');
                                             continue;
                                         }
                                         newSelectedFiles.push(file);
@@ -388,7 +376,7 @@
 
                                 grid.style.display = 'grid';
                                 liveBadge.style.display = 'inline-flex';
-                                liveBadge.innerText = totalCount + ' Lampiran';
+                                liveBadge.innerText = totalCount + ' <%= Lang.t(request, "Attachments", "Lampiran") %>';
                                 liveList.style.display = 'flex';
 
                                 existingPaths.forEach((relPath, idx) => {
@@ -413,13 +401,13 @@
                                     const meta = document.createElement('div');
                                     meta.className = 'att-file-meta';
                                     meta.innerHTML = '<div class="att-file-name" title="' + cleanName + '">' + cleanName + '</div>' +
-                                                     '<div class="att-file-size">Tersimpan</div>';
+                                                     '<div class="att-file-size"><%= Lang.t(request, "Saved", "Tersimpan") %></div>';
 
                                     const rmBtn = document.createElement('button');
                                     rmBtn.type = 'button';
                                     rmBtn.className = 'att-remove-btn';
                                     rmBtn.innerHTML = '&times;';
-                                    rmBtn.title = 'Buang lampiran';
+                                    rmBtn.title = '<%= Lang.t(request, "Remove attachment", "Buang lampiran") %>';
                                     rmBtn.onclick = function () {
                                         existingPaths.splice(idx, 1);
                                         syncFileInput();
@@ -458,13 +446,13 @@
                                     meta.className = 'att-file-meta';
                                     const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
                                     meta.innerHTML = '<div class="att-file-name" title="' + file.name + '">' + file.name + '</div>' +
-                                                     '<div class="att-file-size">' + (isImg ? 'Gambar' : 'Dokumen') + ' · ' + sizeStr + '</div>';
+                                                     '<div class="att-file-size">' + (isImg ? '<%= Lang.t(request, "Image", "Gambar") %>' : '<%= Lang.t(request, "Document", "Dokumen") %>') + ' · ' + sizeStr + '</div>';
 
                                     const rmBtn = document.createElement('button');
                                     rmBtn.type = 'button';
                                     rmBtn.className = 'att-remove-btn';
                                     rmBtn.innerHTML = '&times;';
-                                    rmBtn.title = 'Buang lampiran';
+                                    rmBtn.title = '<%= Lang.t(request, "Remove attachment", "Buang lampiran") %>';
                                     rmBtn.onclick = function () {
                                         newSelectedFiles.splice(idx, 1);
                                         syncFileInput();
@@ -487,9 +475,9 @@
                                 const title = document.getElementById('inputTitle').value;
                                 const content = document.getElementById('inputContent').value;
                                 
-                                document.getElementById('cardPrevTitle').innerText = title.trim() || 'Tajuk Buletin Mingguan Akan Dipaparkan Di Sini...';
-                                document.getElementById('cardPrevContent').innerText = content.trim() || 'Kandungan berita mingguan, pengumuman kurikulum, makluman aktiviti pembelajaran, dan pesanan mesra untuk keluarga akan dipaparkan di bahagian ini secara langsung semasa anda menaip...';
-                                document.getElementById('charCount').innerText = content.length + ' aksara';
+                                document.getElementById('cardPrevTitle').innerText = title.trim() || '<%= Lang.t(request, "Your bulletin title will appear here...", "Tajuk Buletin Mingguan Akan Dipaparkan Di Sini...") %>';
+                                document.getElementById('cardPrevContent').innerText = content.trim() || '<%= Lang.t(request, "Weekly news, curriculum announcements, learning activities and friendly messages for families will appear here as you type...", "Kandungan berita mingguan, pengumuman kurikulum, makluman aktiviti pembelajaran, dan pesanan mesra untuk keluarga akan dipaparkan di bahagian ini secara langsung semasa anda menaip...") %>';
+                                document.getElementById('charCount').innerText = content.length + ' <%= Lang.t(request, "characters", "aksara") %>';
                             }
 
                             function setCategory(catValue, catLabel, element) {
@@ -508,7 +496,7 @@
                                 document.querySelectorAll('.audience-card').forEach(el => el.classList.remove('selected'));
                                 element.classList.add('selected');
                                 
-                                document.getElementById('cardPrevAud').innerText = 'Sasaran: ' + (AUDIENCE_LABELS[aud] || aud);
+                                document.getElementById('cardPrevAud').innerText = '<%= Lang.t(request, "Audience:", "Sasaran:") %> ' + (AUDIENCE_LABELS[aud] || aud);
                             }
 
                             function applyTopic(title, categoryValue, sampleText) {
@@ -532,7 +520,7 @@
                                     updatePreview();
                                     renderAttachmentPreviews();
                                     const initAud = document.getElementById('selectedAudienceInput').value;
-                                    document.getElementById('cardPrevAud').innerText = 'Sasaran: ' + (AUDIENCE_LABELS[initAud] || initAud);
+                                    document.getElementById('cardPrevAud').innerText = '<%= Lang.t(request, "Audience:", "Sasaran:") %> ' + (AUDIENCE_LABELS[initAud] || initAud);
                                 }
                             }
                         </script>
@@ -545,15 +533,15 @@
                                     <%= IconUtil.icon("Newspaper", "icon-lg") %>
                                 </div>
                                 <div>
-                                    <h2 style="font-size: 1.6rem; font-weight: 900; margin: 0 0 4px 0;">Berita &amp; Buletin Keedflix</h2>
-                                    <p style="font-size: 0.85rem; font-weight: 600; color: #64748B; margin: 0;">Kemas kini kurikulum, aktiviti membaca &amp; mengira. (Peranan: <strong><%= roleMalay %></strong>)</p>
+                                    <h2 style="font-size: 1.6rem; font-weight: 900; margin: 0 0 4px 0;"><%= Lang.t(request, "Keedflix News &amp; Bulletins", "Berita &amp; Buletin Keedflix") %></h2>
+                                    <p style="font-size: 0.85rem; font-weight: 600; color: #64748B; margin: 0;"><%= Lang.t(request, "Curriculum updates, reading &amp; counting activities. (Role:", "Kemas kini kurikulum, aktiviti membaca &amp; mengira. (Peranan:") %> <strong><%= roleLabel %></strong>)</p>
                                 </div>
                             </div>
 
                             <% if (canCreate) { %>
                                 <a href="NewsServlet?mode=create" class="btn-neo btn-yellow">
                                     <%= IconUtil.icon("Plus", "icon-sm") %>
-                                    <span>Cipta Berita</span>
+                                    <span><%= Lang.t(request, "Create News", "Cipta Berita") %></span>
                                 </a>
                             <% } %>
                         </div>
@@ -562,16 +550,15 @@
                         <div class="filter-bar-row">
                             <span class="filter-label">
                                 <%= IconUtil.icon("Filter", "icon-xs") %>
-                                <span>Kategori:</span>
+                                <span><%= Lang.t(request, "Category:", "Kategori:") %></span>
                             </span>
                             <% 
                                 String[] cats = {"All", "Alert", "Academic Focus", "Announcement", "Event", "Holiday", "Nutrition"};
-                                String[] catLabels = {"Semua", "Amaran", "Fokus Akademik", "Pengumuman", "Acara", "Cuti", "Pemakanan"};
                                 for (int i = 0; i < cats.length; i++) {
                                     String cat = cats[i];
                                     boolean isActive = selectedCategory.equalsIgnoreCase(cat);
                             %>
-                                <a href="NewsServlet?category=<%= cat %>" class="filter-pill <%= isActive ? "active" : "" %>"><%= catLabels[i] %></a>
+                                <a href="NewsServlet?category=<%= cat %>" class="filter-pill <%= isActive ? "active" : "" %>"><%= Lang.newsCategory(request, cat) %></a>
                             <% } %>
                         </div>
 
@@ -586,36 +573,31 @@
                                         hasNews = true;
 
                                         String catRaw = item.getNewsCategory() != null ? item.getNewsCategory() : "Academic Focus";
-                                        String catDisplay = "Fokus Akademik";
+                                        String catDisplay = Lang.newsCategory(request, catRaw);
                                         String badgeClass = "badge-academic";
                                         String catIcon = "BookOpen";
 
                                         if ("Alert".equalsIgnoreCase(catRaw)) {
-                                            catDisplay = "Amaran";
                                             badgeClass = "badge-alert";
                                             catIcon = "AlertTriangle";
                                         } else if ("Announcement".equalsIgnoreCase(catRaw)) {
-                                            catDisplay = "Pengumuman";
                                             badgeClass = "badge-announcement";
                                             catIcon = "Bell";
                                         } else if ("Event".equalsIgnoreCase(catRaw)) {
-                                            catDisplay = "Acara";
                                             badgeClass = "badge-event";
                                             catIcon = "PartyPopper";
                                         } else if ("Holiday".equalsIgnoreCase(catRaw)) {
-                                            catDisplay = "Cuti";
                                             badgeClass = "badge-holiday";
                                             catIcon = "Palmtree";
                                         } else if ("Nutrition".equalsIgnoreCase(catRaw)) {
-                                            catDisplay = "Pemakanan";
                                             badgeClass = "badge-nutrition";
                                             catIcon = "Apple";
                                         }
 
                                         String audRaw = item.getTargetAudience() != null ? item.getTargetAudience() : "All";
-                                        String audDisplay = "Semua";
-                                        if ("Parents".equalsIgnoreCase(audRaw)) audDisplay = "Ibu Bapa";
-                                        else if ("Teachers".equalsIgnoreCase(audRaw)) audDisplay = "Guru & Staf";
+                                        String audDisplay = Lang.t(request, "Everyone", "Semua");
+                                        if ("Parents".equalsIgnoreCase(audRaw)) audDisplay = Lang.t(request, "Parents", "Ibu Bapa");
+                                        else if ("Teachers".equalsIgnoreCase(audRaw)) audDisplay = Lang.t(request, "Teachers &amp; Staff", "Guru &amp; Staf");
 
                                         String rawAtt = (item.getNewsAttachment() != null) ? item.getNewsAttachment().trim() : "";
                                         String[] attArray = rawAtt.isEmpty() ? new String[0] : rawAtt.split(",");
@@ -643,10 +625,10 @@
                                                 <% if (item.isPinned()) { %>
                                                     <span class="badge badge-pinned">
                                                         <%= IconUtil.icon("Pin", "icon-xs") %>
-                                                        <span>DISEMATKAN</span>
+                                                        <span><%= Lang.t(request, "PINNED", "DISEMATKAN") %></span>
                                                     </span>
                                                 <% } %>
-                                                <span class="badge-aud">Sasaran: <%= audDisplay %></span>
+                                                <span class="badge-aud"><%= Lang.t(request, "For:", "Sasaran:") %> <%= audDisplay %></span>
                                                 <% if (attArray.length > 0) { %>
                                                     <span class="badge badge-att-count">
                                                         <%= IconUtil.icon("Paperclip", "icon-xs") %>
@@ -659,7 +641,7 @@
                                             <% if (canUpdate || canDelete) { %>
                                                 <div style="display: flex; gap: 6px; flex-shrink: 0;" onclick="event.stopPropagation();">
                                                     <% if (canUpdate) { %>
-                                                        <a href="NewsServlet?mode=edit&id=<%= item.getNewsID() %>" class="card-icon-btn" title="Kemaskini">
+                                                        <a href="NewsServlet?mode=edit&id=<%= item.getNewsID() %>" class="card-icon-btn" title="<%= Lang.t(request, "Edit", "Kemaskini") %>">
                                                             <%= IconUtil.icon("Edit2", "icon-xs") %>
                                                         </a>
                                                     <% } %>
@@ -667,7 +649,7 @@
                                                         <form action="NewsServlet" method="POST" style="margin: 0;">
                                                             <input type="hidden" name="action" value="delete">
                                                             <input type="hidden" name="newsID" value="<%= item.getNewsID() %>">
-                                                            <button type="submit" class="card-icon-btn card-icon-btn-danger" onclick="return confirm('Adakah anda pasti mahu memadam buletin ini?');" title="Padam">
+                                                            <button type="submit" class="card-icon-btn card-icon-btn-danger" onclick="return confirm('<%= Lang.t(request, "Delete this bulletin?", "Adakah anda pasti mahu memadam buletin ini?") %>');" title="<%= Lang.t(request, "Delete", "Padam") %>">
                                                                 <%= IconUtil.icon("Trash2", "icon-xs") %>
                                                             </button>
                                                         </form>
@@ -714,8 +696,8 @@
                                     <div style="color: #94A3B8; margin-bottom: 10px;">
                                         <%= IconUtil.icon("Newspaper", "icon-lg") %>
                                     </div>
-                                    <h3 style="margin: 0 0 4px 0; font-size: 1.05rem; font-weight: 900; color: #2D3436;">Tiada Buletin Dijumpai</h3>
-                                    <p style="margin: 0; font-size: 0.82rem; font-weight: 600; color: #64748B;">Belum ada sebarang buletin mingguan di dalam kategori ini.</p>
+                                    <h3 style="margin: 0 0 4px 0; font-size: 1.05rem; font-weight: 900; color: #2D3436;"><%= Lang.t(request, "No Bulletins Found", "Tiada Buletin Dijumpai") %></h3>
+                                    <p style="margin: 0; font-size: 0.82rem; font-weight: 600; color: #64748B;"><%= Lang.t(request, "There are no weekly bulletins in this category yet.", "Belum ada sebarang buletin mingguan di dalam kategori ini.") %></p>
                                 </div>
                             <% } %>
                         </div>
@@ -731,18 +713,18 @@
         <div class="modal-detail-card" onclick="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 12px;">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <span id="modalCatBadge" class="badge badge-academic">Kategori</span>
+                    <span id="modalCatBadge" class="badge badge-academic"><%= Lang.t(request, "Category", "Kategori") %></span>
                     <span id="modalPinBadge" class="badge badge-pinned" style="display: none;">
-                        <%= IconUtil.icon("Pin", "icon-xs") %> DISEMATKAN
+                        <%= IconUtil.icon("Pin", "icon-xs") %> <%= Lang.t(request, "PINNED", "DISEMATKAN") %>
                     </span>
-                    <span id="modalAudBadge" class="badge-aud">Sasaran: Semua</span>
+                    <span id="modalAudBadge" class="badge-aud"><%= Lang.t(request, "For: Everyone", "Sasaran: Semua") %></span>
                 </div>
                 <button type="button" onclick="closeDetailModalDirect()" style="background: #FFFFFF; border: 2.5px solid #2D3436; border-radius: 12px; font-weight: 900; width: 36px; height: 36px; cursor: pointer; box-shadow: 2px 2px 0px #2D3436; display: flex; align-items: center; justify-content: center;">
                     <%= IconUtil.icon("X", "icon-sm") %>
                 </button>
             </div>
 
-            <h2 id="modalTitle" style="font-size: 1.4rem; font-weight: 900; margin: 0 0 16px 0; color: #2D3436; line-height: 1.3;">Tajuk Berita</h2>
+            <h2 id="modalTitle" style="font-size: 1.4rem; font-weight: 900; margin: 0 0 16px 0; color: #2D3436; line-height: 1.3;"><%= Lang.t(request, "News Title", "Tajuk Berita") %></h2>
 
             <div style="background: #FAF5EF; border: 2.5px solid #2D3436; border-radius: 16px; padding: 20px; margin-bottom: 18px;">
                 <p id="modalContent" style="font-size: 0.95rem; font-weight: 600; color: #2D3436; line-height: 1.6; margin: 0; white-space: pre-line;"></p>
@@ -752,14 +734,14 @@
             <div id="modalAttachmentsSection" style="display: none; margin-bottom: 20px;">
                 <div style="font-size: 0.8rem; font-weight: 900; color: #2D3436; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                     <%= IconUtil.icon("Paperclip", "icon-xs") %>
-                    <span>Lampiran Gambar &amp; Dokumen</span>
+                    <span><%= Lang.t(request, "Images &amp; Documents", "Lampiran Gambar &amp; Dokumen") %></span>
                 </div>
                 <div id="modalAttachmentsGrid" class="modal-att-grid"></div>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1.5px solid #E2E8F0; padding-top: 14px; font-size: 0.8rem; font-weight: 700; color: #64748B;">
-                <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <span id="modalAuthor">Nama Guru</span></span>
-                <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <span id="modalDate">Tarikh</span></span>
+                <span class="meta-item"><%= IconUtil.icon("User", "icon-xs") %> <span id="modalAuthor"><%= Lang.t(request, "Teacher", "Nama Guru") %></span></span>
+                <span class="meta-item"><%= IconUtil.icon("Calendar", "icon-xs") %> <span id="modalDate"><%= Lang.t(request, "Date", "Tarikh") %></span></span>
             </div>
         </div>
     </div>
@@ -772,21 +754,21 @@
                 <span id="lbFilename" class="lightbox-filename">gambar.jpg</span>
             </div>
             <div class="lightbox-controls">
-                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(-0.35)" title="Zum Keluar">&minus;</button>
+                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(-0.35)" title="<%= Lang.t(request, "Zoom out", "Zum Keluar") %>">&minus;</button>
                 <span id="lbZoomLabel" class="lb-zoom-level">100%</span>
-                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(0.35)" title="Zum Masuk">+</button>
-                <button type="button" class="lb-ctrl-btn" onclick="resetLightboxZoom()" title="Tetapkan Semula Saiz">Set Semula</button>
-                <button type="button" class="lb-ctrl-btn lb-close-btn" onclick="closeLightboxDirect()" title="Tutup">&times;</button>
+                <button type="button" class="lb-ctrl-btn" onclick="changeLightboxZoom(0.35)" title="<%= Lang.t(request, "Zoom in", "Zum Masuk") %>">+</button>
+                <button type="button" class="lb-ctrl-btn" onclick="resetLightboxZoom()" title="<%= Lang.t(request, "Reset size", "Tetapkan Semula Saiz") %>"><%= Lang.t(request, "Reset", "Set Semula") %></button>
+                <button type="button" class="lb-ctrl-btn lb-close-btn" onclick="closeLightboxDirect()" title="<%= Lang.t(request, "Close", "Tutup") %>">&times;</button>
             </div>
         </div>
 
-        <button type="button" id="lbPrevBtn" class="lb-nav-btn lb-prev" onclick="event.stopPropagation(); navigateLightbox(-1);" title="Gambar Sebelumnya">&#8249;</button>
+        <button type="button" id="lbPrevBtn" class="lb-nav-btn lb-prev" onclick="event.stopPropagation(); navigateLightbox(-1);" title="<%= Lang.t(request, "Previous image", "Gambar Sebelumnya") %>">&#8249;</button>
 
         <div class="lightbox-stage" onclick="event.stopPropagation();">
-            <img id="lbImage" src="" alt="Pratonton" class="lightbox-img" onclick="toggleLightboxQuickZoom()">
+            <img id="lbImage" src="" alt="<%= Lang.t(request, "Preview", "Pratonton") %>" class="lightbox-img" onclick="toggleLightboxQuickZoom()">
         </div>
 
-        <button type="button" id="lbNextBtn" class="lb-nav-btn lb-next" onclick="event.stopPropagation(); navigateLightbox(1);" title="Gambar Seterusnya">&#8250;</button>
+        <button type="button" id="lbNextBtn" class="lb-nav-btn lb-next" onclick="event.stopPropagation(); navigateLightbox(1);" title="<%= Lang.t(request, "Next image", "Gambar Seterusnya") %>">&#8250;</button>
     </div>
 
     <script>
@@ -798,8 +780,8 @@
         function openDetailModalFromCard(cardEl) {
             const title = cardEl.getAttribute('data-title') || '';
             const category = cardEl.getAttribute('data-category') || 'Academic Focus';
-            const categoryLabel = cardEl.getAttribute('data-category-label') || 'Fokus Akademik';
-            const audience = cardEl.getAttribute('data-audience') || 'Semua';
+            const categoryLabel = cardEl.getAttribute('data-category-label') || '<%= Lang.t(request, "Academic Focus", "Fokus Akademik") %>';
+            const audience = cardEl.getAttribute('data-audience') || '<%= Lang.t(request, "Everyone", "Semua") %>';
             const content = cardEl.getAttribute('data-content') || '';
             const author = cardEl.getAttribute('data-author') || '';
             const date = cardEl.getAttribute('data-date') || '';
@@ -810,7 +792,7 @@
             document.getElementById('modalContent').innerText = content;
             document.getElementById('modalAuthor').innerText = author;
             document.getElementById('modalDate').innerText = date;
-            document.getElementById('modalAudBadge').innerText = 'Sasaran: ' + audience;
+            document.getElementById('modalAudBadge').innerText = '<%= Lang.t(request, "For:", "Sasaran:") %> ' + audience;
 
             const catBadge = document.getElementById('modalCatBadge');
             catBadge.innerText = categoryLabel;
@@ -854,7 +836,7 @@
                         const btnCard = document.createElement('button');
                         btnCard.type = 'button';
                         btnCard.className = 'modal-att-item';
-                        btnCard.title = 'Klik untuk besarkan gambar';
+                        btnCard.title = '<%= Lang.t(request, "Click to enlarge", "Klik untuk besarkan gambar") %>';
                         btnCard.onclick = function () {
                             openLightbox(imageItems, imgIdx);
                         };

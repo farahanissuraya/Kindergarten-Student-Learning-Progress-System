@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DatabaseConnection;
+import util.Lang;
 
 @WebServlet("/teacherDashboard")
 public class teacherDashboard extends HttpServlet {
@@ -43,7 +44,7 @@ public class teacherDashboard extends HttpServlet {
         String selectedStudentId = request.getParameter("studentId");
 
         String teacherName = "Eleanor Ward";
-        String teacherTitle = "Principal Educator";
+        String teacherTitle = Lang.t(request, "Class Teacher", "Guru Kelas");
         String className = "Kindergarten 3B";
         int classId = 1;
 

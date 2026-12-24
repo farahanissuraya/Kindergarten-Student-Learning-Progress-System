@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Chat"%>
 <%@ page import="util.IconUtil"%>
 <%@ page import="java.util.List"%>
@@ -19,21 +20,21 @@
 
     String pName = (request.getAttribute("parentName") != null && !request.getAttribute("parentName").toString().isEmpty())
                    ? request.getAttribute("parentName").toString()
-                   : (session.getAttribute("parentName") != null ? session.getAttribute("parentName").toString() : "Ibu Bapa");
+                   : (session.getAttribute("parentName") != null ? session.getAttribute("parentName").toString() : Lang.t(request, "Parent", "Ibu Bapa"));
     String tName = (request.getAttribute("teacherName") != null && !request.getAttribute("teacherName").toString().isEmpty())
                    ? request.getAttribute("teacherName").toString()
-                   : (session.getAttribute("teacherName") != null ? session.getAttribute("teacherName").toString() : "Guru");
+                   : (session.getAttribute("teacherName") != null ? session.getAttribute("teacherName").toString() : Lang.t(request, "Teacher", "Guru"));
 
     String activeChatPartner = isTeacherView ? pName : tName;
-    String activePartnerBadge = isTeacherView ? "Ibu Bapa / Penjaga" : "Guru";
+    String activePartnerBadge = isTeacherView ? Lang.t(request, "Parent / Guardian", "Ibu Bapa / Penjaga") : Lang.t(request, "Teacher", "Guru");
 %>
 
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hab Ibu Bapa &amp; Guru - Keedsflix Centre</title>
+    <title><%= Lang.t(request, "Parent &amp; Teacher Hub", "Hab Ibu Bapa &amp; Guru") %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/chat.css">
 </head>
@@ -61,9 +62,9 @@
                             <%= IconUtil.icon("MessageCircle", "icon-md") %>
                         </div>
                         <div>
-                            <h2 style="font-size: 1.25rem; font-weight: 900; letter-spacing: -0.3px;">Hab Ibu Bapa &amp; Guru</h2>
+                            <h2 style="font-size: 1.25rem; font-weight: 900; letter-spacing: -0.3px;"><%= Lang.t(request, "Parent &amp; Teacher Hub", "Hab Ibu Bapa &amp; Guru") %></h2>
                             <p style="font-size: 0.78rem; font-weight: 600; color: #334155;">
-                                Komunikasi langsung antara guru dan penjaga berkaitan pembelajaran murid
+                                <%= Lang.t(request, "Direct messages between teachers and parents about student learning", "Komunikasi langsung antara guru dan penjaga berkaitan pembelajaran murid") %>
                             </p>
                         </div>
                     </div>
@@ -72,7 +73,7 @@
                         <span style="background: #FEF3C7; padding: 4px 6px; border-radius: 8px; border: 1.5px solid #F59E0B; display: inline-flex; align-items: center; color: #D97706;">
                             <%= IconUtil.icon("GraduationCap", "icon-sm") %>
                         </span>
-                        <span>Murid: ${not empty studentName ? studentName : 'Tiada Rekod'}</span>
+                        <span><%= Lang.t(request, "Student:", "Murid:") %> ${not empty studentName ? studentName : '-'}</span>
                         <span style="color: #94A3B8;">·</span>
                         <span style="color: #64748B; font-weight: 700;">${not empty studentClass ? studentClass : '-'}</span>
                     </div>
@@ -84,7 +85,7 @@
                     <div class="chat-sidebar">
                         <div class="search-box-wrap">
                             <span class="search-icon"><%= IconUtil.icon("Search", "icon-sm") %></span>
-                            <input type="text" class="search-input" id="chatSearchInput" placeholder="Cari perbualan..." onkeyup="filterContacts()">
+                            <input type="text" class="search-input" id="chatSearchInput" placeholder="<%= Lang.t(request, "Search conversations...", "Cari perbualan...") %>" onkeyup="filterContacts()">
                         </div>
 
                         <div class="security-banner">
@@ -92,7 +93,7 @@
                                 <%= IconUtil.icon("ShieldCheck", "icon-sm") %>
                             </span>
                             <div>
-                                <strong style="color: #0F766E;">Keselamatan Hujung-ke-Hujung:</strong> Semua data dilindungi sepenuhnya dan mematuhi dasar privasi sekolah.
+                                <strong style="color: #0F766E;"><%= Lang.t(request, "End-to-End Security:", "Keselamatan Hujung-ke-Hujung:") %></strong> <%= Lang.t(request, "All data is fully protected and follows the school privacy policy.", "Semua data dilindungi sepenuhnya dan mematuhi dasar privasi sekolah.") %>
                             </div>
                         </div>
 
@@ -136,7 +137,7 @@
                                             </div>
                                             <div style="min-width: 0;">
                                                 <h4 style="font-size: 0.82rem; font-weight: 900;"><%= activeChatPartner %></h4>
-                                                <p style="font-size: 0.7rem; color: #64748B; font-weight: 700;">Aktif Sekarang</p>
+                                                <p style="font-size: 0.7rem; color: #64748B; font-weight: 700;"><%= Lang.t(request, "Active Now", "Aktif Sekarang") %></p>
                                             </div>
                                         </div>
                                     </div>
@@ -161,7 +162,7 @@
                                     </h4>
                                     <div style="font-size: 0.72rem; color: #10B981; font-weight: 800; display: flex; align-items: center; gap: 5px;">
                                         <span style="width: 7px; height: 7px; background: #10B981; border-radius: 50%; display: inline-block;"></span>
-                                        Dalam Talian
+                                        <%= Lang.t(request, "Online", "Dalam Talian") %>
                                     </div>
                                 </div>
                             </div>
@@ -169,19 +170,19 @@
                             <div class="header-tools">
                                 <span title="Audio"><%= IconUtil.icon("Volume2", "icon-sm") %></span>
                                 <span style="color: #CBD5E1;">|</span>
-                                <span title="Panggilan Suara"><%= IconUtil.icon("Phone", "icon-sm") %></span>
-                                <span title="Panggilan Video"><%= IconUtil.icon("Video", "icon-sm") %></span>
-                                <span title="Pilihan Lain"><%= IconUtil.icon("MoreVertical", "icon-sm") %></span>
+                                <span title="<%= Lang.t(request, "Voice call", "Panggilan Suara") %>"><%= IconUtil.icon("Phone", "icon-sm") %></span>
+                                <span title="<%= Lang.t(request, "Video call", "Panggilan Video") %>"><%= IconUtil.icon("Video", "icon-sm") %></span>
+                                <span title="<%= Lang.t(request, "More options", "Pilihan Lain") %>"><%= IconUtil.icon("MoreVertical", "icon-sm") %></span>
                             </div>
                         </div>
 
                         <!-- Jalur Sub-Pengepala -->
                         <div class="sim-banner">
                             <span style="color: #6D28D9; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;">
-                                <%= IconUtil.icon("Sparkles", "icon-xs") %> Mesej terus bersama <%= activeChatPartner %>!
+                                <%= IconUtil.icon("Sparkles", "icon-xs") %> <%= Lang.t(request, "Chat directly with", "Mesej terus bersama") %> <%= activeChatPartner %>!
                             </span>
                             <span style="color: #64748B; font-weight: 600;">
-                                Pilih templat pantas di bawah untuk bertanya soalan!
+                                <%= Lang.t(request, "Pick a quick template below to get started!", "Pilih templat pantas di bawah untuk bertanya soalan!") %>
                             </span>
                         </div>
 
@@ -194,7 +195,7 @@
                                     for (Chat chat : chatHistory) {
                                         String msgRole = (chat.getSenderRole() != null) ? chat.getSenderRole() : "Parent";
                                         boolean isOwn = msgRole.equalsIgnoreCase(currentRole);
-                                        String displaySender = "parent".equalsIgnoreCase(msgRole) ? pName : (tName + " (Guru)");
+                                        String displaySender = "parent".equalsIgnoreCase(msgRole) ? pName : (tName + " (" + Lang.t(request, "Teacher", "Guru") + ")");
                                         String formattedTime = (chat.getSentDateTime() != null) ? timeFmt.format(chat.getSentDateTime()) : "";
                             %>
                                         <div class="msg-group <%= isOwn ? "own" : "other" %>">
@@ -204,7 +205,7 @@
                                                 <div class="msg-meta">
                                                     <span><%= formattedTime %></span>
                                                     <% if (isOwn) { %>
-                                                        <span title="<%= chat.isRead() ? "Dibaca" : "Dihantar" %>" style="display: inline-flex; align-items: center;">
+                                                        <span title="<%= chat.isRead() ? Lang.t(request, "Read", "Dibaca") : Lang.t(request, "Sent", "Dihantar") %>" style="display: inline-flex; align-items: center;">
                                                             <i data-lucide="check-check" class="icon-xs <%= chat.isRead() ? "icon-read-blue" : "icon-sent-gray" %>"></i>
                                                         </span>
                                                     <% } %>
@@ -216,7 +217,7 @@
                                 } else {
                             %>
                                     <div style="text-align: center; color: #94A3B8; font-size: 0.8rem; font-weight: 700; margin-top: 40px;">
-                                        Tiada rekod perbualan lagi. Mulakan mesej anda di bawah!
+                                        <%= Lang.t(request, "No messages yet. Start the conversation below!", "Tiada rekod perbualan lagi. Mulakan mesej anda di bawah!") %>
                                     </div>
                             <%
                                 }
@@ -226,24 +227,24 @@
                         <!-- TEMPLAT MESEJ PANTAS -->
                         <div class="quick-templates-bar">
                             <% if (isTeacherView) { %>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Selamat sejahtera, anak anda menunjukkan peningkatan yang sangat baik dalam kelas hari ini!')">
-                                    <%= IconUtil.icon("Star", "icon-xs") %> Kongsi Pencapaian Murid
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "Hello, your child showed very good improvement in class today!", "Selamat sejahtera, anak anda menunjukkan peningkatan yang sangat baik dalam kelas hari ini!") %>')">
+                                    <%= IconUtil.icon("Star", "icon-xs") %> <%= Lang.t(request, "Share Student Achievement", "Kongsi Pencapaian Murid") %>
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Sila semak modul Kemajuan Pembelajaran untuk laporan pentaksiran mingguan terkini.')">
-                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> Maklum Laporan Mingguan
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "Please check Learning Progress for the latest weekly assessment report.", "Sila semak modul Kemajuan Pembelajaran untuk laporan pentaksiran mingguan terkini.") %>')">
+                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> <%= Lang.t(request, "Weekly Report Notice", "Maklum Laporan Mingguan") %>
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Terima kasih atas kerjasama pihak ibu bapa dalam memantau latihan di rumah.')">
-                                    <%= IconUtil.icon("HeartHandshake", "icon-xs") %> Penghargaan Penjaga
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "Thank you for helping your child practise at home.", "Terima kasih atas kerjasama pihak ibu bapa dalam memantau latihan di rumah.") %>')">
+                                    <%= IconUtil.icon("HeartHandshake", "icon-xs") %> <%= Lang.t(request, "Thank Parents", "Penghargaan Penjaga") %>
                                 </button>
                             <% } else { %>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Tanya perkembangan Matematik: Bagaimanakah prestasi anak saya dalam aktiviti mengira minggu ini?')">
-                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> Tanya perkembangan Matematik
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "About Maths: How is my child doing in counting activities this week?", "Tanya perkembangan Matematik: Bagaimanakah prestasi anak saya dalam aktiviti mengira minggu ini?") %>')">
+                                    <%= IconUtil.icon("BarChart3", "icon-xs") %> <%= Lang.t(request, "Ask about Maths progress", "Tanya perkembangan Matematik") %>
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Tanya cara pegang pensel: Adakah terdapat peningkatan pada cara pegangan tripod semasa menulis?')">
-                                    <%= IconUtil.icon("PenTool", "icon-xs") %> Tanya cara pegang pensel
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "About pencil grip: Has the tripod grip improved when writing?", "Tanya cara pegang pensel: Adakah terdapat peningkatan pada cara pegangan tripod semasa menulis?") %>')">
+                                    <%= IconUtil.icon("PenTool", "icon-xs") %> <%= Lang.t(request, "Ask about pencil grip", "Tanya cara pegang pensel") %>
                                 </button>
-                                <button type="button" class="template-pill" onclick="setQuickMsg('Terima kasih cikgu atas maklum balas dan bimbingan yang terperinci!')">
-                                    <%= IconUtil.icon("Heart", "icon-xs") %> Hantar Penghargaan
+                                <button type="button" class="template-pill" onclick="setQuickMsg('<%= Lang.t(request, "Thank you, teacher, for the detailed feedback and guidance!", "Terima kasih cikgu atas maklum balas dan bimbingan yang terperinci!") %>')">
+                                    <%= IconUtil.icon("Heart", "icon-xs") %> <%= Lang.t(request, "Say Thank You", "Hantar Penghargaan") %>
                                 </button>
                             <% } %>
                         </div>
@@ -256,13 +257,13 @@
 
                             <div class="input-action-icons">
                                 <span title="Emoji"><%= IconUtil.icon("Smile", "icon-md") %></span>
-                                <span title="Lampirkan Fail"><%= IconUtil.icon("Paperclip", "icon-md") %></span>
+                                <span title="<%= Lang.t(request, "Attach file", "Lampirkan Fail") %>"><%= IconUtil.icon("Paperclip", "icon-md") %></span>
                             </div>
 
                             <input type="text" name="messageContent" id="messageInput" class="chat-text-input" 
-                                   placeholder="Taip mesej sebagai <%= isTeacherView ? "Guru" : "Ibu Bapa" %>..." required autocomplete="off">
+                                   placeholder="<%= Lang.t(request, "Type a message...", "Taip mesej...") %>" required autocomplete="off">
                             
-                            <button type="submit" class="send-icon-btn" title="Hantar Mesej">
+                            <button type="submit" class="send-icon-btn" title="<%= Lang.t(request, "Send message", "Hantar Mesej") %>">
                                 <%= IconUtil.icon("Send", "icon-md") %>
                             </button>
                         </form>

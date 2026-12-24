@@ -3,6 +3,7 @@ import bean.Student;
 import dao.StudentDAO;
 import dao.LearningProgressDAO;
 import util.DatabaseConnection;
+import util.Lang;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -155,13 +156,13 @@ public class RadarChartServlet extends HttpServlet {
                     request.setAttribute("gapCount", gapCount);
                     request.setAttribute("hasGap", gapCount > 0);
                 } else {
-                    request.setAttribute("errorMessage", "Rekod murid tidak dijumpai dalam pangkalan data.");
+                    request.setAttribute("errorMessage", Lang.t(request, "Student record not found.", "Rekod murid tidak dijumpai dalam pangkalan data."));
                 }
             }
 
         } catch (Exception e) {
             e.printStackTrace();
-            request.setAttribute("errorMessage", "Ralat sistem semasa memuatkan data pangkalan data.");
+            request.setAttribute("errorMessage", Lang.t(request, "The data could not be loaded.", "Ralat sistem semasa memuatkan data pangkalan data."));
         }
 
         request.getRequestDispatcher("radarChart.jsp").forward(request, response);

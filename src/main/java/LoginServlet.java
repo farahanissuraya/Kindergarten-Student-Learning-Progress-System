@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import util.DatabaseConnection;
+import util.Lang;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -34,8 +35,8 @@ public class LoginServlet extends HttpServlet {
 
             request.setAttribute("prevRole", currentRole);
             request.setAttribute("successMessage",
-                    "Jika e-mel " + (resetEmail != null ? resetEmail.trim() : "") +
-                    " berdaftar, pautan set semula kata laluan telah dihantar.");
+                    Lang.t(request, "If ", "Jika e-mel ") + (resetEmail != null ? resetEmail.trim() : "") +
+                    Lang.t(request, " is registered, a password reset link has been sent.", " berdaftar, pautan set semula kata laluan telah dihantar."));
             request.getRequestDispatcher("login.jsp").forward(request, response);
             return;
         }
@@ -48,7 +49,7 @@ public class LoginServlet extends HttpServlet {
         if (email == null) email = "";
 
         if (email.isBlank() || password == null || password.isBlank()) {
-            redirectWithError(response, "Sila masukkan e-mel dan kata laluan.", role, email);
+            redirectWithError(response, Lang.t(request, "Please enter your email and password.", "Sila masukkan e-mel dan kata laluan."), role, email);
             return;
         }
 
@@ -57,7 +58,7 @@ public class LoginServlet extends HttpServlet {
         } else if ("Teacher".equalsIgnoreCase(role.trim()) || "Admin".equalsIgnoreCase(role.trim())) {
             authenticateTeacher(request, response, email, password, role.trim());
         } else {
-            redirectWithError(response, "Peranan pengguna tidak sah.", role, email);
+            redirectWithError(response, Lang.t(request, "Invalid user role.", "Peranan pengguna tidak sah."), role, email);
         }
     }
 
@@ -70,7 +71,7 @@ public class LoginServlet extends HttpServlet {
 
         try (Connection con = DatabaseConnection.getConnection()) {
             if (con == null) {
-                redirectWithError(response, "Gagal menyambung ke pangkalan data.", "Parent", email);
+                redirectWithError(response, Lang.t(request, "Could not connect to the database.", "Gagal menyambung ke pangkalan data."), "Parent", email);
                 return;
             }
 
@@ -100,13 +101,13 @@ public class LoginServlet extends HttpServlet {
 
                         response.sendRedirect(request.getContextPath() + "/parentDashboard");
                     } else {
-                        redirectWithError(response, "E-mel atau kata laluan tidak sah.", "Parent", email);
+                        redirectWithError(response, Lang.t(request, "Incorrect email or password.", "E-mel atau kata laluan tidak sah."), "Parent", email);
                     }
                 }
             }
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
-            redirectWithError(response, "Ralat sambungan pangkalan data: " + e.getMessage(), "Parent", email);
+            redirectWithError(response, Lang.t(request, "Database connection error: ", "Ralat sambungan pangkalan data: ") + e.getMessage(), "Parent", email);
         }
     }
 
@@ -119,7 +120,7 @@ public class LoginServlet extends HttpServlet {
 
         try (Connection con = DatabaseConnection.getConnection()) {
             if (con == null) {
-                redirectWithError(response, "Gagal menyambung ke pangkalan data.", requestedRole, email);
+                redirectWithError(response, Lang.t(request, "Could not connect to the database.", "Gagal menyambung ke pangkalan data."), requestedRole, email);
                 return;
             }
 
@@ -138,7 +139,7 @@ public class LoginServlet extends HttpServlet {
                                 || (teacherEmail != null && teacherEmail.trim().toLowerCase().startsWith("admin"));
 
                         if ("Admin".equalsIgnoreCase(requestedRole) && !isAdmin) {
-                            redirectWithError(response, "Akaun anda tidak mempunyai akses sebagai Admin.", requestedRole, email);
+                            redirectWithError(response, Lang.t(request, "Your account does not have Admin access.", "Akaun anda tidak mempunyai akses sebagai Admin."), requestedRole, email);
                             return;
                         }
 
@@ -165,13 +166,13 @@ public class LoginServlet extends HttpServlet {
                             response.sendRedirect(request.getContextPath() + "/teacherDashboard");
                         }
                     } else {
-                        redirectWithError(response, "E-mel atau kata laluan tidak sah.", requestedRole, email);
+                        redirectWithError(response, Lang.t(request, "Incorrect email or password.", "E-mel atau kata laluan tidak sah."), requestedRole, email);
                     }
                 }
             }
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
-            redirectWithError(response, "Ralat sambungan pangkalan data: " + e.getMessage(), requestedRole, email);
+            redirectWithError(response, Lang.t(request, "Database connection error: ", "Ralat sambungan pangkalan data: ") + e.getMessage(), requestedRole, email);
         }
     }
 

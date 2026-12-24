@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Teacher"%>
 <%@ page import="bean.Parent"%>
 <%@ page import="util.IconUtil"%>
@@ -24,24 +25,22 @@
     }
 
     String badgeColor = "#FFB3C6"; // Parent Pink
-    String badgeText = "Parent";
+    String badgeText = Lang.role(request, role);
     if ("Admin".equalsIgnoreCase(role)) {
         badgeColor = "#6C5CE7"; // Admin Purple
-        badgeText = "Admin";
     } else if ("Teacher".equalsIgnoreCase(role)) {
         badgeColor = "#FFD02C"; // Teacher Yellow
-        badgeText = "Teacher";
     }
 
     boolean isSuccess = "true".equals(request.getParameter("success"));
 %>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keedflix Centre - My Profile</title>
+    <title>Keedflix Centre - <%= Lang.t(request, "My Profile", "Profil Saya") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
 	<link rel="stylesheet" href="${pageContext.request.contextPath}/css/profile.css">
 
@@ -68,18 +67,18 @@
                     
                     <!-- Title & Edit Button -->
                     <div class="title-row">
-                        <h1 class="page-title">My Profile</h1>
+                        <h1 class="page-title"><%= Lang.t(request, "My Profile", "Profil Saya") %></h1>
                         
                         <button type="button" class="btn-edit-toggle" id="edit-toggle-btn" onclick="enableEditMode()">
                             <%= IconUtil.icon("Edit2", "icon-sm") %>
-                            <span>Edit Profile</span>
+                            <span><%= Lang.t(request, "Edit Profile", "Sunting Profil") %></span>
                         </button>
                     </div>
 
                     <% if (isSuccess) { %>
                         <div class="alert-success-banner">
                             <%= IconUtil.icon("CheckCircle", "icon-md") %>
-                            <span>Profile successfully updated!</span>
+                            <span><%= Lang.t(request, "Profile successfully updated!", "Profil berjaya dikemas kini!") %></span>
                         </div>
                     <% } %>
                     
@@ -110,12 +109,12 @@
 
                                 <div class="pill-field-group">
                                     <div>
-                                        <label class="field-label-center">PERSONAL ID</label>
+                                        <label class="field-label-center"><%= Lang.t(request, "PERSONAL ID", "ID PERIBADI") %></label>
                                         <input type="text" class="pill-input-box" value="${profilePersonalId}" readonly>
                                     </div>
 
                                     <div>
-                                        <label class="field-label-center">IC NUMBER</label>
+                                        <label class="field-label-center"><%= Lang.t(request, "IC NUMBER", "NO. KAD PENGENALAN") %></label>
                                         <input type="text" class="pill-input-box" value="${profileIcNumber}" readonly>
                                     </div>
                                 </div>
@@ -126,14 +125,14 @@
                                 
                                 <div class="field-group">
                                     <label class="field-label">
-                                        <%= IconUtil.icon("User", "icon-xs") %> Full Name
+                                        <%= IconUtil.icon("User", "icon-xs") %> <%= Lang.t(request, "Full Name", "Nama Penuh") %>
                                     </label>
                                     <input type="text" name="name" class="field-input" value="${profileName}" required readonly id="input-name">
                                 </div>
 
                                 <div class="field-group">
                                     <label class="field-label">
-                                        <%= IconUtil.icon("Mail", "icon-xs") %> Email Address
+                                        <%= IconUtil.icon("Mail", "icon-xs") %> <%= Lang.t(request, "Email Address", "Alamat E-mel") %>
                                     </label>
                                     <input type="email" name="email" class="field-input" value="${profileEmail}" required readonly id="input-email">
                                 </div>
@@ -141,11 +140,11 @@
                                 <!-- Field Password Dengan Eye Icon -->
                                 <div class="field-group">
                                     <label class="field-label">
-                                        <%= IconUtil.icon("KeyRound", "icon-xs") %> Password
+                                        <%= IconUtil.icon("KeyRound", "icon-xs") %> <%= Lang.t(request, "Password", "Kata Laluan") %>
                                     </label>
                                     <div class="password-input-wrapper">
-                                        <input type="password" name="password" class="field-input" value="${profilePassword}" required readonly id="input-password" placeholder="Enter password">
-                                        <button type="button" class="btn-toggle-eye" onclick="togglePasswordVisibility()" title="Toggle Password Visibility">
+                                        <input type="password" name="password" class="field-input" value="${profilePassword}" required readonly id="input-password" placeholder="<%= Lang.t(request, "Enter password", "Masukkan kata laluan") %>">
+                                        <button type="button" class="btn-toggle-eye" onclick="togglePasswordVisibility()" title="<%= Lang.t(request, "Show or hide password", "Tunjuk atau sembunyi kata laluan") %>">
                                             <span id="eye-show" style="display: inline-flex;">
                                                 <%= IconUtil.icon("Eye", "icon-md") %>
                                             </span>
@@ -158,24 +157,24 @@
 
                                 <div class="field-group">
                                     <label class="field-label">
-                                        <%= IconUtil.icon("Phone", "icon-xs") %> Phone Number
+                                        <%= IconUtil.icon("Phone", "icon-xs") %> <%= Lang.t(request, "Phone Number", "Nombor Telefon") %>
                                     </label>
                                     <input type="text" name="phone" class="field-input" value="${profilePhone}" required readonly id="input-phone">
                                 </div>
 
                                 <div class="field-group">
                                     <label class="field-label">
-                                        <%= IconUtil.icon("MapPin", "icon-xs") %> Address
+                                        <%= IconUtil.icon("MapPin", "icon-xs") %> <%= Lang.t(request, "Address", "Alamat") %>
                                     </label>
                                     <input type="text" name="address" class="field-input" value="${profileAddress != null ? profileAddress : '742 Evergreen Terrace, Springfield'}" readonly id="input-address">
                                 </div>
 
                                 <div class="action-bar" id="edit-action-bar" style="display: none;">
                                     <button type="button" class="btn-cancel" onclick="disableEditMode()">
-                                        <%= IconUtil.icon("X", "icon-xs") %> Cancel
+                                        <%= IconUtil.icon("X", "icon-xs") %> <%= Lang.t(request, "Cancel", "Batal") %>
                                     </button>
                                     <button type="submit" class="btn-save">
-                                        <%= IconUtil.icon("Check", "icon-xs") %> Save Changes
+                                        <%= IconUtil.icon("Check", "icon-xs") %> <%= Lang.t(request, "Save Changes", "Simpan Perubahan") %>
                                     </button>
                                 </div>
 

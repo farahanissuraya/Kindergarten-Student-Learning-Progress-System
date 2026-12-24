@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%
     String selectedRole = request.getParameter("role");
     if (selectedRole == null || selectedRole.isBlank()) {
@@ -22,31 +23,31 @@
         displayError = errorMessage;
     }
 
-    String badgeText = "Parent Platform";
+    String badgeText = Lang.t(request, "Parent Platform", "Platform Ibu Bapa");
     String platClass = "plat parent";
-    String leadText = "Lihat perkembangan, bukti bergambar dan laporan anak anda.";
+    String leadText = Lang.t(request, "Follow your child's progress, photo evidence and reports.", "Lihat perkembangan, bukti bergambar dan laporan anak anda.");
     if ("teacher".equals(roleLower)) {
-        badgeText = "Teacher Platform";
+        badgeText = Lang.t(request, "Teacher Platform", "Platform Guru");
         platClass = "plat teacher";
-        leadText = "Isi penilaian Reading, Writing & Counting dan hantar laporan bulanan.";
+        leadText = Lang.t(request, "Record Reading, Writing & Counting assessments and send monthly reports.", "Isi penilaian Membaca, Menulis & Mengira dan hantar laporan bulanan.");
     } else if ("admin".equals(roleLower)) {
-        badgeText = "Admin Platform";
+        badgeText = Lang.t(request, "Admin Platform", "Platform Pentadbir");
         platClass = "plat admin";
-        leadText = "Urus rekod murid, guru, kelas dan keseluruhan sistem Keedflix Centre.";
+        leadText = Lang.t(request, "Manage students, teachers, classes and the whole Keedflix Centre system.", "Urus rekod murid, guru, kelas dan keseluruhan sistem Keedflix Centre.");
     }
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Keedflix Centre - Log Masuk</title>
+  <title>Keedflix Centre - <%= Lang.t(request, "Sign In", "Log Masuk") %></title>
   <%-- Ikon tab browser: blok huruf K --%>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23F2545B' stroke='%232D3436' stroke-width='4'/%3E%3Cpath d='M22 16v32M43 17 24 33l19 15' fill='none' stroke='%23fff' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login.css?">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login.css?v=5">
 </head>
 <body>
 
@@ -161,6 +162,14 @@
     <div class="ticker"><div class="track" id="track"></div></div>
   </div>
 
+  <%-- Pilihan bahasa: BM / EN --%>
+  <nav class="lang-switch" aria-label="<%= Lang.t(request, "Language", "Bahasa") %>">
+    <a href="${pageContext.request.contextPath}/LanguageServlet?lang=ms" title="Bahasa Melayu" lang="ms"
+       class="<%= Lang.isMalay(request) ? "is-on" : "" %>">BM</a>
+    <a href="${pageContext.request.contextPath}/LanguageServlet?lang=en" title="English" lang="en"
+       class="<%= Lang.isMalay(request) ? "" : "is-on" %>">EN</a>
+  </nav>
+
   <main class="stage">
     <form class="card <%= (!displayError.isEmpty()) ? "shake" : "" %>"
           id="card"
@@ -189,43 +198,43 @@
       <p class="lead" id="lead"><%= leadText %></p>
 
       <fieldset>
-        <legend class="sr">Saya log masuk sebagai</legend>
+        <legend class="sr"><%= Lang.t(request, "I am signing in as", "Saya log masuk sebagai") %></legend>
         <div class="pills">
           <label class="pill">
             <input type="radio" name="role" value="Parent" <%= "parent".equals(roleLower) ? "checked" : "" %>>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.800 4.600a5.500 5.500 0 0 0-7.800 0L12 5.700l-1-1.100a5.500 5.500 0 0 0-7.800 7.800l1 1.100L12 21l7.800-7.500 1-1.100a5.500 5.500 0 0 0 0-7.800z"/></svg>Parent</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.800 4.600a5.500 5.500 0 0 0-7.800 0L12 5.700l-1-1.100a5.500 5.500 0 0 0-7.800 7.800l1 1.100L12 21l7.800-7.500 1-1.100a5.500 5.500 0 0 0 0-7.800z"/></svg><%= Lang.t(request, "Parent", "Ibu Bapa") %></span>
           </label>
           <label class="pill">
             <input type="radio" name="role" value="Teacher" <%= "teacher".equals(roleLower) ? "checked" : "" %>>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.500 3.500a2.120 2.120 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Teacher</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.500 3.500a2.120 2.120 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><%= Lang.t(request, "Teacher", "Guru") %></span>
           </label>
           <label class="pill">
             <input type="radio" name="role" value="Admin" <%= "admin".equals(roleLower) ? "checked" : "" %>>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg>Admin</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/></svg><%= Lang.t(request, "Admin", "Pentadbir") %></span>
           </label>
         </div>
       </fieldset>
 
       <div class="field" id="f-user">
-        <label for="email">Email Address</label>
+        <label for="email"><%= Lang.t(request, "Email Address", "Alamat E-mel") %></label>
         <div class="control">
           <svg class="lead-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.500 7.500 8.500 6 8.500-6"/></svg>
           <input type="email" id="email" name="email" autocomplete="username" inputmode="email"
-                 value="<%= enteredEmail %>" placeholder="e.g. name@keedflix.com" required>
+                 value="<%= enteredEmail %>" placeholder="<%= Lang.t(request, "e.g.", "cth.") %> name@keedflix.com" required>
         </div>
       </div>
 
       <div class="field" id="f-pass">
-        <label for="password">Password</label>
+        <label for="password"><%= Lang.t(request, "Password", "Kata Laluan") %></label>
         <div class="control has-btn">
           <svg class="lead-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
-          <button type="button" class="peek" id="toggle" aria-pressed="false" aria-controls="password">Show</button>
+          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="<%= Lang.t(request, "Enter your password", "Masukkan kata laluan") %>" required>
+          <button type="button" class="peek" id="toggle" aria-pressed="false" aria-controls="password"><%= Lang.t(request, "Show", "Tunjuk") %></button>
         </div>
       </div>
 
       <div class="row">
-        <button type="button" class="link-btn" onclick="openForgotPasswordModal()">Forget Password</button>
+        <button type="button" class="link-btn" onclick="openForgotPasswordModal()"><%= Lang.t(request, "Forgot Password?", "Lupa Kata Laluan?") %></button>
       </div>
 
       <% if (successMessage != null && !successMessage.isBlank()) { %>
@@ -245,7 +254,7 @@
       <% } %>
 
       <button type="submit" class="go" id="go">
-        <span id="go-t">Sign in</span>
+        <span id="go-t"><%= Lang.t(request, "Sign in", "Log masuk") %></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
 
@@ -257,7 +266,7 @@
   <div id="forgotPasswordModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Reset Your Password</h3>
+        <h3><%= Lang.t(request, "Reset Your Password", "Set Semula Kata Laluan") %></h3>
         <button type="button" class="close-btn" onclick="closeForgotPasswordModal()">&times;</button>
       </div>
 
@@ -265,20 +274,20 @@
         <input type="hidden" name="action" value="resetPassword">
 
         <p class="modal-desc">
-          Enter the email address associated with your account. We'll send you a secure link to reset your password.
+          <%= Lang.t(request, "Enter the email address associated with your account. We'll send you a secure link to reset your password.", "Masukkan e-mel akaun anda. Kami akan hantar pautan untuk set semula kata laluan.") %>
         </p>
 
         <div class="field" style="margin-bottom: 0;">
-          <label for="resetEmail">Account Email</label>
+          <label for="resetEmail"><%= Lang.t(request, "Account Email", "E-mel Akaun") %></label>
           <div class="control">
             <svg class="lead-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.500 7.500 8.500 6 8.500-6"/></svg>
-            <input type="email" id="resetEmail" name="resetEmail" required placeholder="e.g. user@keedflix.com">
+            <input type="email" id="resetEmail" name="resetEmail" required placeholder="<%= Lang.t(request, "e.g.", "cth.") %> user@keedflix.com">
           </div>
         </div>
 
         <div class="modal-actions">
-          <button type="button" class="btn-cancel" onclick="closeForgotPasswordModal()">Cancel</button>
-          <button type="submit" class="btn-reset">Send Reset Link</button>
+          <button type="button" class="btn-cancel" onclick="closeForgotPasswordModal()"><%= Lang.t(request, "Cancel", "Batal") %></button>
+          <button type="submit" class="btn-reset"><%= Lang.t(request, "Send Reset Link", "Hantar Pautan") %></button>
         </div>
       </form>
     </div>
@@ -296,7 +305,7 @@
 
     // Reben bergerak: Reading, Writing, Counting
     var colors = ['#FF8FAB', '#2EC4B6', '#FFFDF8'];
-    var words = ['Reading', 'Writing', 'Counting'];
+    var words = ['<%= Lang.t(request, "Reading", "Membaca") %>', '<%= Lang.t(request, "Writing", "Menulis") %>', '<%= Lang.t(request, "Counting", "Mengira") %>'];
     var html = '';
     for (var half = 0; half < 2; half++) {
       for (var n = 0; n < 6; n++) {
@@ -316,25 +325,25 @@
     toggle.addEventListener('click', function () {
       var show = passEl.type === 'password';
       passEl.type = show ? 'text' : 'password';
-      toggle.textContent = show ? 'Hide' : 'Show';
+      toggle.textContent = show ? '<%= Lang.t(request, "Hide", "Sorok") %>' : '<%= Lang.t(request, "Show", "Tunjuk") %>';
       toggle.setAttribute('aria-pressed', String(show));
     });
 
     var roles = {
       Parent: {
-        badge: 'Parent Platform',
+        badge: '<%= Lang.t(request, "Parent Platform", "Platform Ibu Bapa") %>',
         cls: 'plat parent',
-        lead: 'Lihat perkembangan, bukti bergambar dan laporan anak anda.'
+        lead: "<%= Lang.t(request, "Follow your child's progress, photo evidence and reports.", "Lihat perkembangan, bukti bergambar dan laporan anak anda.") %>"
       },
       Teacher: {
-        badge: 'Teacher Platform',
+        badge: '<%= Lang.t(request, "Teacher Platform", "Platform Guru") %>',
         cls: 'plat teacher',
-        lead: 'Isi penilaian Reading, Writing & Counting dan hantar laporan bulanan.'
+        lead: "<%= Lang.t(request, "Record Reading, Writing & Counting assessments and send monthly reports.", "Isi penilaian Membaca, Menulis & Mengira dan hantar laporan bulanan.") %>"
       },
       Admin: {
-        badge: 'Admin Platform',
+        badge: '<%= Lang.t(request, "Admin Platform", "Platform Pentadbir") %>',
         cls: 'plat admin',
-        lead: 'Urus rekod murid, guru, kelas dan keseluruhan sistem Keedflix Centre.'
+        lead: "<%= Lang.t(request, "Manage students, teachers, classes and the whole Keedflix Centre system.", "Urus rekod murid, guru, kelas dan keseluruhan sistem Keedflix Centre.") %>"
       }
     };
 
@@ -367,12 +376,12 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var em = emailEl.value.trim();
-      if (!em) return fail('Sila masukkan e-mel anda.', emailEl);
-      if (!passEl.value) return fail('Sila masukkan kata laluan anda.', passEl);
+      if (!em) return fail('<%= Lang.t(request, "Please enter your email.", "Sila masukkan e-mel anda.") %>', emailEl);
+      if (!passEl.value) return fail('<%= Lang.t(request, "Please enter your password.", "Sila masukkan kata laluan anda.") %>', passEl);
 
       document.querySelectorAll('.field').forEach(function (f) { f.classList.remove('bad'); });
       btn.disabled = true;
-      goT.textContent = 'Signing in...';
+      goT.textContent = '<%= Lang.t(request, "Signing in...", "Sedang log masuk...") %>';
       form.submit();
     });
 

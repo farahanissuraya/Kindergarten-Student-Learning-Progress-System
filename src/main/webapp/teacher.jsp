@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="java.util.List"%>
 <%@ page import="java.util.Map"%>
 <%@ page import="bean.Class"%>
@@ -23,11 +24,11 @@
     String err = request.getParameter("error");
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pengurusan Guru - Keedsflix Centre</title>
+    <title><%= Lang.t(request, "Teacher Management", "Pengurusan Guru") %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacher.css?v=7">
 </head>
@@ -50,14 +51,14 @@
                 <!-- BAHAGIAN ATAS: TAJUK & BUTANG DAFTAR GURU -->
                 <div class="teacher-top-header">
                     <div>
-                        <div class="teacher-kicker">PENGURUSAN GURU</div>
-                        <h1 class="teacher-main-title">Guru</h1>
-                        <p class="teacher-subtitle">Guru yang didaftar, kelas yang dikendalikan dan tindakan.</p>
+                        <div class="teacher-kicker"><%= Lang.t(request, "TEACHER MANAGEMENT", "PENGURUSAN GURU") %></div>
+                        <h1 class="teacher-main-title"><%= Lang.t(request, "Teachers", "Guru") %></h1>
+                        <p class="teacher-subtitle"><%= Lang.t(request, "Registered teachers, their classes and actions.", "Guru yang didaftar, kelas yang dikendalikan dan tindakan.") %></p>
                     </div>
 
                     <a href="${pageContext.request.contextPath}/TeacherServlet?action=register" class="nb-pill-btn nb-btn-coral">
                         <%= IconUtil.icon("UserPlus", "icon-sm") %>
-                        <span>Daftar Guru</span>
+                        <span><%= Lang.t(request, "Register Teacher", "Daftar Guru") %></span>
                     </a>
                 </div>
 
@@ -65,44 +66,44 @@
                 <% if ("registered".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Akaun guru baharu berjaya didaftarkan ke dalam pangkalan data.</span>
+                        <span><%= Lang.t(request, "The new teacher account has been registered.", "Akaun guru baharu berjaya didaftarkan ke dalam pangkalan data.") %></span>
                     </div>
                 <% } else if ("updated".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Maklumat guru berjaya dikemaskini.</span>
+                        <span><%= Lang.t(request, "Teacher details updated.", "Maklumat guru berjaya dikemaskini.") %></span>
                     </div>
                 <% } else if ("deleted".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Rekod guru telah dipadam daripada sistem.</span>
+                        <span><%= Lang.t(request, "The teacher record has been deleted.", "Rekod guru telah dipadam daripada sistem.") %></span>
                     </div>
                 <% } else if (err != null) { %>
                     <div class="nb-alert-banner nb-alert-error">
                         <%= IconUtil.icon("AlertTriangle", "icon-sm") %>
-                        <span>Operasi tidak dapat dilengkapkan. Sila semak maklumat dan cuba lagi.</span>
+                        <span><%= Lang.t(request, "The action could not be completed. Please check the details and try again.", "Operasi tidak dapat dilengkapkan. Sila semak maklumat dan cuba lagi.") %></span>
                     </div>
                 <% } %>
 
                 <!-- KAD UTAMA: SENARAI GURU -->
                 <div class="teacher-list-card">
                     <div class="teacher-card-header">
-                        <h2 class="teacher-card-title">Senarai guru</h2>
-                        <span class="teacher-count-badge"><%= teacherList.size() %> GURU</span>
+                        <h2 class="teacher-card-title"><%= Lang.t(request, "Teacher list", "Senarai guru") %></h2>
+                        <span class="teacher-count-badge"><%= Lang.count(request, teacherList.size(), "TEACHER", "TEACHERS", "GURU") %></span>
                     </div>
 
                     <% if (teacherList.isEmpty()) { %>
                         <div style="padding: 28px; text-align: center; border: 2px dashed #CBD5E1; border-radius: 16px; color: #64748B; font-weight: 700;">
-                            Tiada rekod guru ditemui dalam jadual TEACHER.
+                            <%= Lang.t(request, "No teacher records found.", "Tiada rekod guru ditemui dalam jadual TEACHER.") %>
                         </div>
                     <% } else { %>
                         <div class="teacher-grid-head">
-                            <div>GURU</div>
-                            <div>ID STAF</div>
-                            <div>EMEL</div>
-                            <div>NO. TELEFON</div>
-                            <div>KELAS DIKENDALIKAN</div>
-                            <div>TINDAKAN</div>
+                            <div><%= Lang.t(request, "TEACHER", "GURU") %></div>
+                            <div><%= Lang.t(request, "STAFF ID", "ID STAF") %></div>
+                            <div><%= Lang.t(request, "EMAIL", "EMEL") %></div>
+                            <div><%= Lang.t(request, "PHONE NO.", "NO. TELEFON") %></div>
+                            <div><%= Lang.t(request, "CLASS", "KELAS DIKENDALIKAN") %></div>
+                            <div><%= Lang.t(request, "ACTIONS", "TINDAKAN") %></div>
                         </div>
 
                         <div class="teacher-rows-stack">
@@ -139,7 +140,7 @@
                                             </span>
                                         <% } else { %>
                                             <span class="class-status-pill class-pill-unassigned">
-                                                BELUM DITUGASKAN
+                                                <%= Lang.t(request, "NOT ASSIGNED", "BELUM DITUGASKAN") %>
                                             </span>
                                         <% } %>
                                     </div>
@@ -147,7 +148,7 @@
                                     <!-- Lajur Tindakan: Lihat profil | Edit | Padam -->
                                     <div class="row-actions-inline">
                                         <a href="${pageContext.request.contextPath}/TeacherServlet?action=view&id=<%= tid %>"
-                                           class="row-action-pill">Lihat profil</a>
+                                           class="row-action-pill"><%= Lang.t(request, "View profile", "Lihat profil") %></a>
 
                                         <a href="${pageContext.request.contextPath}/TeacherServlet?action=edit&id=<%= tid %>"
                                            class="row-action-pill">Edit</a>
@@ -155,8 +156,8 @@
                                         <button type="button"
                                                 class="row-action-pill row-action-danger"
                                                 onclick="openDeleteModal('<%= tid %>', '<%= tName.replace("'", "\\'") %>', '<%= staffCode %>')"
-                                                title="Padam guru">
-                                            Padam
+                                                title="<%= Lang.t(request, "Delete teacher", "Padam guru") %>">
+                                            <%= Lang.t(request, "Delete", "Padam") %>
                                         </button>
                                     </div>
                                 </div>
@@ -165,9 +166,9 @@
                     <% } %>
 
                     <div class="teacher-card-footer-note">
-                        <strong><%= assignedCount %> guru</strong> mengendalikan kelas,
-                        <strong><%= unassignedCount %> belum ditugaskan</strong>.
-                        Penugasan dan pertukaran guru dibuat di halaman Kelas. No. IC dan alamat dipaparkan pada profil guru.
+                        <strong><%= Lang.count(request, assignedCount, "teacher", "teachers", "guru") %></strong> <%= Lang.t(request, "with a class,", "mengendalikan kelas,") %>
+                        <strong><%= unassignedCount %> <%= Lang.t(request, "not assigned", "belum ditugaskan") %></strong>.
+                        <%= Lang.t(request, "Teachers are assigned and changed on the Classes page. IC number and address are shown in the teacher profile.", "Penugasan dan pertukaran guru dibuat di halaman Kelas. No. IC dan alamat dipaparkan pada profil guru.") %>
                     </div>
                 </div>
 
@@ -180,13 +181,13 @@
 <div class="nb-modal-overlay" id="deleteTeacherModal" onclick="closeModalOnBackdrop(event, 'deleteTeacherModal')">
     <div class="nb-modal-card" onclick="event.stopPropagation();">
         <div class="nb-modal-head">
-            <h3>Sahkan Pemadaman Guru</h3>
+            <h3><%= Lang.t(request, "Confirm Teacher Deletion", "Sahkan Pemadaman Guru") %></h3>
             <button type="button" class="nb-modal-close" onclick="closeModal('deleteTeacherModal')">&times;</button>
         </div>
 
         <p style="font-size: 0.86rem; font-weight: 600; color: #334155; line-height: 1.5; margin: 0 0 16px 0;">
-            Adakah anda pasti mahu memadam rekod <strong id="delTeacherLabel" style="color: #1E293B;"></strong>?
-            Sebarang kelas yang dikendalikan akan dinyahpautkan secara automatik dan tindakan ini tidak boleh dibatalkan.
+            <%= Lang.t(request, "Are you sure you want to delete the record of", "Adakah anda pasti mahu memadam rekod") %> <strong id="delTeacherLabel" style="color: #1E293B;"></strong>?
+            <%= Lang.t(request, "Any class they teach will be unlinked automatically and this action cannot be undone.", "Sebarang kelas yang dikendalikan akan dinyahpautkan secara automatik dan tindakan ini tidak boleh dibatalkan.") %>
         </p>
 
         <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">
@@ -194,8 +195,8 @@
             <input type="hidden" id="delTeacherID" name="teacherID" value="">
 
             <div class="nb-modal-footer">
-                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('deleteTeacherModal')">Batal</button>
-                <button type="submit" class="nb-pill-btn nb-btn-coral">Ya, Padam Guru</button>
+                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('deleteTeacherModal')"><%= Lang.t(request, "Cancel", "Batal") %></button>
+                <button type="submit" class="nb-pill-btn nb-btn-coral"><%= Lang.t(request, "Yes, Delete Teacher", "Ya, Padam Guru") %></button>
             </div>
         </form>
     </div>

@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="util.Lang"%>
 <%@ page import="bean.Class"%>
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
@@ -32,11 +33,11 @@
     String msg = request.getParameter("msg");
 %>
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="<%= Lang.get(request) %>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil Guru · <%= tName %> - Keedsflix Centre</title>
+    <title><%= Lang.t(request, "Teacher Profile", "Profil Guru") %> · <%= tName %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherProfile.css?v=2">
 </head>
@@ -59,13 +60,13 @@
                 <!-- PENGEPALA + GARIS PUTUS-PUTUS -->
                 <div class="tp-top-bar">
                     <div>
-                        <span class="tp-kicker-pill">PROFIL GURU</span>
+                        <span class="tp-kicker-pill"><%= Lang.t(request, "TEACHER PROFILE", "PROFIL GURU") %></span>
                         <h1 class="tp-main-title"><%= tName %></h1>
-                        <p class="tp-subtitle">Maklumat guru seperti yang didaftarkan dalam sistem.</p>
+                        <p class="tp-subtitle"><%= Lang.t(request, "Teacher details as registered in the system.", "Maklumat guru seperti yang didaftarkan dalam sistem.") %></p>
                     </div>
 
                     <a href="${pageContext.request.contextPath}/TeacherServlet" class="nb-pill-btn nb-btn-white">
-                        <span>&larr; Kembali ke senarai guru</span>
+                        <span>&larr; <%= Lang.t(request, "Back to teacher list", "Kembali ke senarai guru") %></span>
                     </a>
                 </div>
 
@@ -73,12 +74,12 @@
                 <% if ("updated".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Perubahan maklumat profil guru telah berjaya disimpan.</span>
+                        <span><%= Lang.t(request, "The teacher profile changes have been saved.", "Perubahan maklumat profil guru telah berjaya disimpan.") %></span>
                     </div>
                 <% } else if ("passReset".equals(msg)) { %>
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
-                        <span>Kata laluan baharu bagi guru ini telah ditetapkan semula.</span>
+                        <span><%= Lang.t(request, "The password for this teacher has been reset.", "Kata laluan baharu bagi guru ini telah ditetapkan semula.") %></span>
                     </div>
                 <% } %>
 
@@ -91,11 +92,11 @@
                             <div class="tp-hero-meta"><%= staffCode %> · <%= email %></div>
                             <% if (assignedClass != null) { %>
                                 <span class="tp-class-badge tp-badge-purple">
-                                    MENGENDALIKAN <%= assignedClass.getClassName().toUpperCase() %>
+                                    <%= Lang.t(request, "TEACHING", "MENGENDALIKAN") %> <%= assignedClass.getClassName().toUpperCase() %>
                                 </span>
                             <% } else { %>
                                 <span class="tp-class-badge tp-badge-amber">
-                                    BELUM DITUGASKAN KELAS
+                                    <%= Lang.t(request, "NO CLASS ASSIGNED", "BELUM DITUGASKAN KELAS") %>
                                 </span>
                             <% } %>
                         </div>
@@ -109,7 +110,7 @@
 
                         <button type="button" class="nb-pill-btn nb-btn-white" onclick="openModal('resetPassModal')">
                             <%= IconUtil.icon("KeyRound", "icon-xs") %>
-                            <span>Tetapkan semula kata laluan</span>
+                            <span><%= Lang.t(request, "Reset password", "Tetapkan semula kata laluan") %></span>
                         </button>
                     </div>
                 </div>
@@ -119,11 +120,11 @@
 
                     <!-- LAJUR KIRI: MAKLUMAT PERIBADI -->
                     <div class="tp-card">
-                        <h2 class="tp-card-title">Maklumat peribadi</h2>
+                        <h2 class="tp-card-title"><%= Lang.t(request, "Personal details", "Maklumat peribadi") %></h2>
 
                         <div class="tp-info-block">
                             <div class="tp-info-label">
-                                <%= IconUtil.icon("User", "icon-xs") %> NAMA PENUH
+                                <%= IconUtil.icon("User", "icon-xs") %> <%= Lang.t(request, "FULL NAME", "NAMA PENUH") %>
                             </div>
                             <div class="tp-info-value"><%= tName %></div>
                         </div>
@@ -131,14 +132,14 @@
                         <div class="tp-info-2col">
                             <div class="tp-info-block">
                                 <div class="tp-info-label">
-                                    <%= IconUtil.icon("CreditCard", "icon-xs") %> NO. KAD PENGENALAN (IC)
+                                    <%= IconUtil.icon("CreditCard", "icon-xs") %> <%= Lang.t(request, "IC NUMBER", "NO. KAD PENGENALAN (IC)") %>
                                 </div>
-                                <div class="tp-info-value">Tidak direkodkan</div>
+                                <div class="tp-info-value"><%= Lang.t(request, "Not recorded", "Tidak direkodkan") %></div>
                             </div>
 
                             <div class="tp-info-block">
                                 <div class="tp-info-label">
-                                    <%= IconUtil.icon("Phone", "icon-xs") %> NO. TELEFON
+                                    <%= IconUtil.icon("Phone", "icon-xs") %> <%= Lang.t(request, "PHONE NUMBER", "NO. TELEFON") %>
                                 </div>
                                 <div class="tp-info-value"><%= phone %></div>
                             </div>
@@ -146,16 +147,16 @@
 
                         <div class="tp-info-block">
                             <div class="tp-info-label">
-                                <%= IconUtil.icon("Mail", "icon-xs") %> ALAMAT EMEL
+                                <%= IconUtil.icon("Mail", "icon-xs") %> <%= Lang.t(request, "EMAIL ADDRESS", "ALAMAT EMEL") %>
                             </div>
                             <div class="tp-info-value"><%= email %></div>
                         </div>
 
                         <div class="tp-info-block" style="margin-bottom: 0;">
                             <div class="tp-info-label">
-                                <%= IconUtil.icon("MapPin", "icon-xs") %> ALAMAT
+                                <%= IconUtil.icon("MapPin", "icon-xs") %> <%= Lang.t(request, "ADDRESS", "ALAMAT") %>
                             </div>
-                            <div class="tp-info-value">Tidak direkodkan</div>
+                            <div class="tp-info-value"><%= Lang.t(request, "Not recorded", "Tidak direkodkan") %></div>
                         </div>
                     </div>
 
@@ -164,19 +165,19 @@
 
                         <!-- KAD AKAUN DAN STAF -->
                         <div class="tp-card">
-                            <h2 class="tp-card-title">Akaun dan staf</h2>
+                            <h2 class="tp-card-title"><%= Lang.t(request, "Account and staff", "Akaun dan staf") %></h2>
 
                             <div class="tp-info-2col">
                                 <div class="tp-info-block">
                                     <div class="tp-info-label">
-                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID STAF
+                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> <%= Lang.t(request, "STAFF ID", "ID STAF") %>
                                     </div>
                                     <div class="tp-info-value"><%= staffCode %></div>
                                 </div>
 
                                 <div class="tp-info-block">
                                     <div class="tp-info-label">
-                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> ID GURU
+                                        <%= IconUtil.icon("BadgeCheck", "icon-xs") %> <%= Lang.t(request, "TEACHER ID", "ID GURU") %>
                                     </div>
                                     <div class="tp-info-value"><%= teacherCode %></div>
                                 </div>
@@ -184,44 +185,44 @@
 
                             <div class="tp-info-block">
                                 <div class="tp-info-label">
-                                    <%= IconUtil.icon("ShieldCheck", "icon-xs") %> DIDAFTARKAN OLEH
+                                    <%= IconUtil.icon("ShieldCheck", "icon-xs") %> <%= Lang.t(request, "REGISTERED BY", "DIDAFTARKAN OLEH") %>
                                 </div>
                                 <div class="tp-info-value"><%= adminBadgeText %></div>
                             </div>
 
                             <div class="tp-info-block" style="margin-bottom: 0;">
                                 <div class="tp-info-label">
-                                    <%= IconUtil.icon("Lock", "icon-xs") %> KATA LALUAN
+                                    <%= IconUtil.icon("Lock", "icon-xs") %> <%= Lang.t(request, "PASSWORD", "KATA LALUAN") %>
                                 </div>
                                 <div class="tp-info-muted">
-                                    Disembunyikan. Guna Tetapkan semula kata laluan untuk menukarnya.
+                                    <%= Lang.t(request, "Hidden. Use Reset password to change it.", "Disembunyikan. Guna Tetapkan semula kata laluan untuk menukarnya.") %>
                                 </div>
                             </div>
                         </div>
 
                         <!-- KAD KELAS DIKENDALIKAN -->
                         <div class="tp-card">
-                            <h2 class="tp-card-title">Kelas dikendalikan</h2>
+                            <h2 class="tp-card-title"><%= Lang.t(request, "Class", "Kelas dikendalikan") %></h2>
 
                             <% if (assignedClass != null) { %>
                                 <div class="tp-class-box">
                                     <div>
                                         <div class="tp-class-name"><%= assignedClass.getClassName() %></div>
-                                        <div class="tp-class-sub">Sesi <%= assignedClass.getAcademicYear() %> · <%= studentCount %> murid</div>
+                                        <div class="tp-class-sub"><%= Lang.t(request, "Year", "Sesi") %> <%= assignedClass.getAcademicYear() %> · <%= Lang.count(request, studentCount, "student", "students", "murid") %></div>
                                     </div>
                                     <a href="${pageContext.request.contextPath}/StudentDirectoryServlet?classId=<%= assignedClass.getClassID() %>"
                                        class="nb-pill-btn nb-btn-white" style="padding: 7px 16px; font-size: 0.78rem;">
-                                        Lihat kelas
+                                        <%= Lang.t(request, "View class", "Lihat kelas") %>
                                     </a>
                                 </div>
                             <% } else { %>
                                 <div class="tp-class-box" style="background-color: #FAF6F0;">
-                                    <div class="tp-class-sub" style="margin: 0;">Guru ini belum ditugaskan ke mana-mana kelas.</div>
+                                    <div class="tp-class-sub" style="margin: 0;"><%= Lang.t(request, "This teacher is not assigned to any class yet.", "Guru ini belum ditugaskan ke mana-mana kelas.") %></div>
                                 </div>
                             <% } %>
 
                             <div class="tp-card-note">
-                                Penukaran guru kelas dibuat di halaman Kelas.
+                                <%= Lang.t(request, "Class teachers are changed on the Classes page.", "Penukaran guru kelas dibuat di halaman Kelas.") %>
                             </div>
                         </div>
 
@@ -237,7 +238,7 @@
 <div class="nb-modal-overlay" id="resetPassModal" onclick="closeModalOnBackdrop(event, 'resetPassModal')">
     <div class="nb-modal-card" onclick="event.stopPropagation();">
         <div class="nb-modal-head">
-            <h3>Tetapkan Semula Kata Laluan</h3>
+            <h3><%= Lang.t(request, "Reset Password", "Tetapkan Semula Kata Laluan") %></h3>
             <button type="button" class="nb-modal-close" onclick="closeModal('resetPassModal')">&times;</button>
         </div>
 
@@ -247,17 +248,17 @@
             <input type="hidden" name="returnTo" value="view">
 
             <p style="font-size: 0.84rem; font-weight: 600; color: #475569; margin: 0 0 14px 0;">
-                Masukkan kata laluan baharu bagi <strong style="color: #1E293B;"><%= tName %></strong>:
+                <%= Lang.t(request, "Enter a new password for", "Masukkan kata laluan baharu bagi") %> <strong style="color: #1E293B;"><%= tName %></strong>:
             </p>
 
             <div class="tp-form-group" style="margin-bottom: 0;">
-                <label for="newPassword">Kata Laluan Baharu *</label>
-                <input type="password" id="newPassword" name="newPassword" class="tp-pill-input" placeholder="Minimum 6 aksara" required>
+                <label for="newPassword"><%= Lang.t(request, "New Password *", "Kata Laluan Baharu *") %></label>
+                <input type="password" id="newPassword" name="newPassword" class="tp-pill-input" placeholder="<%= Lang.t(request, "Minimum 6 characters", "Minimum 6 aksara") %>" required>
             </div>
 
             <div class="nb-modal-footer">
-                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('resetPassModal')">Batal</button>
-                <button type="submit" class="nb-pill-btn nb-btn-yellow">Simpan Kata Laluan</button>
+                <button type="button" class="nb-pill-btn nb-btn-white" onclick="closeModal('resetPassModal')"><%= Lang.t(request, "Cancel", "Batal") %></button>
+                <button type="submit" class="nb-pill-btn nb-btn-yellow"><%= Lang.t(request, "Save Password", "Simpan Kata Laluan") %></button>
             </div>
         </form>
     </div>

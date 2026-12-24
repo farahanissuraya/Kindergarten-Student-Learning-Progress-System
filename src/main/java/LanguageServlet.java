@@ -43,6 +43,10 @@ public class LanguageServlet extends HttpServlet {
                     || path.endsWith("/LanguageServlet")) {
                 return home;
             }
+            // Halaman log masuk: buang mesej ralat lama daripada URL
+            if (path.endsWith("/login.jsp") || path.endsWith("/LoginServlet")) {
+                return home;
+            }
             return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
         } catch (IllegalArgumentException e) {
             return home;

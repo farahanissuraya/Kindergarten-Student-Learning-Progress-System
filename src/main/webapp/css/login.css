@@ -107,6 +107,22 @@ img { max-width: 100%; }
 .track i { flex: none; width: 11px; height: 11px; border: 2.5px solid var(--ink); background: var(--c); transform: rotate(45deg); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
+/* ---------- Pilihan Bahasa BM / EN ---------- */
+.lang-switch {
+  position: fixed; z-index: 3;
+  top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; gap: 2px; padding: 3px;
+  background: #fff; border: 2px solid var(--ink); border-radius: 999px;
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+}
+.lang-switch a {
+  min-width: 38px; padding: 6px 10px; border-radius: 999px;
+  color: var(--ink); font-size: 12px; font-weight: 800; text-align: center; text-decoration: none;
+}
+.lang-switch a:hover { background: var(--cream); }
+.lang-switch a.is-on { background: #80ED99; }
+.lang-switch a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
 /* ---------- Kad Log Masuk (Saiz Kompak) ---------- */
 .stage { position: relative; z-index: 2; width: min(415px, 100%); }
 

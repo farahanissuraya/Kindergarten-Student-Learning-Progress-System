@@ -4,6 +4,7 @@ import dao.LearningProgressDAO;
 import dao.ParentDAO;
 import dao.StudentDAO;
 import util.DatabaseConnection;
+import util.Lang;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -35,7 +36,8 @@ public class StudentDirectoryServlet extends HttpServlet {
         progressDAO = new LearningProgressDAO();
     }
 
-    private void loadClassDetails(Map<Integer, String> classMap,
+    private void loadClassDetails(HttpServletRequest request,
+                                  Map<Integer, String> classMap,
                                   Map<Integer, String> classTeacherMap,
                                   Map<Integer, Integer> classAgeMap,
                                   List<Student> allStudents) {
@@ -52,8 +54,8 @@ public class StudentDirectoryServlet extends HttpServlet {
                 String cname = rs.getString("className");
                 String tname = rs.getString("teacherName");
 
-                classMap.put(cid, cname != null ? cname : "Kelas " + cid);
-                classTeacherMap.put(cid, (tname != null && !tname.trim().isEmpty()) ? tname : "Belum Ditetapkan");
+                classMap.put(cid, cname != null ? cname : Lang.t(request, "Class ", "Kelas ") + cid);
+                classTeacherMap.put(cid, (tname != null && !tname.trim().isEmpty()) ? tname : Lang.t(request, "Not Assigned", "Belum Ditetapkan"));
 
                 // Padankan umur kohort berdasarkan murid dalam kelas atau nama kelas (4A -> 4, 5B -> 5, 6C -> 6)
                 int cohortAge = 0;
@@ -97,7 +99,7 @@ public class StudentDirectoryServlet extends HttpServlet {
             Map<Integer, String> classMap = new LinkedHashMap<>();
             Map<Integer, String> classTeacherMap = new LinkedHashMap<>();
             Map<Integer, Integer> classAgeMap = new LinkedHashMap<>();
-            loadClassDetails(classMap, classTeacherMap, classAgeMap, allStudents);
+            loadClassDetails(request, classMap, classTeacherMap, classAgeMap, allStudents);
 
             int totalLogs = progressDAO.getTotalLogsCount();
 
@@ -160,8 +162,8 @@ public class StudentDirectoryServlet extends HttpServlet {
             response.setContentType("text/html;charset=UTF-8");
             PrintWriter out = response.getWriter();
             out.println("<div style='background:#FFE3E3; padding:20px; border:3px solid #FF6B6B; border-radius:12px; margin:20px; font-family:sans-serif;'>");
-            out.println("<h2 style='color:#D10000; margin-top:0;'>Ralat Sistem Dikesan (StudentDirectoryServlet)!</h2>");
-            out.println("<h3>Mesej Ralat: " + e.getMessage() + "</h3>");
+            out.println("<h2 style='color:#D10000; margin-top:0;'>" + Lang.t(request, "System Error", "Ralat Sistem Dikesan") + " (StudentDirectoryServlet)!</h2>");
+            out.println("<h3>" + Lang.t(request, "Error message: ", "Mesej Ralat: ") + e.getMessage() + "</h3>");
             out.println("<pre style='background:#FFF; padding:12px; border:1px solid #CCC; overflow-x:auto;'>");
             e.printStackTrace(out);
             out.println("</pre>");

@@ -77,12 +77,14 @@
         .dropdown-btn:hover { background-color: #FFF9E6; }
         .dropdown-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px 0px #2D3436; }
         
-        .dropdown-menu {
+        /* .dropdown-container di hadapan: supaya .dropdown-menu dalam header.css tidak menyembunyikan menu ini */
+        .dropdown-container .dropdown-menu {
+            width: auto; opacity: 1; visibility: visible; transform: none;
             position: absolute; top: 110%; left: 0; right: 0; background-color: #FFFFFF; 
             border: 3px solid #2D3436; border-radius: 24px; box-shadow: 6px 6px 0px 0px #2D3436; 
             padding: 16px; z-index: 40; display: none; max-height: 320px; overflow-y: auto;
         }
-        .dropdown-menu.show { display: block; }
+        .dropdown-container .dropdown-menu.show { display: block; }
         
         .student-option {
             width: 100%; display: flex; align-items: center; justify-content: space-between; 

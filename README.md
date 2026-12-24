@@ -1,48 +1,68 @@
 # 🎓 Kindergarten Student Learning Progress System for Keedflix Centre
 
-> A web-based management and progress tracking system designed for **Keedflix Centre** to streamline student enrollment, track  learning progress, and facilitate parent-teacher interaction.
+> A web-based management and progress tracking system designed for **Keedflix Centre** to streamline student enrollment, track learning progress, and facilitate parent-teacher interaction.
 
+## 📑 Table of Contents
+
+- [Project Overview](#project-overview)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Database Schema](#database-schema)
+- [Author](#author)
+
+<a id="project-overview"></a>
 
 ## 📌 Project Overview
 
-**Keedflix Centre System** is built to solve the inefficiencies of manual student record-keeping and progress reporting. By digitizing student profile management, class management, and learning achievements (Reading, Writing, and Counting), this system provides real-time insights for teachers and administrators while keeping parents informed.
+The **Kindergarten Student Learning Progress System** is built to solve the inefficiencies of manual student record-keeping and progress reporting at Keedflix Centre. By digitizing student profiles, class management, and learning achievements in reading, writing, and counting, the system gives teachers and administrators real-time insights while keeping parents informed.
 
-### Key Features
+<a id="key-features"></a>
 
-* **Centralized Dashboard**: High-level overview of student enrollment metrics, class progress averages, and activity logs.
-* **Student & Parent Enrollment**: Multi-step registration portal for linking parent credentials with student profiles.
-* **Student Directory**: Quick search, filtering by class, and printable student rosters.
-* **Learning Progress Tracking**: Detailed evaluation metrics for early learning skills including Phonics, Reading Levels, Letter Tracing, and Shape/Number Recognition.
-* **User Profile Management**: Self-service profile updates with role-based accessibility for Admin, Teachers, and Parents.
+## ✨ Key Features
 
+- **Centralized Dashboard**: High-level overview of student enrollment metrics, average class progress, and activity logs.
+- **Student and Parent Enrollment**: Multi-step registration portal that links parent credentials to student profiles.
+- **Student Directory**: Quick search, filtering by class, and printable student rosters.
+- **Learning Progress Tracking**: Topics, ratings, statuses, and teacher comments for reading, writing, and counting, with progress percentages and recommendations for learning at home.
+- **Parent-Teacher Chat**: Direct messaging between parents and teachers, with read status for each message.
+- **News and Announcements**: News posts with categories, attachments, target audiences, and pinning for important updates.
+- **User Profile Management**: Self-service profile updates with role-based access for admins, teachers, and parents.
 
-## 🛠️ Tech Stack & Architecture
+<a id="tech-stack"></a>
 
-* **Backend**: Java Servlets, JSP (JavaServer Pages)
-* **Database**: Oracle Database (DBMS)
-* **Frontend**: HTML5, CSS3 (*Neobrutalism UI style*), JavaScript
-* **Web Server**: Apache Tomcat
-* **IDE / Tools**: Eclipse IDE, Git
+## 🛠️ Tech Stack
 
+| Layer | Technology |
+| --- | --- |
+| Backend | Java Servlets, JSP (JavaServer Pages) |
+| Database | Oracle Database |
+| Frontend | HTML5, CSS3 (*neobrutalism UI style*), JavaScript |
+| Web Server | Apache Tomcat |
+| IDE and Tools | Eclipse IDE, Git |
 
-## 🗄️ Database Schema Summary
+<a id="database-schema"></a>
 
-The system database runs on **Oracle DBMS** and consists of 11 normalized tables:
+## 🗄️ Database Schema
 
-1. **Teacher**: Admin and teacher credentials, contact info, and role access.
-2. **Parent**: Contact details and personal profiles of parents.
-3. **Student**: Student profiles, age, class assignments, and parent linkages.
-4. **Class**: Classroom details and academic year allocations.
-5. **Chat**: Communication logs between parents and teachers.
-6. **News**: Announcements and  news posts.
-7. **LearningProgress**: Achievement metrics, status logs, and percentages.
-8. **Learning**: Master categories for curriculum fields.
-9. **Reading**: Phonics status and reading level evaluations.
-10. **Writing**: Letter tracing and writing exercise metrics.
-11. **Counting**: Number ranges, object counting, and shape recognition records.
+The system runs on **Oracle Database** and consists of 9 tables:
+
+| No. | Table | Description |
+| --- | --- | --- |
+| 1 | `Staff` | Parent entity for teachers and admins, storing staff IDs and roles |
+| 2 | `Admin` | Staff members who manage teachers |
+| 3 | `Teacher` | Teacher login credentials, contact information, and assigned admin |
+| 4 | `Parent` | Parent login credentials, contact details, and personal profiles |
+| 5 | `Student` | Student profiles, ages, class assignments, and parent links |
+| 6 | `Class` | Class names, academic years, and assigned teachers |
+| 7 | `LearningProgress` | Topics, ratings, statuses, and comments for reading, writing, and counting, plus progress percentages and home recommendations |
+| 8 | `Chat` | Messages between parents and teachers, including sent time and read status |
+| 9 | `News` | News posts with categories, attachments, target audiences, and pinned status |
+
+<a id="author"></a>
 
 ## 👤 Author
 
-* **Farahanis Suraya Binti Ahmad Kamal**
-* *2025159901*
-* *Final year student of Information System Engineering in UiTM Jasin, Melaka, Malaysia*
+**Farahanis Suraya Binti Ahmad Kamal**
+
+- Student ID: 2025159901
+- Final-year Information Systems Engineering student at UiTM Jasin, Melaka, Malaysia

@@ -232,7 +232,7 @@ html, body {
 }
 
 /* ===== JADUAL (GRID) ===== */
-.cl-grid-classes { grid-template-columns: 1.15fr 1fr 1.6fr 1.5fr; }
+.cl-grid-classes { grid-template-columns: 1.1fr 0.85fr 1.25fr 2.35fr; }
 .cl-grid-students { grid-template-columns: 2fr 1.25fr 1fr 1.08fr; }
 
 .cl-thead {
@@ -559,6 +559,29 @@ html, body {
     .cl-field-row { grid-template-columns: 1fr; }
 }
 
+/* Butang ikon Edit dan Padam */
+.cl-icon-group { display: inline-flex; gap: 8px; }
+.cl-icon-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--cl-white);
+    border: 2.5px solid var(--cl-dark);
+    border-radius: 50%;
+    color: var(--cl-dark);
+    cursor: pointer;
+}
+.cl-icon-btn .cl-svg { width: 17px; height: 17px; }
+.cl-icon-btn:hover { background: var(--cl-yellow-soft); }
+.cl-icon-danger:hover { background: var(--cl-coral); }
+.cl-icon-btn:focus-visible { outline: 3px solid var(--cl-purple); outline-offset: 2px; }
+
+/* Teks dalam dialog Edit dan Padam */
+.cl-modal-text { font-size: 0.92rem; font-weight: 500; line-height: 1.55; margin-top: 14px; overflow-wrap: anywhere; }
+.cl-modal-note { margin: 14px 0 0; }
+
 /* Bilangan murid dan had kelas */
 .cl-seat { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
 
@@ -578,3 +601,110 @@ html, body {
 .cl-options-head { margin-top: 6px; font-size: 0.88rem; font-weight: 800; color: var(--cl-dark); }
 .cl-options-head:first-child { margin-top: 0; }
 .cl-options-none { font-size: 0.86rem; font-weight: 600; color: var(--cl-muted); }
+
+/* Kotak pengesahan padam kelas (gaya sama seperti teacher.css dan news.css) */
+.nb-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 2.5px solid #2D3436;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #2D3436;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px #2D3436;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.nb-pill-btn:hover {
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 4.5px 4.5px 0px #2D3436;
+}
+
+.nb-pill-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px #2D3436;
+}
+
+.nb-btn-coral { background-color: #FF8598; }
+.nb-btn-coral:hover { background-color: #FF7086; }
+.nb-btn-white { background-color: #FFFFFF; }
+.nb-btn-white:hover { background-color: #FAF6F0; }
+
+.nb-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background-color: rgba(30, 41, 59, 0.55);
+    backdrop-filter: blur(2px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.nb-modal-overlay.show {
+    display: flex;
+}
+
+.nb-modal-card {
+    background-color: #FFFDF8;
+    border: 3px solid #2D3436;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 7px 7px 0px #2D3436;
+}
+
+.nb-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px dashed #CBD5E1;
+}
+
+.nb-modal-head h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #1E293B;
+}
+
+.nb-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #2D3436;
+    background-color: #FF8598;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.nb-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.nb-modal-text {
+    margin: 0 0 16px 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.nb-pill-btn[hidden] { display: none; }

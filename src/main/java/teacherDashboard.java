@@ -45,8 +45,8 @@ public class teacherDashboard extends HttpServlet {
 
         String teacherName = "Eleanor Ward";
         String teacherTitle = Lang.t(request, "Class Teacher", "Guru Kelas");
-        String className = "Kindergarten 3B";
-        int classId = 1;
+        String className = Lang.t(request, "No class assigned", "Belum ada kelas");
+        int classId = 0;
 
         List<Map<String, Object>> students = new ArrayList<>();
         Map<String, Object> currentStudent = new HashMap<>();
@@ -57,7 +57,7 @@ public class teacherDashboard extends HttpServlet {
         try (Connection conn = DatabaseConnection.getConnection()) {
             if (conn != null) {
                 // 1. Dapatkan maklumat guru
-                String sqlTeacher = "SELECT teacherName, classID FROM TEACHER WHERE teacherID = ?";
+                String sqlTeacher = "SELECT teacherName FROM TEACHER WHERE teacherID = ?";
                 try (PreparedStatement ps = conn.prepareStatement(sqlTeacher)) {
                     ps.setInt(1, teacherId);
                     try (ResultSet rs = ps.executeQuery()) {
@@ -66,17 +66,18 @@ public class teacherDashboard extends HttpServlet {
                             if (tName != null && !tName.trim().isEmpty()) {
                                 teacherName = tName.trim();
                             }
-                            classId = rs.getInt("classID");
                         }
                     }
                 }
 
-                if (classId > 0) {
-                    String sqlClass = "SELECT className FROM CLASS WHERE classID = ?";
-                    try (PreparedStatement ps = conn.prepareStatement(sqlClass)) {
-                        ps.setInt(1, classId);
-                        try (ResultSet rs = ps.executeQuery()) {
-                            if (rs.next() && rs.getString("className") != null) {
+                // Kelas guru disimpan dalam jadual CLASS, bukan TEACHER
+                String sqlClass = "SELECT classID, className FROM CLASS WHERE teacherID = ? ORDER BY classID";
+                try (PreparedStatement ps = conn.prepareStatement(sqlClass)) {
+                    ps.setInt(1, teacherId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            classId = rs.getInt("classID");
+                            if (rs.getString("className") != null) {
                                 className = rs.getString("className").trim();
                             }
                         }
@@ -142,7 +143,7 @@ public class teacherDashboard extends HttpServlet {
 
                 // 4. Kira jumlah rekod pemerhatian dan pencapaian daripada LEARNINGPROGRESS
                 String sqlMetrics = "SELECT COUNT(*) AS total_obs, " +
-                                    "SUM(CASE WHEN NVL(progressPercentage, 0) >= 80 THEN 1 ELSE 0 END) AS total_miles " +
+                                    "SUM(CASE WHEN " + dao.LearningProgressDAO.PERCENT_SQL + " >= 80 THEN 1 ELSE 0 END) AS total_miles " +
                                     "FROM LEARNINGPROGRESS lp " +
                                     "JOIN STUDENT s ON lp.studentID = s.studentID " +
                                     "WHERE (? <= 0 OR s.classID = ?)";

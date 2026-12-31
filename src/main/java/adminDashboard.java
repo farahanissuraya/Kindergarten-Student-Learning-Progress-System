@@ -165,13 +165,19 @@ public class adminDashboard extends HttpServlet {
 
                 // 3. Dapatkan purata penguasaan 3 teras (Membaca, Menulis, Mengira) mengikut kelas
                 String sqlRadar =
+                    // Purata setiap murid dahulu, kemudian purata kelas (setiap murid dikira sama berat)
                     "SELECT c.classID, c.className, " +
-                    "       ROUND(AVG(lp.readingRating), 1) AS avgRead, " +
-                    "       ROUND(AVG(lp.writingRating), 1) AS avgWrite, " +
-                    "       ROUND(AVG(lp.countingRating), 1) AS avgCount " +
-                    "FROM CLASS c " +
-                    "LEFT JOIN STUDENT s ON s.classID = c.classID " +
-                    "LEFT JOIN LEARNINGPROGRESS lp ON lp.studentID = s.studentID " +
+                    "       ROUND(AVG(m.avgR), 1) AS avgRead, " +
+                    "       ROUND(AVG(m.avgW), 1) AS avgWrite, " +
+                    "       ROUND(AVG(m.avgC), 1) AS avgCount " +
+                    "FROM CLASS c JOIN (" +
+                    "  SELECT s.classID, s.studentID, " +
+                    "         AVG(NULLIF(lp.readingRating, 0)) AS avgR, " +
+                    "         AVG(NULLIF(lp.writingRating, 0)) AS avgW, " +
+                    "         AVG(NULLIF(lp.countingRating, 0)) AS avgC " +
+                    "  FROM STUDENT s JOIN LEARNINGPROGRESS lp ON lp.studentID = s.studentID " +
+                    "  GROUP BY s.classID, s.studentID" +
+                    ") m ON m.classID = c.classID " +
                     "GROUP BY c.classID, c.className " +
                     "ORDER BY c.classID ASC";
 
@@ -191,9 +197,9 @@ public class adminDashboard extends HttpServlet {
                             HashMap<String, Object> sr = new HashMap<>();
                             sr.put("shortName", shortClassLabel(cname));
                             sr.put("fullName", cname);
-                            sr.put("read", rVal > 0 ? rVal : 3.0);
-                            sr.put("write", wVal > 0 ? wVal : 3.0);
-                            sr.put("count", cVal > 0 ? cVal : 3.5);
+                            sr.put("read", rVal);
+                            sr.put("write", wVal);
+                            sr.put("count", cVal);
                             sr.put("stroke", paletteColors[idx % 3]);
                             sr.put("fill", paletteFills[idx % 3]);
                             sr.put("shape", shapeTypes[idx % 3]);

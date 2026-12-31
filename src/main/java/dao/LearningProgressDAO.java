@@ -15,6 +15,29 @@ import java.util.Map;
 
 public class LearningProgressDAO {
 
+    // ==========================================
+    // FORMULA PERATUS (satu formula untuk semua halaman)
+    //   Peratus = purata skor (Membaca, Menulis, Mengira) x 20
+    //   Contoh: skor 4, 3, 5 -> purata 4.0 -> 80%
+    //   Skor kosong (belum dinilai) tidak dikira dalam purata.
+    // ==========================================
+    public static double percentage(int reading, int writing, int counting) {
+        int sum = 0;
+        int assessed = 0;
+        for (int score : new int[] {reading, writing, counting}) {
+            if (score > 0) {
+                sum += score;
+                assessed++;
+            }
+        }
+        return assessed == 0 ? 0.0 : Math.round(sum * 200.0 / assessed) / 10.0;
+    }
+
+    /** Formula yang sama dalam SQL. Hasilnya NULL jika tiada skor, jadi AVG akan abaikan rekod itu. */
+    public static final String PERCENT_SQL =
+            "((NVL(readingRating, 0) + NVL(writingRating, 0) + NVL(countingRating, 0)) * 20 / " +
+            "NULLIF(SIGN(NVL(readingRating, 0)) + SIGN(NVL(writingRating, 0)) + SIGN(NVL(countingRating, 0)), 0))";
+
     // Kaedah bantuan untuk memetakan ResultSet ke objek LearningProgress
     private LearningProgress mapRowToProgress(ResultSet rs, String dateColName) throws SQLException {
         LearningProgress progress = new LearningProgress();
@@ -38,7 +61,9 @@ public class LearningProgressDAO {
         progress.setCountingStatus(rs.getString("countingStatus"));
         progress.setCountingComment(rs.getString("countingComment"));
 
-        progress.setProgressPercentage(rs.getDouble("progressPercentage"));
+        // Dikira semula daripada skor, bukan nilai lama yang disimpan dalam database
+        progress.setProgressPercentage(percentage(
+                progress.getReadingRating(), progress.getWritingRating(), progress.getCountingRating()));
         progress.setHomeRecommendation(rs.getString("homeRecommendation"));
         return progress;
     }
@@ -100,7 +125,8 @@ public class LearningProgressDAO {
             pstmt.setString(idx++, progress.getCountingStatus());
             pstmt.setString(idx++, progress.getCountingComment());
 
-            pstmt.setDouble(idx++, progress.getProgressPercentage());
+            pstmt.setDouble(idx++, percentage(
+                    progress.getReadingRating(), progress.getWritingRating(), progress.getCountingRating()));
             pstmt.setString(idx++, progress.getHomeRecommendation());
 
             return pstmt.executeUpdate() > 0;
@@ -178,7 +204,8 @@ public class LearningProgressDAO {
             pstmt.setString(13, progress.getCountingStatus());
             pstmt.setString(14, progress.getCountingComment());
 
-            pstmt.setDouble(15, progress.getProgressPercentage());
+            pstmt.setDouble(15, percentage(
+                    progress.getReadingRating(), progress.getWritingRating(), progress.getCountingRating()));
             pstmt.setString(16, progress.getHomeRecommendation());
             pstmt.setInt(17, progress.getProgressID());
 
@@ -216,7 +243,7 @@ public class LearningProgressDAO {
     // ==========================================
     public Map<Integer, Double> getAvgProgressMap() throws Exception {
         Map<Integer, Double> progressMap = new HashMap<>();
-        String sql = "SELECT studentID, NVL(AVG(progressPercentage), 0) AS avgProgress FROM LEARNINGPROGRESS GROUP BY studentID";
+        String sql = "SELECT studentID, NVL(AVG(" + PERCENT_SQL + "), 0) AS avgProgress FROM LEARNINGPROGRESS GROUP BY studentID";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
@@ -229,6 +256,29 @@ public class LearningProgressDAO {
             e.printStackTrace();
         }
         return progressMap;
+    }
+
+    /** Purata skor sebenar setiap murid: {membaca, menulis, mengira}. Skor 0 (belum dinilai) tidak dikira. */
+    public Map<Integer, double[]> getDomainAvgMap() {
+        Map<Integer, double[]> domainMap = new HashMap<>();
+        String sql = "SELECT studentID, " +
+                     "NVL(AVG(NULLIF(readingRating, 0)), 0) AS avgRead, " +
+                     "NVL(AVG(NULLIF(writingRating, 0)), 0) AS avgWrite, " +
+                     "NVL(AVG(NULLIF(countingRating, 0)), 0) AS avgCount " +
+                     "FROM LEARNINGPROGRESS GROUP BY studentID";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                domainMap.put(rs.getInt("studentID"), new double[] {
+                    rs.getDouble("avgRead"), rs.getDouble("avgWrite"), rs.getDouble("avgCount")
+                });
+            }
+        } catch (Exception e) {
+            System.err.println("Ralat getDomainAvgMap: " + e.getMessage());
+            e.printStackTrace();
+        }
+        return domainMap;
     }
 
     public int getTotalLogsCount() {
@@ -365,7 +415,7 @@ public class LearningProgressDAO {
                      "progressPercentage, homeRecommendation " +
                      "FROM LEARNINGPROGRESS " +
                      "WHERE studentID = ? AND TO_CHAR(progressDate, 'dd-MM-yyyy') = ? " +
-                     "ORDER BY progressID ASC";
+                     "ORDER BY progressID DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {

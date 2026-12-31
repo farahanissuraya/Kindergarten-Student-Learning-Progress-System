@@ -106,7 +106,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/class.css?v=6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/class.css?v=8">
 </head>
 <body>
 

@@ -123,6 +123,40 @@ public class StudentDAO {
         return false;
     }
 
+    /**
+     * Kemas kini murid dan penjaganya serentak: dua-dua disimpan, atau tiada langsung.
+     * Kata laluan penjaga tidak disentuh.
+     */
+    public void updateStudentAndParent(Student student, bean.Parent parent) throws Exception {
+        String sqlStudent = "UPDATE STUDENT SET studentName = ?, studentAge = ?, classID = ?, studentIC = ?, studentGender = ? WHERE studentID = ?";
+        String sqlParent = "UPDATE PARENT SET parentName = ?, parentEmail = ?, parentPhoneNumber = ?, parentAddress = ? WHERE parentID = ?";
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sqlStudent);
+                 PreparedStatement pp = conn.prepareStatement(sqlParent)) {
+                ps.setString(1, student.getStudentName());
+                ps.setInt(2, student.getStudentAge());
+                ps.setInt(3, student.getClassID());
+                ps.setString(4, student.getStudentIC());
+                ps.setString(5, student.getStudentGender());
+                ps.setInt(6, student.getStudentID());
+                ps.executeUpdate();
+
+                pp.setString(1, parent.getParentName());
+                pp.setString(2, parent.getParentEmail());
+                pp.setString(3, parent.getParentPhoneNumber());
+                pp.setString(4, parent.getParentAddress());
+                pp.setInt(5, parent.getParentID());
+                pp.executeUpdate();
+
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
     public boolean deleteStudent(int studentID) throws Exception {
         String sql = "DELETE FROM STUDENT WHERE studentID = ?";
         try (Connection conn = DatabaseConnection.getConnection();

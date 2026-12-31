@@ -71,13 +71,9 @@ public class ReportDetailServlet extends HttpServlet {
                 ? dao.getRecordsByStudentAndDate(studentID, reportDate)
                 : Collections.emptyList();
 
-        double totalPct = 0;
         String assessorName = "Ms. Clara Davis";
 
         if (records != null && !records.isEmpty()) {
-            for (LearningProgress r : records) {
-                totalPct += r.getProgressPercentage();
-            }
             int tid = records.get(0).getTeacherID();
             if (tid > 0) {
                 String tName = fetchTeacherNameById(tid);
@@ -89,7 +85,7 @@ public class ReportDetailServlet extends HttpServlet {
 
         int avgPercentage = (records == null || records.isEmpty())
                 ? 0
-                : (int) Math.round(totalPct / records.size());
+                : (int) Math.round(records.get(0).getProgressPercentage());   // rekod yang dipaparkan
         boolean isLatest = isSameDate(latestDate, reportDate);
 
         request.setAttribute("student", student);

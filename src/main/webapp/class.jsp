@@ -101,7 +101,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/class.css?v=6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/class.css?v=8">
 </head>
 <body>
 
@@ -139,6 +139,12 @@
                 <% } %>
                 <% if ("added".equals(msg)) { %>
                     <div class="cl-alert cl-alert-success"><%= Lang.t(request, "New class added.", "Kelas baharu berjaya ditambah.") %></div>
+                <% } else if ("updated".equals(msg)) { %>
+                    <div class="cl-alert cl-alert-success"><%= Lang.t(request, "Class details updated.", "Maklumat kelas berjaya dikemas kini.") %></div>
+                <% } else if ("deleted".equals(msg)) { %>
+                    <div class="cl-alert cl-alert-success"><%= Lang.t(request, "Class deleted.", "Kelas berjaya dipadam.") %></div>
+                <% } else if ("hasStudents".equals(err)) { %>
+                    <div class="cl-alert cl-alert-error"><%= Lang.t(request, "This class still has students, so it cannot be deleted. Move the students to another class first.", "Kelas ini masih ada murid, jadi tidak boleh dipadam. Pindahkan murid ke kelas lain dahulu.") %></div>
                 <% } else if ("changed".equals(msg)) { %>
                     <div class="cl-alert cl-alert-success"><%= Lang.t(request, "Class teacher changed.", "Guru kelas berjaya ditukar.") %></div>
                 <% } else if ("swapped".equals(msg)) { %>
@@ -216,6 +222,24 @@
                                             onclick="openTeacherDialog(this, 'list')">
                                         <%= hasTeacher ? Lang.t(request, "Change teacher", "Tukar guru") : Lang.t(request, "Assign teacher", "Tetapkan guru") %>
                                     </button>
+                                    <span class="cl-icon-group">
+                                        <button type="button" class="cl-icon-btn" title="Edit" aria-label="Edit <%= esc(c.getClassName()) %>"
+                                                data-class-id="<%= c.getClassID() %>"
+                                                data-class-name="<%= esc(c.getClassName()) %>"
+                                                data-year="<%= c.getAcademicYear() %>"
+                                                data-students="<%= c.getStudentCount() %>"
+                                                onclick="openEditDialog(this)">
+                                            <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        </button>
+                                        <button type="button" class="cl-icon-btn cl-icon-danger" title="<%= Lang.t(request, "Delete", "Padam") %>" aria-label="<%= Lang.t(request, "Delete", "Padam") %> <%= esc(c.getClassName()) %>"
+                                                data-class-id="<%= c.getClassID() %>"
+                                                data-class-name="<%= esc(c.getClassName()) %>"
+                                                data-teacher-name="<%= esc(tName) %>"
+                                                data-students="<%= c.getStudentCount() %>"
+                                                onclick="openDeleteDialog(this)">
+                                            <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+                                        </button>
+                                    </span>
                                 </div>
                             </div>
                         <% } %>
@@ -297,6 +321,68 @@
         </div>
     </form>
 </dialog>
+
+<!-- ================= DIALOG: EDIT KELAS ================= -->
+<dialog id="editDialog" class="cl-modal" aria-labelledby="edTitle">
+    <form method="POST" action="${pageContext.request.contextPath}/ClassServlet" class="cl-modal-form">
+        <input type="hidden" name="action" value="updateClass">
+        <input type="hidden" name="classID" id="edClassID" value="">
+
+        <div class="cl-modal-head">
+            <div>
+                <span class="cl-chip-yellow" id="edChip"></span>
+                <h2 class="cl-modal-title" id="edTitle"><%= Lang.t(request, "Edit class", "Edit kelas") %></h2>
+            </div>
+            <button type="button" class="cl-close" onclick="closeDialog('editDialog')" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">
+                <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="cl-field-row">
+            <label class="cl-field">
+                <span class="cl-field-label"><%= Lang.t(request, "Class name", "Nama kelas") %></span>
+                <input type="text" class="cl-input" name="className" id="edName" maxlength="50" required oninput="checkAgeChange()">
+            </label>
+            <label class="cl-field cl-field-year">
+                <span class="cl-field-label"><%= Lang.t(request, "Academic year", "Tahun akademik") %></span>
+                <input type="number" class="cl-input" name="academicYear" id="edYear" min="2000" max="2100" required>
+            </label>
+        </div>
+
+        <div class="cl-alert cl-alert-warn cl-modal-note" id="edAgeWarn" hidden></div>
+        <p class="cl-modal-text"><%= Lang.t(request, "To change the class teacher, use the Change teacher button in the class list.", "Untuk tukar guru kelas, guna butang Tukar guru dalam senarai kelas.") %></p>
+
+        <div class="cl-modal-actions">
+            <button type="button" class="cl-btn" onclick="closeDialog('editDialog')"><%= Lang.t(request, "Cancel", "Batal") %></button>
+            <button type="submit" class="cl-btn cl-btn-yellow">
+                <span><%= Lang.t(request, "Save changes", "Simpan perubahan") %></span>
+                <svg class="cl-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ================= DIALOG: PADAM KELAS ================= -->
+<div class="nb-modal-overlay" id="deleteClassModal" onclick="if (event.target === this) closeDeleteDialog()">
+    <div class="nb-modal-card" role="dialog" aria-modal="true" aria-labelledby="ddTitle">
+        <div class="nb-modal-head">
+            <h3 id="ddTitle"></h3>
+            <button type="button" class="nb-modal-close" onclick="closeDeleteDialog()" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">&times;</button>
+        </div>
+
+        <p class="nb-modal-text" id="ddText"></p>
+
+        <form method="POST" action="${pageContext.request.contextPath}/ClassServlet" style="margin: 0;">
+            <input type="hidden" name="action" value="deleteClass">
+            <input type="hidden" name="classID" id="ddClassID" value="">
+
+            <div class="nb-modal-footer">
+                <button type="button" class="nb-pill-btn nb-btn-white" id="ddCancel" onclick="closeDeleteDialog()"></button>
+                <button type="submit" class="nb-pill-btn nb-btn-coral" id="ddSubmit"><%= Lang.t(request, "Yes, Delete Class", "Ya, Padam Kelas") %></button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- ================= DIALOG: TAMBAH KELAS ================= -->
 <dialog id="addDialog" class="cl-modal" aria-labelledby="adTitle">
@@ -516,6 +602,73 @@
         document.getElementById("addDialog").showModal();
         form.querySelector("[name=className]").focus();
     }
+
+    /* Umur ikut nombor dalam nama kelas (sama seperti ageLabel) */
+    function ageOf(name) {
+        if (name.indexOf("6") >= 0) return "6";
+        if (name.indexOf("4") >= 0) return "4";
+        return "5";
+    }
+
+    var editing = null;
+
+    function openEditDialog(btn) {
+        editing = btn.dataset;
+        document.getElementById("edClassID").value = editing.classId;
+        document.getElementById("edChip").textContent = editing.className;
+        document.getElementById("edName").value = editing.className;
+        document.getElementById("edYear").value = editing.year;
+        checkAgeChange();
+        document.getElementById("editDialog").showModal();
+        document.getElementById("edName").focus();
+    }
+
+    /* Beri amaran jika nama baharu mengubah umur kelas yang sudah ada murid */
+    function checkAgeChange() {
+        var from = ageOf(editing.className), to = ageOf(document.getElementById("edName").value);
+        var warn = document.getElementById("edAgeWarn");
+        warn.hidden = from === to || editing.students === "0";
+        warn.textContent = "<%= Lang.t(request, "This name changes the class age from ", "Nama ini menukar umur kelas daripada ") %>" + from + "<%= Lang.t(request, " to ", " kepada ") %>" + to +
+            "<%= Lang.t(request, " years old. The ages of its students (count: ", " tahun. Umur murid dalam kelas ini (bilangan: ") %>" + editing.students + "<%= Lang.t(request, ") will not change.", ") tidak akan berubah.") %>";
+    }
+
+    function openDeleteDialog(btn) {
+        var d = btn.dataset;
+        var students = parseInt(d.students, 10) || 0;
+        var blocked = students > 0;
+        var text = document.getElementById("ddText");
+
+        document.getElementById("ddClassID").value = d.classId;
+        document.getElementById("ddTitle").textContent = blocked
+            ? "<%= Lang.t(request, "Class cannot be deleted yet", "Kelas belum boleh dipadam") %>"
+            : "<%= Lang.t(request, "Confirm Class Deletion", "Sahkan Pemadaman Kelas") %>";
+
+        text.textContent = "";
+        if (blocked) {
+            text.appendChild(el("strong", "", d.className));
+            text.appendChild(document.createTextNode("<%= Lang.t(request, " still has ", " masih ada ") %>" + students + (students === 1 ? "<%= Lang.t(request, " student. ", " murid. ") %>" : "<%= Lang.t(request, " students. ", " murid. ") %>") +
+                "<%= Lang.t(request, "Move every student to another class first: open the student profile in Student Directory and press Edit.", "Pindahkan semua murid ke kelas lain dahulu: buka profil murid di Senarai Murid dan tekan Edit.") %>"));
+        } else {
+            text.appendChild(document.createTextNode("<%= Lang.t(request, "Are you sure you want to delete ", "Adakah anda pasti mahu memadam ") %>"));
+            text.appendChild(el("strong", "", d.className));
+            text.appendChild(document.createTextNode("? " + (d.teacherName ? d.teacherName + "<%= Lang.t(request, " will no longer have a class. ", " tidak lagi mengendalikan kelas. ") %>" : "") +
+                "<%= Lang.t(request, "This action cannot be undone.", "Tindakan ini tidak boleh dibatalkan.") %>"));
+        }
+
+        document.getElementById("ddSubmit").hidden = blocked;
+        document.getElementById("ddSubmit").disabled = blocked;
+        document.getElementById("ddCancel").textContent = blocked ? "<%= Lang.t(request, "Close", "Tutup") %>" : "<%= Lang.t(request, "Cancel", "Batal") %>";
+        document.getElementById("deleteClassModal").classList.add("show");
+        document.getElementById("ddCancel").focus();
+    }
+
+    function closeDeleteDialog() {
+        document.getElementById("deleteClassModal").classList.remove("show");
+    }
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDeleteDialog();
+    });
 
     // Klik di luar kotak dialog untuk tutup
     document.querySelectorAll(".cl-modal").forEach(function (dlg) {

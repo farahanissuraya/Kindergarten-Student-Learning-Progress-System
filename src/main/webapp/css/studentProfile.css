@@ -1,0 +1,115 @@
+/* Tambahan untuk studentProfile.jsp. Gaya asas datang dari teacherProfile.css */
+
+.sp-avatar { background-color: #FFD02C; }
+
+.sp-progress-card { margin-top: 20px; }
+
+.sp-overall {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.sp-overall-num {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #1E293B;
+    white-space: nowrap;
+}
+
+.sp-bar {
+    flex: 1;
+    height: 16px;
+    border: 2px solid #2D3436;
+    border-radius: 999px;
+    background-color: #FAF6F0;
+    overflow: hidden;
+}
+
+.sp-bar-fill { height: 100%; background-color: #34D399; }
+.sp-bar-fill.sp-below { background-color: #FBBF24; }
+
+.sp-domains {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.sp-domain {
+    border: 2px solid #2D3436;
+    border-radius: 16px;
+    padding: 14px 16px;
+}
+
+.sp-domain-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.84rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.sp-domain-top strong { font-size: 1.05rem; font-weight: 900; }
+.sp-domain .sp-bar { height: 12px; }
+
+.sp-domain-note {
+    margin-top: 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #64748B;
+}
+
+.sp-table-wrap { overflow-x: auto; }
+
+.sp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+}
+
+.sp-table th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #64748B;
+    border-bottom: 2px solid #2D3436;
+    white-space: nowrap;
+}
+
+.sp-table td {
+    padding: 10px;
+    font-weight: 700;
+    border-bottom: 1.5px dashed #CBD5E1;
+    white-space: nowrap;
+}
+
+.sp-table tr:last-child td { border-bottom: none; }
+.sp-table .nb-pill-btn { padding: 5px 14px; font-size: 0.76rem; }
+
+@media (max-width: 860px) {
+    .sp-domains { grid-template-columns: 1fr; }
+}
+
+/* editStudent.jsp */
+select.tp-pill-input { cursor: pointer; }
+
+.sp-warn {
+    padding: 10px 16px;
+    border: 2px solid #2D3436;
+    border-radius: 14px;
+    background-color: #FDE68A;
+    color: #78350F;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.sp-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}

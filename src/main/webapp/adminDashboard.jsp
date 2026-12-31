@@ -374,7 +374,7 @@
                             </div>
 
                             <div>
-                                <span class="adm-pill-tag" style="background: #FFFFFF;"><%= Lang.t(request, "WEEK 1", "MINGGU 1") %></span>
+                                <span class="adm-pill-tag" style="background: #FFFFFF;"><%= Lang.t(request, "ALL RECORDS", "SEMUA REKOD") %></span>
                             </div>
 
                             <div class="radar-legends">
@@ -456,7 +456,7 @@
                             </div>
 
                             <div class="adm-panel-footnote">
-                                <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of students assessed in Week 1.", "Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.") %>
+                                <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of all assessed students.", "Skala 1 hingga 5. Setiap kelas ialah purata semua murid yang telah dinilai.") %>
                             </div>
                         </div>
 

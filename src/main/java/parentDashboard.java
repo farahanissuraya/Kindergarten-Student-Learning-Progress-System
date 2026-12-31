@@ -130,7 +130,7 @@ public class parentDashboard extends HttpServlet {
                             "  CASE WHEN WRITINGSTATUS = 'Mastered' THEN 1 ELSE 0 END + " +
                             "  CASE WHEN COUNTINGSTATUS = 'Mastered' THEN 1 ELSE 0 END" +
                             "), 0) AS milestones_count, " +
-                            "NVL(AVG(PROGRESSPERCENTAGE), 0) AS avg_score " +
+                            "NVL(AVG(" + dao.LearningProgressDAO.PERCENT_SQL + "), 0) AS avg_score " +
                             "FROM LEARNINGPROGRESS WHERE STUDENTID = ?";
 
                     try (PreparedStatement psMetrics = conn.prepareStatement(sqlMetrics)) {

@@ -97,22 +97,23 @@
     Double classWritingObj = (Double) request.getAttribute("classWritingRadar");
     Double classCountingObj = (Double) request.getAttribute("classCountingRadar");
 
-    int readingScale = (readingScaleObj != null && readingScaleObj > 0) ? readingScaleObj : 3;
-    int writingScale = (writingScaleObj != null && writingScaleObj > 0) ? writingScaleObj : 3;
-    int countingScale = (countingScaleObj != null && countingScaleObj > 0) ? countingScaleObj : 4;
+    int readingScale = (readingScaleObj != null) ? readingScaleObj : 0;
+    int writingScale = (writingScaleObj != null) ? writingScaleObj : 0;
+    int countingScale = (countingScaleObj != null) ? countingScaleObj : 0;
     int targetScale = (targetScaleObj != null && targetScaleObj > 0) ? targetScaleObj : 4;
 
-    double classReading = (classReadingObj != null && classReadingObj > 0) ? classReadingObj : 7.2;
-    double classWriting = (classWritingObj != null && classWritingObj > 0) ? classWritingObj : 6.4;
-    double classCounting = (classCountingObj != null && classCountingObj > 0) ? classCountingObj : 7.6;
+    double classReading = (classReadingObj != null) ? classReadingObj : 0;
+    double classWriting = (classWritingObj != null) ? classWritingObj : 0;
+    double classCounting = (classCountingObj != null) ? classCountingObj : 0;
 
     int studentAge = (radarStudent != null && radarStudent.getStudentAge() != null && radarStudent.getStudentAge() > 0)
             ? radarStudent.getStudentAge() : 5;
     String studentName = (radarStudent != null && radarStudent.getStudentName() != null)
             ? radarStudent.getStudentName() : "Lily";
 
+    boolean noRecord = readingScale == 0 && writingScale == 0 && countingScale == 0;
     List gapDomains = new ArrayList();
-    if (!isAdminMode) {
+    if (!isAdminMode && !noRecord) {
         if (readingScale < targetScale) gapDomains.add(Lang.t(request, "Reading (Scale ", "Membaca (Skala ") + readingScale + "/5)");
         if (writingScale < targetScale) gapDomains.add(Lang.t(request, "Writing (Scale ", "Menulis (Skala ") + writingScale + "/5)");
         if (countingScale < targetScale) gapDomains.add(Lang.t(request, "Counting (Scale ", "Mengira (Skala ") + countingScale + "/5)");
@@ -169,7 +170,7 @@
             </div>
 
             <div>
-                <span class="week-pill-badge"><%= Lang.t(request, "WEEK 1", "MINGGU 1") %></span>
+                <span class="week-pill-badge"><%= Lang.t(request, "ALL RECORDS", "SEMUA REKOD") %></span>
             </div>
 
             <div class="admin-legend-row">
@@ -266,7 +267,7 @@
         </div>
 
         <div class="radar-admin-footnote">
-            <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of students assessed in Week 1.", "Skala 1 hingga 5. Setiap kelas ialah purata murid yang telah dinilai pada Minggu 1.") %>
+            <%= Lang.t(request, "Scale 1 to 5. Each class shows the average of all assessed students.", "Skala 1 hingga 5. Setiap kelas ialah purata semua murid yang telah dinilai.") %>
         </div>
 
     <% } else { %>
@@ -356,6 +357,10 @@
             <% if (errorMessage != null && !errorMessage.trim().isEmpty()) { %>
                 <div class="alert-box alert-warning">
                     <div><strong>Status Database:</strong> <%= errorMessage %></div>
+                </div>
+            <% } else if (noRecord) { %>
+                <div class="alert-box alert-warning">
+                    <div><strong><%= Lang.t(request, "No assessment yet.", "Belum ada penilaian.") %></strong> <%= Lang.t(request, "The scores will appear after the teacher records the first assessment.", "Skor akan dipaparkan selepas guru merekod penilaian pertama.") %></div>
                 </div>
             <% } else if (hasGap) { %>
                 <div class="alert-box alert-warning">

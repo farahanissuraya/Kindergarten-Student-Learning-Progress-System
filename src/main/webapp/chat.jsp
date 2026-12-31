@@ -4,6 +4,7 @@
 <%@ page import="util.IconUtil"%>
 <%@ page import="java.util.List"%>
 <%@ page import="java.util.HashMap"%>
+<%@ page import="java.sql.Timestamp"%>
 <%@ page import="java.text.SimpleDateFormat"%>
 
 <%
@@ -25,6 +26,7 @@
                    ? request.getAttribute("teacherName").toString()
                    : (session.getAttribute("teacherName") != null ? session.getAttribute("teacherName").toString() : Lang.t(request, "Teacher", "Guru"));
 
+    boolean hasPartner = isTeacherView ? activeParentID > 0 : activeTeacherID > 0;
     String activeChatPartner = isTeacherView ? pName : tName;
     String activePartnerBadge = isTeacherView ? Lang.t(request, "Parent / Guardian", "Ibu Bapa / Penjaga") : Lang.t(request, "Teacher", "Guru");
 %>
@@ -36,7 +38,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= Lang.t(request, "Parent &amp; Teacher Hub", "Hab Ibu Bapa &amp; Guru") %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/chat.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/chat.css?v=3">
 </head>
 <body>
 
@@ -85,8 +87,12 @@
                     <div class="chat-sidebar">
                         <div class="search-box-wrap">
                             <span class="search-icon"><%= IconUtil.icon("Search", "icon-sm") %></span>
-                            <input type="text" class="search-input" id="chatSearchInput" placeholder="<%= Lang.t(request, "Search conversations...", "Cari perbualan...") %>" onkeyup="filterContacts()">
+                            <input type="text" class="search-input" id="chatSearchInput" placeholder="<%= Lang.t(request, "Search conversations...", "Cari perbualan...") %>" oninput="filterContacts()">
                         </div>
+
+                        <button type="button" class="new-chat-btn" id="newChatBtn" onclick="toggleNewChat()" aria-pressed="false">
+                            <span id="newChatLabel">+ <%= Lang.t(request, "New chat", "Chat baru") %></span>
+                        </button>
 
                         <div class="security-banner">
                             <span style="color: #0D9488; display: inline-flex; margin-top: 1px;">
@@ -104,12 +110,14 @@
                                         int cId = (int) contact.get("id");
                                         String cName = (String) contact.get("name");
                                         String cSub = (String) contact.get("subtitle");
+                                        Timestamp cTime = (Timestamp) contact.get("lastTime");
+                                        boolean hasChat = Boolean.TRUE.equals(contact.get("hasChat"));
                                         boolean isActiveContact = isTeacherView ? (cId == activeParentID) : (cId == activeTeacherID);
                                         String targetUrl = isTeacherView
                                             ? ("ChatServlet?parentID=" + cId + "&teacherID=" + activeTeacherID + "&senderRole=Teacher")
                                             : ("ChatServlet?parentID=" + activeParentID + "&teacherID=" + cId + "&senderRole=Parent");
                             %>
-                                        <a href="<%= targetUrl %>" style="text-decoration: none; color: inherit;">
+                                        <a href="<%= targetUrl %>" data-has-chat="<%= hasChat %>" style="text-decoration: none; color: inherit;<%= hasChat ? "" : " display: none;" %>">
                                             <div class="contact-item <%= isActiveContact ? "active" : "" %>">
                                                 <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
                                                     <div class="contact-avatar">
@@ -124,31 +132,28 @@
                                                         </p>
                                                     </div>
                                                 </div>
+                                                <% if (cTime != null) { %>
+                                                    <span class="contact-time"><%= Lang.chatDateShort(request, cTime) %></span>
+                                                <% } %>
                                             </div>
                                         </a>
                             <%
                                     }
-                                } else {
-                            %>
-                                    <div class="contact-item active">
-                                        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
-                                            <div class="contact-avatar">
-                                                <%= isTeacherView ? IconUtil.icon("Users", "icon-md") : IconUtil.icon("UserCheck", "icon-md") %>
-                                            </div>
-                                            <div style="min-width: 0;">
-                                                <h4 style="font-size: 0.82rem; font-weight: 900;"><%= activeChatPartner %></h4>
-                                                <p style="font-size: 0.7rem; color: #64748B; font-weight: 700;"><%= Lang.t(request, "Active Now", "Aktif Sekarang") %></p>
-                                            </div>
-                                        </div>
-                                    </div>
-                            <%
                                 }
                             %>
+                            <p class="contact-empty" id="contactEmpty" style="display: none;"></p>
                         </div>
                     </div>
 
                     <!-- RUANG PERBUALAN KANAN -->
                     <div class="chat-main">
+                        <% if (!hasPartner) { %>
+                        <div class="chat-none">
+                            <div class="hub-icon-box"><%= IconUtil.icon("MessageCircle", "icon-md") %></div>
+                            <h3><%= Lang.t(request, "No chat open", "Tiada chat dibuka") %></h3>
+                            <p><%= Lang.t(request, "Press New chat on the left to start a conversation.", "Tekan Chat baru di sebelah kiri untuk mula berbual.") %></p>
+                        </div>
+                        <% } else { %>
 
                         <!-- Pengepala Perbualan Aktif -->
                         <div class="chat-header">
@@ -192,7 +197,20 @@
                                 SimpleDateFormat timeFmt = new SimpleDateFormat("hh:mm a");
 
                                 if (chatHistory != null && !chatHistory.isEmpty()) {
+                                    String lastDay = null;
                                     for (Chat chat : chatHistory) {
+                                        // Mesej dikumpulkan mengikut hari, macam WhatsApp
+                                        String day = (chat.getSentDateTime() != null) ? Lang.chatDate(request, chat.getSentDateTime()) : lastDay;
+                                        if (lastDay == null || !lastDay.equals(day)) {
+                                            if (lastDay != null) { %>
+                                                </div>
+                                         <% } %>
+                                            <div class="msg-day">
+                                         <% if (day != null) { %>
+                                                <div class="msg-date"><span><%= day %></span></div>
+                                         <% }
+                                            lastDay = (day != null) ? day : "";
+                                        }
                                         String msgRole = (chat.getSenderRole() != null) ? chat.getSenderRole() : "Parent";
                                         boolean isOwn = msgRole.equalsIgnoreCase(currentRole);
                                         String displaySender = "parent".equalsIgnoreCase(msgRole) ? pName : (tName + " (" + Lang.t(request, "Teacher", "Guru") + ")");
@@ -214,6 +232,9 @@
                                         </div>
                             <%
                                     }
+                            %>
+                                    </div>
+                            <%
                                 } else {
                             %>
                                     <div style="text-align: center; color: #94A3B8; font-size: 0.8rem; font-weight: 700; margin-top: 40px;">
@@ -267,6 +288,7 @@
                                 <%= IconUtil.icon("Send", "icon-md") %>
                             </button>
                         </form>
+                        <% } %>
 
                     </div>
                 </div>
@@ -283,13 +305,38 @@
         input.focus();
     }
 
-    function filterContacts() {
-        const query = document.getElementById('chatSearchInput').value.toLowerCase();
-        document.querySelectorAll('#contactList a').forEach(item => {
-            const text = item.innerText.toLowerCase();
-            item.style.display = text.includes(query) ? 'block' : 'none';
-        });
+    // Biasa: hanya kenalan yang sudah ada chat. "Chat baru": hanya yang belum. Carian: semua.
+    let choosingNew = false;
+
+    function toggleNewChat() {
+        choosingNew = !choosingNew;
+        document.getElementById('chatSearchInput').value = '';
+        document.getElementById('newChatBtn').setAttribute('aria-pressed', choosingNew);
+        document.getElementById('newChatLabel').textContent = choosingNew
+            ? "\u2190 <%= Lang.t(request, "Back to chats", "Kembali ke chat") %>"
+            : "+ <%= Lang.t(request, "New chat", "Chat baru") %>";
+        filterContacts();
     }
+
+    function filterContacts() {
+        const query = document.getElementById('chatSearchInput').value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll('#contactList a').forEach(item => {
+            const hasChat = item.dataset.hasChat === 'true';
+            const show = query ? item.textContent.toLowerCase().includes(query) : hasChat !== choosingNew;
+            item.style.display = show ? 'block' : 'none';
+            if (show) shown++;
+        });
+
+        const empty = document.getElementById('contactEmpty');
+        empty.style.display = shown ? 'none' : 'block';
+        empty.textContent = query
+            ? "<%= Lang.t(request, "No matching name.", "Tiada nama yang sepadan.") %>"
+            : choosingNew
+                ? "<%= Lang.t(request, "You already have a chat with everyone.", "Anda sudah ada chat dengan semua orang.") %>"
+                : "<%= Lang.t(request, "No chats yet. Press New chat to start.", "Belum ada chat. Tekan Chat baru untuk mula.") %>";
+    }
+    filterContacts();
 
     window.onload = function() {
         var stream = document.getElementById('msgStream');

@@ -295,6 +295,81 @@ body, html {
     background-size: 18px 18px;
 }
 
+/* Mesej satu hari, dengan tarikh yang kekal di atas semasa scroll */
+.msg-day {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.msg-date {
+    position: sticky;
+    top: -8px;
+    z-index: 2;
+    align-self: center;
+}
+
+.msg-date span {
+    display: inline-block;
+    padding: 5px 14px;
+    background-color: #FFFFFF;
+    border: 1.5px solid var(--border-dark);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #475569;
+}
+
+.new-chat-btn {
+    width: 100%;
+    padding: 10px 14px;
+    background-color: var(--yellow-accent);
+    border: 2px solid var(--border-dark);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--border-dark);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.new-chat-btn[aria-pressed="true"] { background-color: #FFFFFF; }
+
+.contact-empty {
+    padding: 16px 8px;
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #64748B;
+}
+
+/* Belum ada chat dibuka */
+.chat-none {
+    margin: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.chat-none h3 { font-size: 1rem; font-weight: 900; }
+.chat-none p { font-size: 0.82rem; font-weight: 600; color: #64748B; }
+
+.contact-time {
+    align-self: flex-start;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #64748B;
+    white-space: nowrap;
+}
+
 .msg-group {
     display: flex;
     flex-direction: column;

@@ -19,6 +19,7 @@ public class Teacher implements Serializable {
     private String teacherIC;
     private String teacherAddress;
     private Integer adminID;
+    private Integer staffID;
 
     public Teacher() {
     }
@@ -85,6 +86,14 @@ public class Teacher implements Serializable {
 
     public void setAdminID(Integer adminID) {
         this.adminID = adminID;
+    }
+
+    public Integer getStaffID() {
+        return staffID;
+    }
+
+    public void setStaffID(Integer staffID) {
+        this.staffID = staffID;
     }
     
     public int getTeacherCount() throws ClassNotFoundException {

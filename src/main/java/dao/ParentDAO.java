@@ -50,6 +50,9 @@ public class ParentDAO {
                 parent.setParentEmail(rs.getString("parentEmail"));
                 parent.setParentPassword(rs.getString("parentPassword"));
                 parent.setParentPhoneNumber(rs.getString("parentPhoneNumber"));
+                parent.setParentIC(rs.getString("parentIC"));
+                parent.setParentGender(rs.getString("parentGender"));
+                parent.setParentAddress(rs.getString("parentAddress"));
                 return parent;
             }
         } catch (SQLException e) {
@@ -78,6 +81,19 @@ public class ParentDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    /** Benar jika emel ini sudah digunakan oleh penjaga lain. */
+    public boolean isEmailTaken(String email, int exceptParentID) throws Exception {
+        String sql = "SELECT COUNT(*) FROM Parent WHERE LOWER(TRIM(parentEmail)) = LOWER(?) AND parentID <> ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email);
+            ps.setInt(2, exceptParentID);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
     }
 
     public boolean updateParent(Parent parent) throws Exception {

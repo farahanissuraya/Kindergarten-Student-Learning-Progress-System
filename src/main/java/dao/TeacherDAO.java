@@ -16,8 +16,8 @@ public class TeacherDAO {
 
     public boolean addTeacher(Teacher teacher) throws Exception {
         String sqlStaff = "INSERT INTO STAFF (staffID, staffRole) VALUES (?, 'Teacher')";
-        String sqlTeacher = "INSERT INTO TEACHER (teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID) " +
-                            "VALUES (?, ?, ?, ?, ?, ?)";
+        String sqlTeacher = "INSERT INTO TEACHER (teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID, " +
+                            "teacherIC, teacherAddress, staffID) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -51,6 +51,9 @@ public class TeacherDAO {
                 } else {
                     pstmt.setNull(6, Types.INTEGER);
                 }
+                pstmt.setString(7, teacher.getTeacherIC());
+                pstmt.setString(8, teacher.getTeacherAddress());
+                pstmt.setInt(9, newId);   // sama dengan staffID dalam STAFF
 
                 int rows = pstmt.executeUpdate();
                 conn.commit();
@@ -67,7 +70,7 @@ public class TeacherDAO {
     }
 
     public Teacher getTeacherById(int teacherID) throws Exception {
-        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID FROM TEACHER WHERE teacherID = ?";
+        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID, teacherIC, teacherAddress, staffID FROM TEACHER WHERE teacherID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -82,6 +85,10 @@ public class TeacherDAO {
                     teacher.setTeacherPhoneNumber(rs.getString("teacherPhoneNumber"));
                     int adminID = rs.getInt("adminID");
                     teacher.setAdminID(rs.wasNull() ? null : adminID);
+                    teacher.setTeacherIC(rs.getString("teacherIC"));
+                    teacher.setTeacherAddress(rs.getString("teacherAddress"));
+                    int staffID = rs.getInt("staffID");
+                    teacher.setStaffID(rs.wasNull() ? null : staffID);
                     return teacher;
                 }
             }
@@ -93,7 +100,7 @@ public class TeacherDAO {
 
     public List<Teacher> getAllTeachers() throws Exception {
         List<Teacher> list = new ArrayList<>();
-        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID FROM TEACHER ORDER BY teacherID ASC";
+        String sql = "SELECT teacherID, teacherName, teacherEmail, teacherPassword, teacherPhoneNumber, adminID, teacherIC, teacherAddress, staffID FROM TEACHER ORDER BY teacherID ASC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
@@ -107,6 +114,10 @@ public class TeacherDAO {
                 teacher.setTeacherPhoneNumber(rs.getString("teacherPhoneNumber"));
                 int adminID = rs.getInt("adminID");
                 teacher.setAdminID(rs.wasNull() ? null : adminID);
+                teacher.setTeacherIC(rs.getString("teacherIC"));
+                teacher.setTeacherAddress(rs.getString("teacherAddress"));
+                int staffID = rs.getInt("staffID");
+                teacher.setStaffID(rs.wasNull() ? null : staffID);
                 list.add(teacher);
             }
         } catch (SQLException e) {
@@ -132,7 +143,7 @@ public class TeacherDAO {
 
     public boolean updateTeacher(Teacher teacher) throws Exception {
         String sql = "UPDATE TEACHER SET teacherName = ?, teacherEmail = ?, teacherPassword = ?, " +
-                     "teacherPhoneNumber = ?, adminID = ? WHERE teacherID = ?";
+                     "teacherPhoneNumber = ?, adminID = ?, teacherIC = ?, teacherAddress = ? WHERE teacherID = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -146,7 +157,9 @@ public class TeacherDAO {
             } else {
                 pstmt.setNull(5, Types.INTEGER);
             }
-            pstmt.setInt(6, teacher.getTeacherID());
+            pstmt.setString(6, teacher.getTeacherIC());
+            pstmt.setString(7, teacher.getTeacherAddress());
+            pstmt.setInt(8, teacher.getTeacherID());
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -168,19 +181,53 @@ public class TeacherDAO {
         return false;
     }
 
+    /** Benar jika IC ini sudah digunakan oleh guru lain. Sengkang dan jarak diabaikan. */
+    public boolean isIcTaken(String teacherIC, int exceptTeacherID) throws Exception {
+        if (teacherIC == null || teacherIC.isBlank()) return false;
+        String sql = "SELECT COUNT(*) FROM TEACHER WHERE REPLACE(REPLACE(teacherIC, '-', ''), ' ', '') = ? AND teacherID <> ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, teacherIC.replaceAll("[- ]", ""));
+            ps.setInt(2, exceptTeacherID);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    /**
+     * Sebab guru tidak boleh dipadam: "hasClass" (masih guru kelas), "hasRecords" (ada rekod
+     * perkembangan, berita atau mesej), atau null jika boleh dipadam.
+     */
+    public String getDeleteBlocker(int teacherID) throws Exception {
+        String sql = "SELECT (SELECT COUNT(*) FROM CLASS WHERE teacherID = ?) AS classCount, " +
+                     "(SELECT COUNT(*) FROM LEARNINGPROGRESS WHERE teacherID = ?) + " +
+                     "(SELECT COUNT(*) FROM NEWS WHERE teacherID = ?) + " +
+                     "(SELECT COUNT(*) FROM CHAT WHERE teacherID = ?) AS recordCount FROM DUAL";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 1; i <= 4; i++) {
+                ps.setInt(i, teacherID);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    if (rs.getInt("classCount") > 0) return "hasClass";
+                    if (rs.getInt("recordCount") > 0) return "hasRecords";
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Semak getDeleteBlocker dahulu sebelum memanggil kaedah ini. */
     public boolean deleteTeacher(int teacherID) throws Exception {
-        String sqlUnassignClass = "UPDATE CLASS SET TEACHERID = NULL WHERE TEACHERID = ?";
         String sqlTeacher = "DELETE FROM TEACHER WHERE teacherID = ?";
         String sqlStaff = "DELETE FROM STAFF WHERE staffID = ?";
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement psClass = conn.prepareStatement(sqlUnassignClass);
-                 PreparedStatement psTeacher = conn.prepareStatement(sqlTeacher);
+            try (PreparedStatement psTeacher = conn.prepareStatement(sqlTeacher);
                  PreparedStatement psStaff = conn.prepareStatement(sqlStaff)) {
-
-                psClass.setInt(1, teacherID);
-                psClass.executeUpdate();
 
                 psTeacher.setInt(1, teacherID);
                 int rows = psTeacher.executeUpdate();

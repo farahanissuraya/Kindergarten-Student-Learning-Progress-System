@@ -2,6 +2,12 @@
 <%@ page import="util.Lang"%>
 <%@ page import="util.IconUtil"%>
 
+<%!
+    // Elak aksara seperti " dan < merosakkan halaman
+    private static String h(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+%>
 <%
     String nextStaffCode = (String) request.getAttribute("nextStaffCode");
     if (nextStaffCode == null) {
@@ -50,6 +56,12 @@
                     </a>
                 </div>
 
+                <% if (request.getAttribute("icExists") != null) { %>
+                    <div style="background: #FFE4E6; color: #9F1239; border: 2.5px solid #2D3436; border-radius: 16px; box-shadow: 4px 4px 0 #2D3436; padding: 12px 18px; margin-bottom: 20px; font-size: 0.85rem; font-weight: 700;">
+                        <%= Lang.t(request, "This IC number is already registered to another teacher. Check the IC number, then enter the password again in Step 2.", "No. IC ini sudah didaftarkan untuk guru lain. Semak no. IC, kemudian isi semula kata laluan di Langkah 2.") %>
+                    </div>
+                <% } %>
+
                 <!-- PENUNJUK 2 LANGKAH (LANGKAH 2 DIKUNCI SEHINGGA LANGKAH 1 SELESAI) -->
                 <div class="reg-stepper-grid">
                     <div class="reg-step-tab active" id="stepTab1" onclick="goToStep(1)">
@@ -88,7 +100,7 @@
                             <label for="teacherName">
                                 <%= IconUtil.icon("User", "icon-xs") %> <%= Lang.t(request, "Full name", "Nama penuh") %>
                             </label>
-                            <input type="text" id="teacherName" name="teacherName" class="reg-pill-input"
+                            <input type="text" id="teacherName" name="teacherName" class="reg-pill-input" value="<%= h(request.getParameter("teacherName")) %>"
                                    placeholder="<%= Lang.t(request, "e.g.", "cth.") %> Nur Aina Binti Rahman" oninput="checkStep1Status()" required>
                         </div>
 
@@ -97,7 +109,7 @@
                                 <label for="teacherIC">
                                     <%= IconUtil.icon("CreditCard", "icon-xs") %> <%= Lang.t(request, "IC number", "No. kad pengenalan (IC)") %>
                                 </label>
-                                <input type="text" id="teacherIC" name="teacherIC" class="reg-pill-input"
+                                <input type="text" id="teacherIC" name="teacherIC" class="reg-pill-input" value="<%= h(request.getParameter("teacherIC")) %>" maxlength="20"
                                        placeholder="<%= Lang.t(request, "e.g.", "cth.") %> 900512-10-5678" oninput="checkStep1Status()" required>
                                 <div class="reg-field-hint"><%= Lang.t(request, "Format example:", "Contoh format:") %> 900512-10-5678</div>
                             </div>
@@ -106,7 +118,7 @@
                                 <label for="teacherPhoneNumber">
                                     <%= IconUtil.icon("Phone", "icon-xs") %> <%= Lang.t(request, "Phone number", "No. telefon") %>
                                 </label>
-                                <input type="text" id="teacherPhoneNumber" name="teacherPhoneNumber" class="reg-pill-input"
+                                <input type="text" id="teacherPhoneNumber" name="teacherPhoneNumber" class="reg-pill-input" value="<%= h(request.getParameter("teacherPhoneNumber")) %>"
                                        placeholder="<%= Lang.t(request, "e.g.", "cth.") %> 0123456789" oninput="checkStep1Status()" required>
                                 <div class="reg-field-hint"><%= Lang.t(request, "Numbers only, no spaces", "Nombor sahaja, tanpa jarak") %></div>
                             </div>
@@ -116,7 +128,7 @@
                             <label for="teacherEmail">
                                 <%= IconUtil.icon("Mail", "icon-xs") %> <%= Lang.t(request, "Email address", "Alamat emel") %>
                             </label>
-                            <input type="email" id="teacherEmail" name="teacherEmail" class="reg-pill-input"
+                            <input type="email" id="teacherEmail" name="teacherEmail" class="reg-pill-input" value="<%= h(request.getParameter("teacherEmail")) %>"
                                    placeholder="<%= Lang.t(request, "e.g.", "cth.") %> nuraina@example.com" oninput="checkStep1Status()" required>
                             <div class="reg-field-hint"><%= Lang.t(request, "The teacher also uses this email to log in", "Emel ini juga digunakan untuk log masuk guru") %></div>
                         </div>
@@ -125,7 +137,7 @@
                             <label for="teacherAddress">
                                 <%= IconUtil.icon("MapPin", "icon-xs") %> <%= Lang.t(request, "Address", "Alamat") %>
                             </label>
-                            <input type="text" id="teacherAddress" name="teacherAddress" class="reg-pill-input"
+                            <input type="text" id="teacherAddress" name="teacherAddress" class="reg-pill-input" value="<%= h(request.getParameter("teacherAddress")) %>" maxlength="255"
                                    placeholder="<%= Lang.t(request, "e.g.", "cth.") %> No. 8, Jalan Melur, Taman Bukit Indah" oninput="checkStep1Status()" required>
                         </div>
 

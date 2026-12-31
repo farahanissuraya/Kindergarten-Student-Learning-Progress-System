@@ -78,7 +78,6 @@
                     <!-- Header -->
                     <div class="page-header">
                         <div>
-                            <span class="page-badge"><%= Lang.t(request, "Student Enrollment Portal", "Portal Pendaftaran Murid") %></span>
                             <h1 class="page-title"><%= Lang.t(request, "Register Student", "Daftar Murid") %></h1>
                         </div>
                         <a href="StudentDirectoryServlet?tab=directory" class="btn-neo">

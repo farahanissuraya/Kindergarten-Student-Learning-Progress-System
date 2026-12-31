@@ -79,18 +79,22 @@ public class ChatServlet extends HttpServlet {
                     "       (SELECT MAX(c.chatID) FROM Chat c WHERE c.parentID = p.parentID AND c.teacherID = ?) AS lastChatID, " +
                     "       (SELECT c.messageContent FROM Chat c WHERE c.chatID = (" +
                     "           SELECT MAX(c2.chatID) FROM Chat c2 WHERE c2.parentID = p.parentID AND c2.teacherID = ?" +
-                    "       )) AS lastMessage " +
+                    "       )) AS lastMessage, " +
+                    "       (SELECT MAX(c.sentDateTime) FROM Chat c WHERE c.parentID = p.parentID AND c.teacherID = ?) AS lastTime " +
                     "FROM Parent p " +
                     "ORDER BY lastChatID DESC NULLS LAST, p.parentID ASC";
 
                 try (PreparedStatement ps = conn.prepareStatement(sqlAllParents)) {
                     ps.setInt(1, teacherID);
                     ps.setInt(2, teacherID);
+                    ps.setInt(3, teacherID);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
                             HashMap<String, Object> item = new HashMap<>();
                             item.put("id", rs.getInt("parentID"));
                             item.put("name", rs.getString("parentName"));
+                            item.put("lastTime", rs.getTimestamp("lastTime"));
+                            item.put("hasChat", rs.getInt("lastChatID") > 0);
 
                             String lastMsg = rs.getString("lastMessage");
                             String stName = rs.getString("studentName");
@@ -104,8 +108,9 @@ public class ChatServlet extends HttpServlet {
                     }
                 }
 
-                if (!hasParentParam && !contactList.isEmpty()) {
-                    parentID = (int) contactList.get(0).get("id");
+                // Buka chat terkini. Jika belum ada sebarang chat, jangan pilih sesiapa.
+                if (!hasParentParam) {
+                    parentID = firstChatID(contactList);
                 }
 
             } else {
@@ -114,18 +119,22 @@ public class ChatServlet extends HttpServlet {
                     "       (SELECT MAX(c.chatID) FROM Chat c WHERE c.parentID = ? AND c.teacherID = t.teacherID) AS lastChatID, " +
                     "       (SELECT c.messageContent FROM Chat c WHERE c.chatID = (" +
                     "           SELECT MAX(c2.chatID) FROM Chat c2 WHERE c2.parentID = ? AND c2.teacherID = t.teacherID" +
-                    "       )) AS lastMessage " +
+                    "       )) AS lastMessage, " +
+                    "       (SELECT MAX(c.sentDateTime) FROM Chat c WHERE c.parentID = ? AND c.teacherID = t.teacherID) AS lastTime " +
                     "FROM Teacher t " +
                     "ORDER BY lastChatID DESC NULLS LAST, t.teacherID ASC";
 
                 try (PreparedStatement ps = conn.prepareStatement(sqlAllTeachers)) {
                     ps.setInt(1, parentID);
                     ps.setInt(2, parentID);
+                    ps.setInt(3, parentID);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
                             HashMap<String, Object> item = new HashMap<>();
                             item.put("id", rs.getInt("teacherID"));
                             item.put("name", rs.getString("teacherName"));
+                            item.put("lastTime", rs.getTimestamp("lastTime"));
+                            item.put("hasChat", rs.getInt("lastChatID") > 0);
 
                             String lastMsg = rs.getString("lastMessage");
                             if (lastMsg != null && !lastMsg.trim().isEmpty()) {
@@ -138,8 +147,8 @@ public class ChatServlet extends HttpServlet {
                     }
                 }
 
-                if (!hasTeacherParam && !contactList.isEmpty()) {
-                    teacherID = (int) contactList.get(0).get("id");
+                if (!hasTeacherParam) {
+                    teacherID = firstChatID(contactList);
                 }
             }
 
@@ -211,6 +220,14 @@ public class ChatServlet extends HttpServlet {
         request.setAttribute("activeTab", "chat");
         request.setAttribute("activePage", "chat");
         request.getRequestDispatcher("chat.jsp").forward(request, response);
+    }
+
+    /** ID kenalan dengan chat terkini, atau 0 jika belum ada chat. Senarai sudah disusun ikut chat terkini. */
+    private static int firstChatID(List<HashMap<String, Object>> contactList) {
+        if (contactList.isEmpty() || !Boolean.TRUE.equals(contactList.get(0).get("hasChat"))) {
+            return 0;
+        }
+        return (int) contactList.get(0).get("id");
     }
 
     @Override

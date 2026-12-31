@@ -4,6 +4,12 @@
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
 
+<%!
+    // Elak aksara seperti " dan < merosakkan halaman
+    private static String h(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+%>
 <%
     Teacher teacher = (Teacher) request.getAttribute("teacher");
     if (teacher == null) {
@@ -24,11 +30,15 @@
             ? parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase()
             : ("" + parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 
-    String staffCode = String.format("STF-%04d", tid);
+    String staffCode = String.format("STF-%04d", teacher.getStaffID() != null ? teacher.getStaffID() : tid);
     String teacherCode = String.format("GR-%04d", tid);
     String email = (teacher.getTeacherEmail() != null) ? teacher.getTeacherEmail() : "-";
     String phone = (teacher.getTeacherPhoneNumber() != null && !teacher.getTeacherPhoneNumber().trim().isEmpty())
             ? teacher.getTeacherPhoneNumber() : "-";
+    String ic = (teacher.getTeacherIC() != null && !teacher.getTeacherIC().isBlank())
+            ? h(teacher.getTeacherIC()) : Lang.t(request, "Not recorded", "Tidak direkodkan");
+    String address = (teacher.getTeacherAddress() != null && !teacher.getTeacherAddress().isBlank())
+            ? h(teacher.getTeacherAddress()) : Lang.t(request, "Not recorded", "Tidak direkodkan");
 
     String msg = request.getParameter("msg");
 %>
@@ -134,7 +144,7 @@
                                 <div class="tp-info-label">
                                     <%= IconUtil.icon("CreditCard", "icon-xs") %> <%= Lang.t(request, "IC NUMBER", "NO. KAD PENGENALAN (IC)") %>
                                 </div>
-                                <div class="tp-info-value"><%= Lang.t(request, "Not recorded", "Tidak direkodkan") %></div>
+                                <div class="tp-info-value"><%= ic %></div>
                             </div>
 
                             <div class="tp-info-block">
@@ -156,7 +166,7 @@
                             <div class="tp-info-label">
                                 <%= IconUtil.icon("MapPin", "icon-xs") %> <%= Lang.t(request, "ADDRESS", "ALAMAT") %>
                             </div>
-                            <div class="tp-info-value"><%= Lang.t(request, "Not recorded", "Tidak direkodkan") %></div>
+                            <div class="tp-info-value"><%= address %></div>
                         </div>
                     </div>
 

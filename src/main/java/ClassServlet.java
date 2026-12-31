@@ -19,6 +19,8 @@ import java.util.Map;
  *   GET  /ClassServlet                         senarai kelas (class.jsp)
  *   GET  /ClassServlet?classId=X               murid dalam kelas X (classDetail.jsp)
  *   POST /ClassServlet action=addClass          tambah kelas baharu (guru wajib)
+ *   POST /ClassServlet action=updateClass       tukar nama dan tahun akademik kelas
+ *   POST /ClassServlet action=deleteClass       padam kelas yang tiada murid
  *   POST /ClassServlet action=changeTeacher     tukar guru kelas
  *   POST /ClassServlet action=swapTeachers      dua guru bertukar kelas sesama sendiri
  */
@@ -126,6 +128,25 @@ public class ClassServlet extends HttpServlet {
                     c.setAcademicYear(year);
                     c.setTeacherID(teacherID);
                     result = classDAO.addClass(c) ? "msg=added" : "error=saveFailed";
+                }
+
+            } else if ("updateClass".equals(action)) {
+                String name = request.getParameter("className") == null ? "" : request.getParameter("className").trim();
+                int year = parseInt(request.getParameter("academicYear"));
+
+                if (classID <= 0 || name.isEmpty() || year < 2000 || year > 2100) {
+                    result = "error=invalid";
+                } else if (classDAO.nameExists(name, year, classID)) {
+                    result = "error=duplicate";
+                } else {
+                    result = classDAO.updateClass(classID, name, year) ? "msg=updated" : "error=saveFailed";
+                }
+
+            } else if ("deleteClass".equals(action)) {
+                if (classDAO.countStudents(classID) > 0) {
+                    result = "error=hasStudents";
+                } else {
+                    result = classDAO.deleteClass(classID) ? "msg=deleted" : "error=saveFailed";
                 }
 
             } else if ("changeTeacher".equals(action)) {

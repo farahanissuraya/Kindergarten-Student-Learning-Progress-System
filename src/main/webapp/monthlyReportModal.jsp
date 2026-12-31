@@ -30,7 +30,7 @@
     }
 
     private int clampScale(int val) {
-        if (val < 1) return 1;
+        if (val < 1) return 0;   // 0 = belum dinilai
         if (val > 5) return 5;
         return val;
     }
@@ -410,6 +410,25 @@
         window.location.href = MR_CTX + "/StudentDirectoryServlet";
     }
 
+    // Tambah satu skor ke dalam minggu. Jika ada beberapa rekod dalam minggu yang sama, skor dipuratakan.
+    function addScore(week, area, scale, note) {
+        if (scale > 0) {
+            week[area + "Sum"] = (week[area + "Sum"] || 0) + scale;
+            week[area + "Cnt"] = (week[area + "Cnt"] || 0) + 1;
+            week[area + "Scale"] = week[area + "Sum"] / week[area + "Cnt"];
+            week[area + "Pct"] = week[area + "Scale"] * 20;
+        }
+        const text = (note || "").trim();
+        if (text !== "" && week[area + "Notes"].indexOf(text) === -1) {
+            week[area + "Notes"] += (week[area + "Notes"] ? " " : "") + text;
+        }
+    }
+
+    // 4 -> "4", 4.5 -> "4.5", 3.75 -> "3.75"
+    function showScale(n) {
+        return String(Number(n.toFixed(2)));
+    }
+
     function renderMonthlyReport() {
         const stuId = document.getElementById('mrSelectedStudentId').value;
         const monthKey = document.getElementById('mrMonthSelect').value;
@@ -433,27 +452,24 @@
         let assessorName = "Eleanor Ward";
         let evalDate = "15 " + monthText;
 
-        rawRecords.forEach(function(r) {
+        rawRecords.forEach(function(r, idx) {
             const wk = (r.week >= 1 && r.week <= 4) ? r.week : 1;
             const target = weeksMap[wk];
             target.hasData = true;
-            target.readScale = Number(r.readScale);
-            target.readPct = Number(r.readPct);
-            target.readNotes = r.readNotes || "-";
+            addScore(target, "read", Number(r.readScale), r.readNotes);
 
-            target.writeScale = Number(r.writeScale);
-            target.writePct = Number(r.writePct);
-            target.writeNotes = r.writeNotes || "-";
+            addScore(target, "write", Number(r.writeScale), r.writeNotes);
 
-            target.countScale = Number(r.countScale);
-            target.countPct = Number(r.countPct);
-            target.countNotes = r.countNotes || "-";
+            addScore(target, "count", Number(r.countScale), r.countNotes);
 
             if (r.homeRec && r.homeRec.trim() !== "" && target.cadangan.indexOf(r.homeRec.trim()) === -1) {
                 target.cadangan.push(r.homeRec.trim());
             }
-            if (r.assessor) assessorName = r.assessor;
-            if (r.evalDate) evalDate = r.evalDate;
+            // Rekod disusun dari yang terbaharu, jadi ambil guru dan tarikh rekod pertama
+            if (idx === 0) {
+                if (r.assessor) assessorName = r.assessor;
+                if (r.evalDate) evalDate = r.evalDate;
+            }
         });
 
         let rowsHtml = "";
@@ -465,26 +481,26 @@
             const wkObj = weeksMap[w];
 
             if (wkObj.hasData) {
-                sumReadScale += wkObj.readScale; sumReadPct += wkObj.readPct; cntRead++;
-                sumWriteScale += wkObj.writeScale; sumWritePct += wkObj.writePct; cntWrite++;
-                sumCountScale += wkObj.countScale; sumCountPct += wkObj.countPct; cntCount++;
+                if (wkObj.readScale > 0) { sumReadScale += wkObj.readScale; sumReadPct += wkObj.readPct; cntRead++; }
+                if (wkObj.writeScale > 0) { sumWriteScale += wkObj.writeScale; sumWritePct += wkObj.writePct; cntWrite++; }
+                if (wkObj.countScale > 0) { sumCountScale += wkObj.countScale; sumCountPct += wkObj.countPct; cntCount++; }
             }
 
-            const rScoreCell = wkObj.hasData
-                ? '<td class="mr-td-score"><div class="mr-score-read">' + wkObj.readScale + '/5</div><div class="mr-score-pct">(' + wkObj.readPct + '%)</div></td>'
+            const rScoreCell = wkObj.readScale > 0
+                ? '<td class="mr-td-score"><div class="mr-score-read">' + showScale(wkObj.readScale) + '/5</div><div class="mr-score-pct">(' + Math.round(wkObj.readPct) + '%)</div></td>'
                 : '<td class="mr-td-dash">-</td>';
 
-            const wScoreCell = wkObj.hasData
-                ? '<td class="mr-td-score"><div class="mr-score-write">' + wkObj.writeScale + '/5</div><div class="mr-score-pct">(' + wkObj.writePct + '%)</div></td>'
+            const wScoreCell = wkObj.writeScale > 0
+                ? '<td class="mr-td-score"><div class="mr-score-write">' + showScale(wkObj.writeScale) + '/5</div><div class="mr-score-pct">(' + Math.round(wkObj.writePct) + '%)</div></td>'
                 : '<td class="mr-td-dash">-</td>';
 
-            const cScoreCell = wkObj.hasData
-                ? '<td class="mr-td-score"><div class="mr-score-count">' + wkObj.countScale + '/5</div><div class="mr-score-pct">(' + wkObj.countPct + '%)</div></td>'
+            const cScoreCell = wkObj.countScale > 0
+                ? '<td class="mr-td-score"><div class="mr-score-count">' + showScale(wkObj.countScale) + '/5</div><div class="mr-score-pct">(' + Math.round(wkObj.countPct) + '%)</div></td>'
                 : '<td class="mr-td-dash">-</td>';
 
-            const rNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.readNotes + '</td>' : '<td class="mr-td-dash">-</td>';
-            const wNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.writeNotes + '</td>' : '<td class="mr-td-dash">-</td>';
-            const cNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + wkObj.countNotes + '</td>' : '<td class="mr-td-dash">-</td>';
+            const rNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + (wkObj.readNotes || "-") + '</td>' : '<td class="mr-td-dash">-</td>';
+            const wNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + (wkObj.writeNotes || "-") + '</td>' : '<td class="mr-td-dash">-</td>';
+            const cNoteCell = wkObj.hasData ? '<td class="mr-td-text">' + (wkObj.countNotes || "-") + '</td>' : '<td class="mr-td-dash">-</td>';
 
             const cadanganText = wkObj.cadangan.length > 0 ? wkObj.cadangan.join(" ") : "-";
             const cadanganCell = (cadanganText !== "-")
@@ -502,20 +518,20 @@
         const totalEvaluations = cntRead + cntWrite + cntCount;
 
         const avgReadCell = cntRead > 0
-            ? '<td class="mr-td-score"><div class="mr-score-read">' + (sumReadScale / cntRead).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumReadPct / cntRead) + '%)</div></td>'
+            ? '<td class="mr-td-score"><div class="mr-score-read">' + (sumReadScale / cntRead).toFixed(2) + '/5</div><div class="mr-score-pct">(' + Math.round(sumReadPct / cntRead) + '%)</div></td>'
             : '<td class="mr-td-dash">-</td>';
 
         const avgWriteCell = cntWrite > 0
-            ? '<td class="mr-td-score"><div class="mr-score-write">' + (sumWriteScale / cntWrite).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumWritePct / cntWrite) + '%)</div></td>'
+            ? '<td class="mr-td-score"><div class="mr-score-write">' + (sumWriteScale / cntWrite).toFixed(2) + '/5</div><div class="mr-score-pct">(' + Math.round(sumWritePct / cntWrite) + '%)</div></td>'
             : '<td class="mr-td-dash">-</td>';
 
         const avgCountCell = cntCount > 0
-            ? '<td class="mr-td-score"><div class="mr-score-count">' + (sumCountScale / cntCount).toFixed(1) + '/5</div><div class="mr-score-pct">(' + Math.round(sumCountPct / cntCount) + '%)</div></td>'
+            ? '<td class="mr-td-score"><div class="mr-score-count">' + (sumCountScale / cntCount).toFixed(2) + '/5</div><div class="mr-score-pct">(' + Math.round(sumCountPct / cntCount) + '%)</div></td>'
             : '<td class="mr-td-dash">-</td>';
 
         let overallSummaryCell = "";
         if (totalEvaluations > 0) {
-            const overallScale = ((sumReadScale + sumWriteScale + sumCountScale) / totalEvaluations).toFixed(1);
+            const overallScale = ((sumReadScale + sumWriteScale + sumCountScale) / totalEvaluations).toFixed(2);
             const overallPct = Math.round((sumReadPct + sumWritePct + sumCountPct) / totalEvaluations);
             overallSummaryCell =
                 '<td colspan="4" class="mr-summary-overall">' +

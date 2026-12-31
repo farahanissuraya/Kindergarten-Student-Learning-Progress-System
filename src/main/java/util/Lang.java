@@ -3,6 +3,11 @@ package util;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+
 /**
  * Pilihan bahasa sistem: English ("en") atau Bahasa Melayu ("ms").
  *
@@ -90,6 +95,25 @@ public class Lang {
         if ("Holiday".equalsIgnoreCase(category)) return t(request, "Holiday", "Cuti");
         if ("Nutrition".equalsIgnoreCase(category)) return t(request, "Nutrition", "Pemakanan");
         return t(request, "Academic Focus", "Fokus Akademik");
+    }
+
+    /** Tarikh dalam perbualan: Hari ini, Semalam, nama hari (minggu ini), atau 30 Disember 2026. */
+    public static String chatDate(HttpServletRequest request, Timestamp sent) {
+        LocalDate date = sent.toLocalDateTime().toLocalDate();
+        long daysAgo = ChronoUnit.DAYS.between(date, LocalDate.now());
+        if (daysAgo == 0) return t(request, "Today", "Hari ini");
+        if (daysAgo == 1) return t(request, "Yesterday", "Semalam");
+        if (daysAgo > 1 && daysAgo < 7) return days(request)[date.getDayOfWeek().getValue()];
+        return date.getDayOfMonth() + " " + months(request)[date.getMonthValue() - 1] + " " + date.getYear();
+    }
+
+    /** Versi pendek untuk senarai kenalan: masa jika hari ini, 30/12/2026 jika sudah lama. */
+    public static String chatDateShort(HttpServletRequest request, Timestamp sent) {
+        LocalDate date = sent.toLocalDateTime().toLocalDate();
+        long daysAgo = ChronoUnit.DAYS.between(date, LocalDate.now());
+        if (daysAgo == 0) return sent.toLocalDateTime().format(DateTimeFormatter.ofPattern("hh:mm a"));
+        if (daysAgo > 0 && daysAgo < 7) return chatDate(request, sent);
+        return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     /** Nama peranan untuk paparan. Nilai dalam session tidak berubah. */

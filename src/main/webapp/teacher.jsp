@@ -22,6 +22,19 @@
 
     String msg = request.getParameter("msg");
     String err = request.getParameter("error");
+
+    // Guru yang gagal dipadam: cari nama dan kelasnya untuk mesej ralat
+    String errId = request.getParameter("id");
+    String errTeacher = "";
+    String errClass = "";
+    for (Teacher et : teacherList) {
+        if (String.valueOf(et.getTeacherID()).equals(errId)) {
+            errTeacher = et.getTeacherName();
+            if (teacherClassMap != null && teacherClassMap.get(et.getTeacherID()) != null) {
+                errClass = teacherClassMap.get(et.getTeacherID()).getClassName();
+            }
+        }
+    }
 %>
 <!DOCTYPE html>
 <html lang="<%= Lang.get(request) %>">
@@ -81,7 +94,16 @@
                 <% } else if (err != null) { %>
                     <div class="nb-alert-banner nb-alert-error">
                         <%= IconUtil.icon("AlertTriangle", "icon-sm") %>
-                        <span><%= Lang.t(request, "The action could not be completed. Please check the details and try again.", "Operasi tidak dapat dilengkapkan. Sila semak maklumat dan cuba lagi.") %></span>
+                        <span>
+                        <% if ("hasClass".equals(err) && !errClass.isEmpty()) { %>
+                            <strong><%= errTeacher %></strong> <%= Lang.t(request, "cannot be deleted because they are still the class teacher of", "tidak boleh dipadam kerana masih guru kelas") %> <strong><%= errClass %></strong>.
+                            <%= Lang.t(request, "Please give the class another teacher first on the", "Sila tukar guru kelas itu dahulu di") %> <a href="${pageContext.request.contextPath}/ClassServlet" style="color: inherit;"><%= Lang.t(request, "Classes page", "halaman Kelas") %></a>.
+                        <% } else if ("hasRecords".equals(err) && !errTeacher.isEmpty()) { %>
+                            <strong><%= errTeacher %></strong> <%= Lang.t(request, "cannot be deleted because they have progress records, news or messages. Deleting the teacher would lose the students’ history.", "tidak boleh dipadam kerana ada rekod perkembangan, berita atau mesej. Memadam guru ini akan menghilangkan sejarah murid.") %>
+                        <% } else { %>
+                            <%= Lang.t(request, "The action could not be completed. Please check the details and try again.", "Operasi tidak dapat dilengkapkan. Sila semak maklumat dan cuba lagi.") %>
+                        <% } %>
+                        </span>
                     </div>
                 <% } %>
 
@@ -187,7 +209,7 @@
 
         <p style="font-size: 0.86rem; font-weight: 600; color: #334155; line-height: 1.5; margin: 0 0 16px 0;">
             <%= Lang.t(request, "Are you sure you want to delete the record of", "Adakah anda pasti mahu memadam rekod") %> <strong id="delTeacherLabel" style="color: #1E293B;"></strong>?
-            <%= Lang.t(request, "Any class they teach will be unlinked automatically and this action cannot be undone.", "Sebarang kelas yang dikendalikan akan dinyahpautkan secara automatik dan tindakan ini tidak boleh dibatalkan.") %>
+            <%= Lang.t(request, "A teacher who still has a class cannot be deleted. This action cannot be undone.", "Guru yang masih ada kelas tidak boleh dipadam. Tindakan ini tidak boleh dibatalkan.") %>
         </p>
 
         <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">

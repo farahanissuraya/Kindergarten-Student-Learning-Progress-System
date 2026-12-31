@@ -592,3 +592,108 @@ html, body { height: 100%; margin: 0; background-color: #FAF5EF; color: #2D3436;
 .lb-next {
     right: 24px;
 }
+
+/* Kotak pengesahan padam buletin (gaya sama seperti teacher.css) */
+.nb-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 2.5px solid #2D3436;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #2D3436;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px #2D3436;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.nb-pill-btn:hover {
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 4.5px 4.5px 0px #2D3436;
+}
+
+.nb-pill-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px #2D3436;
+}
+
+.nb-btn-coral { background-color: #FF8598; }
+.nb-btn-coral:hover { background-color: #FF7086; }
+.nb-btn-white { background-color: #FFFFFF; }
+.nb-btn-white:hover { background-color: #FAF6F0; }
+
+.nb-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background-color: rgba(30, 41, 59, 0.55);
+    backdrop-filter: blur(2px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.nb-modal-overlay.show {
+    display: flex;
+}
+
+.nb-modal-card {
+    background-color: #FFFDF8;
+    border: 3px solid #2D3436;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 7px 7px 0px #2D3436;
+}
+
+.nb-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px dashed #CBD5E1;
+}
+
+.nb-modal-head h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #1E293B;
+}
+
+.nb-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #2D3436;
+    background-color: #FF8598;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.nb-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.nb-modal-text {
+    margin: 0 0 16px 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}

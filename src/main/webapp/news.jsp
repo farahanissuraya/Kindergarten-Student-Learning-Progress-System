@@ -61,7 +61,7 @@
     <meta charset="UTF-8">
     <title>Keedflix Centre - <%= Lang.t(request, "News &amp; Bulletins", "Berita &amp; Buletin") %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/news.css?v=6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/news.css?v=7">
 </head>
 <body>
 
@@ -198,7 +198,6 @@
                                         <div class="cat-select-card <%= "Holiday".equalsIgnoreCase(currentCat) ? "selected" : "" %>" data-cat-value="Holiday" onclick="setCategory('Holiday', '<%= Lang.newsCategory(request, "Holiday") %>', this)">
                                             <%= IconUtil.icon("Palmtree", "icon-md") %>
                                             <span style="font-size: 0.8rem;"><%= Lang.newsCategory(request, "Holiday") %></span>
-                                        </div>
                                         </div>
                                     </div>
                                 </div>
@@ -553,7 +552,7 @@
                                 <span><%= Lang.t(request, "Category:", "Kategori:") %></span>
                             </span>
                             <% 
-                                String[] cats = {"All", "Alert", "Academic Focus", "Announcement", "Event", "Holiday", "Nutrition"};
+                                String[] cats = {"All", "Alert", "Academic Focus", "Announcement", "Event", "Holiday"};
                                 for (int i = 0; i < cats.length; i++) {
                                     String cat = cats[i];
                                     boolean isActive = selectedCategory.equalsIgnoreCase(cat);
@@ -646,13 +645,12 @@
                                                         </a>
                                                     <% } %>
                                                     <% if (canDelete) { %>
-                                                        <form action="NewsServlet" method="POST" style="margin: 0;">
-                                                            <input type="hidden" name="action" value="delete">
-                                                            <input type="hidden" name="newsID" value="<%= item.getNewsID() %>">
-                                                            <button type="submit" class="card-icon-btn card-icon-btn-danger" onclick="return confirm('<%= Lang.t(request, "Delete this bulletin?", "Adakah anda pasti mahu memadam buletin ini?") %>');" title="<%= Lang.t(request, "Delete", "Padam") %>">
-                                                                <%= IconUtil.icon("Trash2", "icon-xs") %>
-                                                            </button>
-                                                        </form>
+                                                        <button type="button" class="card-icon-btn card-icon-btn-danger"
+                                                                data-news-id="<%= item.getNewsID() %>"
+                                                                data-news-title="<%= item.getNewsTitle() == null ? "" : item.getNewsTitle().replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;") %>"
+                                                                onclick="openDeleteNewsModal(this)" title="<%= Lang.t(request, "Delete", "Padam") %>">
+                                                            <%= IconUtil.icon("Trash2", "icon-xs") %>
+                                                        </button>
                                                     <% } %>
                                                 </div>
                                             <% } %>
@@ -707,6 +705,50 @@
             </div>
         </main>
     </div>
+
+    <!-- MODAL PENGESAHAN PADAM BULETIN (ADMIN SAHAJA) -->
+    <% if (canDelete) { %>
+    <div class="nb-modal-overlay" id="deleteNewsModal" onclick="if (event.target === this) closeDeleteNewsModal()">
+        <div class="nb-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteNewsHeading">
+            <div class="nb-modal-head">
+                <h3 id="deleteNewsHeading"><%= Lang.t(request, "Confirm Bulletin Deletion", "Sahkan Pemadaman Buletin") %></h3>
+                <button type="button" class="nb-modal-close" onclick="closeDeleteNewsModal()" aria-label="<%= Lang.t(request, "Close", "Tutup") %>">&times;</button>
+            </div>
+
+            <p class="nb-modal-text">
+                <%= Lang.t(request, "Are you sure you want to delete the bulletin", "Adakah anda pasti mahu memadam buletin") %> <strong id="delNewsLabel"></strong>?
+                <%= Lang.t(request, "This action cannot be undone.", "Tindakan ini tidak boleh dibatalkan.") %>
+            </p>
+
+            <form action="NewsServlet" method="POST" style="margin: 0;">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" id="delNewsID" name="newsID" value="">
+
+                <div class="nb-modal-footer">
+                    <button type="button" class="nb-pill-btn nb-btn-white" id="btnCancelDeleteNews" onclick="closeDeleteNewsModal()"><%= Lang.t(request, "Cancel", "Batal") %></button>
+                    <button type="submit" class="nb-pill-btn nb-btn-coral"><%= Lang.t(request, "Yes, Delete Bulletin", "Ya, Padam Buletin") %></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openDeleteNewsModal(btn) {
+            document.getElementById('delNewsID').value = btn.dataset.newsId;
+            document.getElementById('delNewsLabel').textContent = '"' + btn.dataset.newsTitle + '"';
+            document.getElementById('deleteNewsModal').classList.add('show');
+            document.getElementById('btnCancelDeleteNews').focus();
+        }
+
+        function closeDeleteNewsModal() {
+            document.getElementById('deleteNewsModal').classList.remove('show');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeDeleteNewsModal();
+        });
+    </script>
+    <% } %>
 
     <!-- MODAL BUTIRAN BULETIN -->
     <div id="newsDetailModal" class="modal-overlay" onclick="closeDetailModal(event)">

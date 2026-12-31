@@ -97,11 +97,17 @@ public class ClassDAO {
 
     /** Semak sama ada nama kelas sudah wujud untuk tahun yang sama. */
     public boolean nameExists(String className, int academicYear) throws Exception {
-        String sql = "SELECT COUNT(*) FROM CLASS WHERE UPPER(TRIM(className)) = UPPER(TRIM(?)) AND academicYear = ?";
+        return nameExists(className, academicYear, 0);
+    }
+
+    /** Sama seperti di atas, tetapi abaikan kelas exceptClassID (kelas yang sedang diedit). */
+    public boolean nameExists(String className, int academicYear, int exceptClassID) throws Exception {
+        String sql = "SELECT COUNT(*) FROM CLASS WHERE UPPER(TRIM(className)) = UPPER(TRIM(?)) AND academicYear = ? AND classID <> ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, className);
             pstmt.setInt(2, academicYear);
+            pstmt.setInt(3, exceptClassID);
             try (ResultSet rs = pstmt.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
             }
@@ -118,6 +124,35 @@ public class ClassDAO {
                 return rs.next() && rs.getInt(1) > 0;
             }
         }
+    }
+
+    // ================= EDIT DAN PADAM KELAS =================
+    public boolean updateClass(int classID, String className, int academicYear) throws Exception {
+        String sql = "UPDATE CLASS SET className = ?, academicYear = ? WHERE classID = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, className);
+            pstmt.setInt(2, academicYear);
+            pstmt.setInt(3, classID);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    /** Padam kelas yang kosong sahaja. Kelas yang masih ada murid tidak akan dipadam. */
+    public boolean deleteClass(int classID) throws Exception {
+        String sql = "DELETE FROM CLASS WHERE classID = ? AND NOT EXISTS (SELECT 1 FROM STUDENT WHERE classID = ?)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, classID);
+            pstmt.setInt(2, classID);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 
     // ================= TUKAR GURU KELAS =================

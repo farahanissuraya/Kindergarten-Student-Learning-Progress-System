@@ -41,9 +41,9 @@ public class TrendChartServlet extends HttpServlet {
         String sql = "SELECT * FROM (" +
                      "  SELECT TRUNC(progressDate, 'IW') AS weekStart, " +
                      "         TO_CHAR(TRUNC(progressDate, 'IW'), 'DD Mon YYYY') AS weekLabelDate, " +
-                     "         ROUND(AVG(NVL(readingRating, 0)), 1) AS r_rate, " +
-                     "         ROUND(AVG(NVL(writingRating, 0)), 1) AS w_rate, " +
-                     "         ROUND(AVG(NVL(countingRating, 0)), 1) AS c_rate " +
+                     "         ROUND(AVG(NULLIF(readingRating, 0)), 1) AS r_rate, " +
+                     "         ROUND(AVG(NULLIF(writingRating, 0)), 1) AS w_rate, " +
+                     "         ROUND(AVG(NULLIF(countingRating, 0)), 1) AS c_rate " +
                      "  FROM LEARNINGPROGRESS " +
                      "  WHERE studentID = ? AND progressDate IS NOT NULL " +
                      "  GROUP BY TRUNC(progressDate, 'IW') " +

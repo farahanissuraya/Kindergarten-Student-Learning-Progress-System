@@ -35,13 +35,19 @@ public class RadarChartServlet extends HttpServlet {
                 List radarSeries = new ArrayList();
 
                 String sqlRadar =
+                    // Purata setiap murid dahulu, kemudian purata kelas (setiap murid dikira sama berat)
                     "SELECT c.classID, c.className, " +
-                    "       ROUND(AVG(lp.readingRating), 1) AS avgRead, " +
-                    "       ROUND(AVG(lp.writingRating), 1) AS avgWrite, " +
-                    "       ROUND(AVG(lp.countingRating), 1) AS avgCount " +
-                    "FROM CLASS c " +
-                    "LEFT JOIN STUDENT s ON s.classID = c.classID " +
-                    "LEFT JOIN LEARNINGPROGRESS lp ON lp.studentID = s.studentID " +
+                    "       ROUND(AVG(m.avgR), 1) AS avgRead, " +
+                    "       ROUND(AVG(m.avgW), 1) AS avgWrite, " +
+                    "       ROUND(AVG(m.avgC), 1) AS avgCount " +
+                    "FROM CLASS c JOIN (" +
+                    "  SELECT s.classID, s.studentID, " +
+                    "         AVG(NULLIF(lp.readingRating, 0)) AS avgR, " +
+                    "         AVG(NULLIF(lp.writingRating, 0)) AS avgW, " +
+                    "         AVG(NULLIF(lp.countingRating, 0)) AS avgC " +
+                    "  FROM STUDENT s JOIN LEARNINGPROGRESS lp ON lp.studentID = s.studentID " +
+                    "  GROUP BY s.classID, s.studentID" +
+                    ") m ON m.classID = c.classID " +
                     "GROUP BY c.classID, c.className " +
                     "ORDER BY c.classID ASC";
 
@@ -69,9 +75,9 @@ public class RadarChartServlet extends HttpServlet {
                             HashMap sr = new HashMap();
                             sr.put("shortName", shortClassLabel(cname));
                             sr.put("fullName", cname);
-                            sr.put("read", rVal > 0 ? rVal : 3.0);
-                            sr.put("write", wVal > 0 ? wVal : 3.0);
-                            sr.put("count", cVal > 0 ? cVal : 3.5);
+                            sr.put("read", rVal);
+                            sr.put("write", wVal);
+                            sr.put("count", cVal);
                             sr.put("stroke", strokeColors[idx % strokeColors.length]);
                             sr.put("fill", fillColors[idx % fillColors.length]);
                             sr.put("shape", shapeTypes[idx % shapeTypes.length]);
@@ -101,34 +107,43 @@ public class RadarChartServlet extends HttpServlet {
                     int totalLogs = (progressList != null) ? progressList.size() : 0;
                     boolean isNewStudent = (totalLogs == 0);
 
-                    int readingScale = 3;
-                    int writingScale = 3;
-                    int countingScale = 4;
+                    // 0 = belum ada penilaian
+                    int readingScale = 0;
+                    int writingScale = 0;
+                    int countingScale = 0;
 
                     if (!isNewStudent) {
                         LearningProgress latest = (LearningProgress) progressList.get(0);
-                        readingScale = clampScale(latest.getReadingRating(), 3);
-                        writingScale = clampScale(latest.getWritingRating(), 3);
-                        countingScale = clampScale(latest.getCountingRating(), 4);
+                        readingScale = clampScale(latest.getReadingRating(), 0);
+                        writingScale = clampScale(latest.getWritingRating(), 0);
+                        countingScale = clampScale(latest.getCountingRating(), 0);
                     }
 
-                    double classReadingRadar = 7.2;
-                    double classWritingRadar = 6.4;
-                    double classCountingRadar = 7.6;
+                    double classReadingRadar = 0;
+                    double classWritingRadar = 0;
+                    double classCountingRadar = 0;
 
+                    // Purata kelas murid ini sahaja (purata setiap murid dahulu, kemudian purata kelas)
                     String sqlClassAvg = "SELECT " +
-                            "NVL(AVG(readingRating), 3.6) * 2.0 AS avg_read_radar, " +
-                            "NVL(AVG(writingRating), 3.2) * 2.0 AS avg_write_radar, " +
-                            "NVL(AVG(countingRating), 3.8) * 2.0 AS avg_count_radar " +
-                            "FROM LEARNINGPROGRESS";
+                            "NVL(AVG(avgR), 0) * 2.0 AS avg_read_radar, " +
+                            "NVL(AVG(avgW), 0) * 2.0 AS avg_write_radar, " +
+                            "NVL(AVG(avgC), 0) * 2.0 AS avg_count_radar " +
+                            "FROM (SELECT s.studentID, " +
+                            "             AVG(NULLIF(lp.readingRating, 0)) AS avgR, " +
+                            "             AVG(NULLIF(lp.writingRating, 0)) AS avgW, " +
+                            "             AVG(NULLIF(lp.countingRating, 0)) AS avgC " +
+                            "      FROM STUDENT s JOIN LEARNINGPROGRESS lp ON lp.studentID = s.studentID " +
+                            "      WHERE s.classID = ? GROUP BY s.studentID)";
 
                     try (Connection conn = DatabaseConnection.getConnection();
-                         PreparedStatement ps = conn.prepareStatement(sqlClassAvg);
-                         ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            classReadingRadar = rs.getDouble("avg_read_radar");
-                            classWritingRadar = rs.getDouble("avg_write_radar");
-                            classCountingRadar = rs.getDouble("avg_count_radar");
+                         PreparedStatement ps = conn.prepareStatement(sqlClassAvg)) {
+                        ps.setInt(1, student.getClassID());
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) {
+                                classReadingRadar = rs.getDouble("avg_read_radar");
+                                classWritingRadar = rs.getDouble("avg_write_radar");
+                                classCountingRadar = rs.getDouble("avg_count_radar");
+                            }
                         }
                     }
 

@@ -3,6 +3,12 @@
 <%@ page import="bean.Teacher"%>
 <%@ page import="util.IconUtil"%>
 
+<%!
+    // Elak aksara seperti " dan < merosakkan halaman
+    private static String h(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+%>
 <%
     Teacher teacher = (Teacher) request.getAttribute("teacher");
     if (teacher == null) {
@@ -17,10 +23,14 @@
     String tName = (teacher.getTeacherName() != null) ? teacher.getTeacherName() : "";
     String email = (teacher.getTeacherEmail() != null) ? teacher.getTeacherEmail() : "";
     String phone = (teacher.getTeacherPhoneNumber() != null) ? teacher.getTeacherPhoneNumber() : "";
-    String staffCode = String.format("STF-%04d", tid);
+    String staffCode = String.format("STF-%04d", teacher.getStaffID() != null ? teacher.getStaffID() : tid);
     String teacherCode = String.format("GR-%04d", tid);
 
+    String ic = h(teacher.getTeacherIC());
+    String address = h(teacher.getTeacherAddress());
+
     String msg = request.getParameter("msg");
+    String err = request.getParameter("error");
 %>
 <!DOCTYPE html>
 <html lang="<%= Lang.get(request) %>">
@@ -29,7 +39,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= Lang.t(request, "Edit Teacher", "Edit Guru") %> · <%= tName %> - Keedflix Centre</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/icons.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherProfile.css?v=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/teacherProfile.css?v=3">
 </head>
 <body>
 
@@ -63,6 +73,19 @@
                     <div class="nb-alert-banner nb-alert-success">
                         <%= IconUtil.icon("CheckCircle2", "icon-sm") %>
                         <span><%= Lang.t(request, "The password for this teacher has been reset.", "Kata laluan baharu bagi guru ini telah ditetapkan semula.") %></span>
+                    </div>
+                <% } %>
+
+                <% if (err != null) { %>
+                    <div class="nb-alert-banner nb-alert-error">
+                        <%= IconUtil.icon("AlertTriangle", "icon-sm") %>
+                        <span>
+                        <% if ("icExists".equals(err)) { %>
+                            <%= Lang.t(request, "This IC number is already used by another teacher. Your changes were not saved.", "No. IC ini sudah digunakan oleh guru lain. Perubahan anda tidak disimpan.") %>
+                        <% } else { %>
+                            <%= Lang.t(request, "The changes could not be saved. Please check the details and try again.", "Perubahan tidak dapat disimpan. Sila semak maklumat dan cuba lagi.") %>
+                        <% } %>
+                        </span>
                     </div>
                 <% } %>
 
@@ -100,7 +123,7 @@
                                     <span class="tp-changed-tag" id="tagIC" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                                 </label>
                                 <input type="text" id="teacherIC" name="teacherIC" class="tp-pill-input"
-                                       placeholder="<%= Lang.t(request, "e.g.", "cth.") %> 880315-14-5236" data-orig="" oninput="trackChanges()">
+                                       placeholder="<%= Lang.t(request, "e.g.", "cth.") %> 880315-14-5236" maxlength="20" value="<%= ic %>" data-orig="<%= ic %>" oninput="trackChanges()">
                             </div>
 
                             <div class="tp-form-group">
@@ -141,7 +164,7 @@
                                 <span class="tp-changed-tag" id="tagAddress" style="display: none;"><%= Lang.t(request, "CHANGED", "DIUBAH") %></span>
                             </label>
                             <input type="text" id="teacherAddress" name="teacherAddress" class="tp-pill-input"
-                                   placeholder="<%= Lang.t(request, "e.g.", "cth.") %> No. 21, Jalan Kenanga, Taman Seri Murni" data-orig="" oninput="trackChanges()">
+                                   placeholder="<%= Lang.t(request, "e.g.", "cth.") %> No. 21, Jalan Kenanga, Taman Seri Murni" maxlength="255" value="<%= address %>" data-orig="<%= address %>" oninput="trackChanges()">
                         </div>
 
                         <!-- KOTAK KATA LALUAN -->
@@ -244,7 +267,7 @@
 
         <p style="font-size: 0.86rem; font-weight: 600; color: #334155; line-height: 1.5; margin: 0 0 16px 0;">
             <%= Lang.t(request, "Are you sure you want to delete the record of", "Adakah anda pasti mahu memadam rekod") %> <strong style="color: #1E293B;"><%= tName %> (<%= staffCode %>)</strong>?
-            <%= Lang.t(request, "This will unlink their class and permanently delete the teacher account.", "Tindakan ini akan menyahpautkan kelas yang dikendalikan dan memadam akaun guru secara kekal.") %>
+            <%= Lang.t(request, "This permanently deletes the teacher account. A teacher who still has a class cannot be deleted.", "Tindakan ini memadam akaun guru secara kekal. Guru yang masih ada kelas tidak boleh dipadam.") %>
         </p>
 
         <form action="${pageContext.request.contextPath}/TeacherServlet" method="POST">
